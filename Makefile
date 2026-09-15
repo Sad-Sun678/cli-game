@@ -1,0 +1,113 @@
+# ---- project ------------------------------------------------------------
+SRC_DIR   := src
+BUILD_DIR := build
+
+# Every source listed here defines its own main() and becomes its own binary.
+# Add a name (no .cpp) to test a new scratch file.
+ENTRIES   := main plants
+
+# Of those, the ones that actually need notcurses linked in.
+NC_ENTRIES := main
+
+# What plain `make run` launches.
+DEFAULT_ENTRY := main
+
+# ---- toolchain ----------------------------------------------------------
+CXX       ?= g++
+PKG_CONFIG?= pkg-config
+PKGS      := notcurses notcurses-core
+
+# BUILD=debug (default) or BUILD=release
+BUILD     ?= debug
+ifeq ($(BUILD),release)
+  OPT := -O2 -DNDEBUG
+else ifeq ($(BUILD),debug)
+  OPT := -Og -g3 -fsanitize=address,undefined
+  LDFLAGS += -fsanitize=address,undefined
+else
+  $(error BUILD must be 'debug' or 'release', got '$(BUILD)')
+endif
+
+OUT_DIR := $(BUILD_DIR)/$(BUILD)
+
+WARN     := -Wall -Wextra -Wpedantic -Wshadow -Wconversion
+CXXFLAGS += -std=c++20 $(WARN) $(OPT) -MMD -MP -I$(SRC_DIR)
+NC_CFLAGS := $(shell $(PKG_CONFIG) --cflags $(PKGS) 2>/dev/null)
+NC_LIBS   := $(shell $(PKG_CONFIG) --libs   $(PKGS) 2>/dev/null)
+
+# ---- source partitioning ------------------------------------------------
+SRCS        := $(shell find $(SRC_DIR) -name '*.cpp')
+ENTRY_SRCS  := $(addprefix $(SRC_DIR)/,$(addsuffix .cpp,$(ENTRIES)))
+# Shared code: everything that is not an entry point. Linked into every binary.
+COMMON_SRCS := $(filter-out $(ENTRY_SRCS),$(SRCS))
+COMMON_OBJS := $(COMMON_SRCS:$(SRC_DIR)/%.cpp=$(OUT_DIR)/%.o)
+
+BINS := $(addprefix $(OUT_DIR)/,$(ENTRIES))
+OBJS := $(COMMON_OBJS) $(addprefix $(OUT_DIR)/,$(addsuffix .o,$(ENTRIES)))
+DEPS := $(OBJS:.o=.d)
+
+.DEFAULT_GOAL := all
+
+# Only notcurses entries get its flags, so a plain test file builds even
+# when notcurses is missing.
+$(foreach e,$(NC_ENTRIES),\
+  $(eval $(OUT_DIR)/$(e).o: CXXFLAGS += $(NC_CFLAGS))\
+  $(eval $(OUT_DIR)/$(e): LDLIBS += $(NC_LIBS))\
+  $(eval $(OUT_DIR)/$(e).o: | deps))
+
+# ---- rules --------------------------------------------------------------
+.PHONY: all run clean distclean deps release debug compile_commands list $(ENTRIES)
+
+all: $(BINS)
+
+# `make plants` as a shorthand for building that one binary.
+$(ENTRIES): %: $(OUT_DIR)/%
+
+$(BINS): $(OUT_DIR)/%: $(OUT_DIR)/%.o $(COMMON_OBJS)
+	@mkdir -p $(@D)
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+$(OUT_DIR)/%.o: $(SRC_DIR)/%.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+# `make run` runs the game; `make run-plants` runs the plants test.
+run: run-$(DEFAULT_ENTRY)
+
+run-%: $(OUT_DIR)/%
+	@echo "--- running $* ---"
+	@$(OUT_DIR)/$*
+
+list:
+	@echo "entries: $(ENTRIES)"
+	@echo "shared : $(if $(COMMON_SRCS),$(COMMON_SRCS),<none>)"
+
+# Fail early with a useful message instead of a wall of missing-header errors.
+deps:
+	@$(PKG_CONFIG) --exists $(PKGS) || { \
+	  echo "";                                                            \
+	  echo "  ERROR: notcurses development files not found.";             \
+	  echo "  Install them with:";                                        \
+	  echo "";                                                            \
+	  echo "      sudo apt install libnotcurses-dev libnotcurses++-dev";   \
+	  echo "";                                                            \
+	  exit 1; }
+
+debug:
+	@$(MAKE) BUILD=debug
+
+release:
+	@$(MAKE) BUILD=release
+
+compile_commands:
+	@command -v bear >/dev/null || { echo "install 'bear' first: sudo apt install bear"; exit 1; }
+	@$(MAKE) clean
+	bear -- $(MAKE)
+
+clean:
+	$(RM) -r $(OUT_DIR)
+
+distclean:
+	$(RM) -r $(BUILD_DIR) compile_commands.json
+
+-include $(DEPS)
