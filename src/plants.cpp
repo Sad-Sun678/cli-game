@@ -33,14 +33,15 @@ enum class Lifecycle{
 };
 
 struct Genetics{
-    float growth_mult = 1;
+    float growth_mult = 1.0f;
+    float grow_time = 100.0f;
     float size_mult = 1.0f;
     float value_mult = 1.0f;
     float quality_mult = 1.0f;
     float gender_mult = 1.0f;
     float branch_mult = 1.0f;
     float hardiness_val = 1.0f;
-    float bud_chance = 1.0f;
+    float flower_chance = 100.0f;
     float branch_chance = 10.0f;
     float branch_max_length = 6.0f;
     float child_branch_chance = 5.0f;
@@ -51,7 +52,7 @@ struct Genetics{
 struct Seed {
     char* name; 
     float value = 0.0;
-    float grow_time = 100.0f;
+    
     float seed_quality = 0;
     Genetics genetics;
 };
@@ -89,16 +90,16 @@ struct Plant{
     Gender gender;
     Genetics genetics; 
     Lifecycle lifecycle = Lifecycle::seedling;
-    std::vector<Flower> buds; 
+    std::vector<Flower> flowers; 
     std::vector<Branch> branches;
     int branch_count = 0;
-    int bud_count = 0;
-    int max_branches = 10;
+    int flower_count = 0;
+    float max_branches = 10.0f;
     int max_child_branches = 5;
     int reccursion_depth = 2;
     float pollen_count = 0;
     float branch_growth_rate = 1.0;
-    float bud_growth_rate = 1.0;
+    float flower_growth_rate = 1.0;
     float growth_cap = 100.0f;
     float growth_progress = 0; 
     float water_loss_rate = 1.0f;
@@ -112,40 +113,74 @@ struct Pot{
     Plant plant; 
     GrowthConditions conditions; 
 };
-float rand_float(std::mt19937& gen, float lo, float hi){
-    std::uniform_real_distribution<float> distrib(lo, hi);
-    float num = distrib(gen);
-    return num; 
+struct FloatRange {
+    float min;
+    float max;
 };
-int rand_int(std::mt19937& gen, int lo, int hi){
-    std::uniform_int_distribution<int> distrib(lo, hi);
-    int num = distrib(gen);
-    return num; 
+struct IntRange{
+    int min;
+    int max;
 };
-void sew_seed(Seed &seed, Pot &pot, std::mt19937& gen){
-    // Takes in a Seed object and imparts its "genetics" on a new Plant object
-    Plant plant; 
-    
-    float gender_iv = rand_float(gen,0,1) * seed.genetics.gender_mult;
-    // Decide branch count
-    plant.max_branches = seed.genetics.branch_mult * plant.max_branches;
-    // Decide growth rate 
-    plant.branch_growth_rate = seed.genetics.growth_mult * plant.branch_growth_rate;
-    plant.growth_cap = seed.grow_time;
-    // Decide water loss rate
-    plant.water_loss_rate = seed.genetics.hardiness_val / plant.water_loss_rate;
-    // Implant genetics 
-    plant.genetics = seed.genetics;
-    // Decide Plant Gender    
 
-    if(gender_iv < 0.5f){
-        plant.gender = Gender::male;
+static std::mt19937* get_random_gen_ptr(){
+    std::random_device rd;
+    static std::mt19937 gen(rd());
+    std::mt19937 *gen_ptr = &gen;
+    return gen_ptr;
+}
+
+float generate_rand_float(const FloatRange &range){
+    std::mt19937* genPtr = get_random_gen_ptr();
+    std::uniform_real_distribution<float> distrib(range.min, range.max);
+    float num = distrib(*genPtr);
+    return num;
+}
+
+int generate_rand_int(const IntRange &range){
+    std::mt19937* genPtr = get_random_gen_ptr();
+    std::uniform_int_distribution<int> distrib(range.min, range.max);
+    int num = distrib(*genPtr);
+    return num;
+}
+
+float roll_gender_value(const Genetics &genetics){
+    float calculated_gender_value = generate_rand_float({0,1}) * genetics.gender_mult;
+    return calculated_gender_value;
+}
+
+Gender determine_plant_gender_based_on_value(float gender_value){
+    Gender gender;
+    if(gender_value < 0.5f){
+        gender = Gender::male;
     } else {
-        plant.gender = Gender::female;
-    } 
+        gender = Gender::female;
+    }
+    return gender;
+}
 
-    pot.plant = plant; 
-};
+Plant init_plant(const Genetics &genetics){
+    Plant plant;
+    plant.max_branches = genetics.branch_mult * plant.max_branches;
+    plant.branch_growth_rate = genetics.growth_mult * plant.branch_growth_rate;
+    plant.growth_cap = genetics.grow_time;
+    plant.water_loss_rate = genetics.hardiness_val / plant.water_loss_rate;
+    plant.gender = determine_plant_gender_based_on_value(roll_gender_value(genetics));
+    plant.genetics = genetics; 
+    return plant; 
+}
+
+void add_branch(Plant &plant){
+    plant.branches.push_back(Branch{0, plant.genetics.branch_max_length});
+    plant.branch_count ++; 
+}
+void add_flower(Plant &plant){
+    plant.flowers.push_back(Flower{0,0,0,&plant});
+    plant.flower_count ++;
+}
+
+void sow_seed(const Seed &seed, Pot &pot){
+    pot.plant = init_plant(seed.genetics);
+}
 
 // Fraction of growth_cap at which each stage begins. Loosely based on a
 // ~16 week photoperiod grow: ~2 wk seedling, ~5 wk veg, ~1.5 wk preflower
@@ -172,9 +207,9 @@ void set_lifecycle_enum(Plant &plant){
 // depth 0 == a main branch off the stem, 1 == its child, etc.
 void grow_branch(Branch& branch, Plant &plant, std::mt19937& gen, int depth) {
     float branch_growth_amount = 0.20f;
-    float roll = rand_float(gen, 0, 100);
+    float roll = generate_rand_float({0.0f, 100.0f});
     float happiness_boost = plant.happiness/100;
-    float jitter = rand_float(gen,0,happiness_boost);
+    float jitter = generate_rand_float({0.0f, happiness_boost});
     // spawn branch roll
     if (depth < plant.reccursion_depth && branch.children.size() < static_cast<size_t>(plant.max_child_branches) && plant.lifecycle <= Lifecycle::vegitative) {
         // roll for branch
@@ -206,14 +241,14 @@ void grow_branch(Branch& branch, Plant &plant, std::mt19937& gen, int depth) {
 
 void grow_flower(Plant &plant){
     if(plant.gender == Gender::male){
-        for(int i = 0; i < plant.buds.size(); i++){
-            plant.buds[i].growth_progress += 1;
-            plant.buds[i].size += plant.bud_growth_rate;
+        for(int i = 0; i < plant.flowers.size(); i++){
+            plant.flowers[i].growth_progress += 1;
+            plant.flowers[i].size += plant.flower_growth_rate;
         }
     } else if(plant.gender == Gender::female){
-        for(int i = 0; i < plant.buds.size(); i++){
-            plant.buds[i].growth_progress += 1;
-            plant.buds[i].size += plant.bud_growth_rate;
+        for(int i = 0; i < plant.flowers.size(); i++){
+            plant.flowers[i].growth_progress += 1;
+            plant.flowers[i].size += plant.flower_growth_rate;
         }
     }
 }
@@ -224,22 +259,15 @@ bool branch_roll(Plant &plant, float roll){
         return false;
     }
 };
-bool bud_roll(Plant &plant, float roll){
-    if(roll <= plant.genetics.bud_chance){
+bool flower_roll(Plant &plant, float roll){
+    if(roll <= plant.genetics.flower_chance){
         return true;
     } else {
         return false;
     }
 }
-void init_branch(Plant &plant){
-    plant.branches.push_back(Branch{0, plant.genetics.branch_max_length});
-    plant.branch_count ++; 
-};
-void init_bud(Plant &plant){
-    plant.buds.push_back(Flower{0,0,0,&plant});
-}
 
-std::string get_lifecycle_stage(Plant plant){
+std::string get_lifecycle_stage(const Plant &plant){
     // Mostly for debug right now. Resolves enum to string. 
     switch(plant.lifecycle){
         case(Lifecycle::seedling): return "Seedling";
@@ -249,6 +277,7 @@ std::string get_lifecycle_stage(Plant plant){
         case(Lifecycle::harvest): return "Harvest";
 
     }
+    return "Error_Unknown_Stage";
 }
 void grow_plant(Plant &plant, std::mt19937& gen){
     if(plant.growth_progress >= plant.growth_cap){
@@ -263,11 +292,11 @@ void grow_plant(Plant &plant, std::mt19937& gen){
         //Stages: see VEG_START / PREFLOWER_START / FLOWER_START above set_lifecycle_enum
         if(plant.lifecycle == Lifecycle::seedling){
             // first branches appear
-            float roll = rand_float(gen, 0, 100);
+            float roll = generate_rand_float({0.0f, 100.0f});
             // if roll passed 
             if(branch_roll(plant, roll)){
                 // init a branch using genetics
-                init_branch(plant);
+                add_branch(plant);
             }
             // roll and grow all branches + children recursively 
             for(size_t i = 0; i < plant.branches.size(); i++){
@@ -284,10 +313,9 @@ void grow_plant(Plant &plant, std::mt19937& gen){
             for(size_t i = 0; i < plant.branches.size(); i++){
                 grow_branch((plant.branches)[i], plant, gen, 0);
             }
-            float roll = rand_float(gen, 0, 100);
-            if(bud_roll(plant,roll)){
-                init_bud(plant);
-                plant.bud_count ++;
+            float roll = generate_rand_float({0.0f, 100.0f});
+            if(flower_roll(plant,roll)){
+                add_flower(plant);
             }
         }
         if(plant.lifecycle == Lifecycle::flowering){
@@ -306,30 +334,29 @@ void grow_plant(Plant &plant, std::mt19937& gen){
             }
         }
 
-        if(plant.bud_count >= 1){
-            std::cout << "Flower Size -> " << plant.buds[0].size << std::endl; 
+        if(plant.flower_count >= 1){
+            std::cout << "Flower Size -> " << plant.flowers[0].size << std::endl; 
         }
     }
 };
 
 
-int main(){
 
+
+int main(){
+    std::mt19937 *genPtr = get_random_gen_ptr();
     char pot_name[] = "Test Pot";
     float pot_value = 5.0f;
     // init obj
-    std::random_device rd;
-    std::mt19937 gen(rd());
+
     Pot pot;
     Genetics genetics;
     SoilComposition soil_comp;
     GrowthConditions conditions;
     Seed seed; 
     seed.genetics = genetics;
-    sew_seed(seed, pot, gen);
+    sow_seed(seed, pot);
 
-    std::vector<Branch> branches;
-    pot.plant.branches = branches;
     // select enum
     soil_comp.brand = Brand::MiracleDirt;    
 
@@ -344,7 +371,7 @@ int main(){
         
         if(now-last_tick >= 20ms) {
             last_tick = now;
-            grow_plant(pot.plant, gen);
+            grow_plant(pot.plant, *genPtr);
         }
 
         std::this_thread::sleep_for(10ms);
@@ -352,5 +379,5 @@ int main(){
             running = false;
         }
     }
-    std::cout << "Flower Count " << pot.plant.bud_count << std::endl;
+    std::cout << "Flower Count " << pot.plant.flower_count << std::endl;
 };
