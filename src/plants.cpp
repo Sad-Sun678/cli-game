@@ -7,8 +7,6 @@
 using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 
-static float GROWTH_AMOUNT = 1.0f;
-
 enum class Brand {
     MiracleDirt, 
     Vigora,
@@ -44,6 +42,7 @@ struct Genetics{
     float flower_chance = 100.0f;
     float branch_chance = 10.0f;
     float branch_max_length = 6.0f;
+    float max_flower_size = 500.0f;
     float child_branch_chance = 5.0f;
     float pref_P;
     float pref_N;
@@ -163,7 +162,7 @@ Plant init_plant(const Genetics &genetics){
     plant.max_branches = genetics.branch_mult * plant.max_branches;
     plant.branch_growth_rate = genetics.growth_mult * plant.branch_growth_rate;
     plant.growth_cap = genetics.grow_time;
-    plant.water_loss_rate = genetics.hardiness_val / plant.water_loss_rate;
+    plant.water_loss_rate = plant.water_loss_rate / genetics.hardiness_val;
     plant.gender = determine_plant_gender_based_on_value(roll_gender_value(genetics));
     plant.genetics = genetics; 
     return plant; 
@@ -241,14 +240,18 @@ void grow_branch(Branch& branch, Plant &plant, std::mt19937& gen, int depth) {
 
 void grow_flower(Plant &plant){
     if(plant.gender == Gender::male){
-        for(int i = 0; i < plant.flowers.size(); i++){
-            plant.flowers[i].growth_progress += 1;
-            plant.flowers[i].size += plant.flower_growth_rate;
+        for(size_t i = 0; i < plant.flowers.size(); i++){
+            if(plant.flowers[i].size < plant.genetics.max_flower_size){
+                plant.flowers[i].growth_progress += 1;
+                plant.flowers[i].size += plant.flower_growth_rate;
+            }
         }
     } else if(plant.gender == Gender::female){
-        for(int i = 0; i < plant.flowers.size(); i++){
-            plant.flowers[i].growth_progress += 1;
-            plant.flowers[i].size += plant.flower_growth_rate;
+        for(size_t i = 0; i < plant.flowers.size(); i++){
+            if(plant.flowers[i].size < plant.genetics.max_flower_size){
+                plant.flowers[i].growth_progress += 1;
+                plant.flowers[i].size += plant.flower_growth_rate;
+            }
         }
     }
 }
@@ -350,6 +353,8 @@ int main(){
     // init obj
 
     Pot pot;
+    pot.name = pot_name;
+    pot.value = pot_value;
     Genetics genetics;
     SoilComposition soil_comp;
     GrowthConditions conditions;
@@ -359,6 +364,7 @@ int main(){
 
     // select enum
     soil_comp.brand = Brand::MiracleDirt;    
+    conditions.soil_comp = soil_comp;
 
     pot.conditions = conditions;
 
