@@ -204,7 +204,7 @@ void set_lifecycle_enum(Plant &plant){
     }
 }
 // depth 0 == a main branch off the stem, 1 == its child, etc.
-void grow_branch(Branch& branch, Plant &plant, std::mt19937& gen, int depth) {
+void grow_branch(Branch& branch, Plant &plant, int depth) {
     float branch_growth_amount = 0.20f;
     float roll = generate_rand_float({0.0f, 100.0f});
     float happiness_boost = plant.happiness/100;
@@ -221,7 +221,7 @@ void grow_branch(Branch& branch, Plant &plant, std::mt19937& gen, int depth) {
     // branch growth
     if(plant.happiness >= 50 && plant.lifecycle != Lifecycle::harvest && plant.lifecycle != Lifecycle::preflower && plant.lifecycle != Lifecycle::flowering){
         for (Branch& child : branch.children) {
-            grow_branch(child, plant, gen, depth + 1);
+            grow_branch(child, plant, depth + 1);
         }
     }
     // branch growth cap
@@ -255,7 +255,7 @@ void grow_flower(Plant &plant){
         }
     }
 }
-bool branch_roll(Plant &plant, float roll){
+bool branch_roll_pass(const Plant &plant, float roll){
     if(roll <= plant.genetics.branch_chance && plant.branches.size() < static_cast<size_t>(plant.max_branches)){
         return true; 
     } else {
@@ -282,72 +282,56 @@ std::string get_lifecycle_stage(const Plant &plant){
     }
     return "Error_Unknown_Stage";
 }
-void grow_plant(Plant &plant, std::mt19937& gen){
-    if(plant.growth_progress >= plant.growth_cap){
+void grow_all_branches(Plant &plant){
+    for(size_t i = 0; i < plant.branches.size(); i++){
+        grow_branch((plant.branches)[i], plant,0);
+    }
+}
+void grow_seedling_stage(Plant &plant){
+    if(branch_roll_pass(plant,generate_rand_float({0.0f,100.0f}))){
+        add_branch(plant);
+    }
+    if(plant.branch_count >= 1){
+        grow_all_branches(plant);
+    }
+}
+void grow_preflower_stage(Plant &plant){
+    if(flower_roll(plant,generate_rand_float({0.0f, 100.0f}))){
+        add_flower(plant);
+    }
+    grow_all_branches(plant);
+}
+void enforce_plant_growth_cap(Plant &plant){
+    if(plant.growth_progress >= plant.growth_cap && plant.lifecycle != Lifecycle::harvest){
         plant.growth_progress = plant.growth_cap;
-        set_lifecycle_enum(plant);
     }
+}
+
+void grow_plant(Plant &plant){
+    enforce_plant_growth_cap(plant);
+
     if (plant.growth_progress < plant.growth_cap){
-
-        set_lifecycle_enum(plant);
-
         plant.growth_progress += plant.branch_growth_rate;
-        //Stages: see VEG_START / PREFLOWER_START / FLOWER_START above set_lifecycle_enum
-        if(plant.lifecycle == Lifecycle::seedling){
-            // first branches appear
-            float roll = generate_rand_float({0.0f, 100.0f});
-            // if roll passed 
-            if(branch_roll(plant, roll)){
-                // init a branch using genetics
-                add_branch(plant);
-            }
-            // roll and grow all branches + children recursively 
-            for(size_t i = 0; i < plant.branches.size(); i++){
-                grow_branch((plant.branches)[i], plant, gen, 0);
-            }
-        }
 
-        if(plant.lifecycle == Lifecycle::vegitative){
-            for(size_t i = 0; i < plant.branches.size(); i++){
-                grow_branch((plant.branches)[i], plant, gen, 0);
-            }
-        }
-        if(plant.lifecycle == Lifecycle::preflower){
-            for(size_t i = 0; i < plant.branches.size(); i++){
-                grow_branch((plant.branches)[i], plant, gen, 0);
-            }
-            float roll = generate_rand_float({0.0f, 100.0f});
-            if(flower_roll(plant,roll)){
-                add_flower(plant);
-            }
-        }
-        if(plant.lifecycle == Lifecycle::flowering){
-            for(size_t i = 0; i < plant.branches.size(); i++){
-                grow_branch((plant.branches)[i], plant, gen, 0);
-            }
-            grow_flower(plant);
-        }
-        if(plant.branch_count>=1){
-            // DEBUG 
-            std::vector<float> branch_sizes;  
-            std::cout << "Branch Count: " << plant.branch_count << std::endl;
-            std::cout << "Lifecycle Stage --> " << get_lifecycle_stage(plant) << std::endl;
-            if(static_cast<int>(plant.growth_progress) % 10 == 0){
-                std::cout << "growth progress: " << plant.growth_progress << std::endl; 
-            }
-        }
+        switch(plant.lifecycle){
+            case(Lifecycle::seedling) : grow_seedling_stage(plant); break;
 
-        if(plant.flower_count >= 1){
-            std::cout << "Flower Size -> " << plant.flowers[0].size << std::endl; 
+            case(Lifecycle::vegitative) : grow_all_branches(plant); break;
+
+            case(Lifecycle::preflower) : grow_preflower_stage(plant); break;
+
+            case(Lifecycle::flowering) : grow_all_branches(plant); grow_flower(plant); break;
+
+            case(Lifecycle::harvest) : break;
         }
     }
+    set_lifecycle_enum(plant);
 };
 
 
 
 
 int main(){
-    std::mt19937 *genPtr = get_random_gen_ptr();
     char pot_name[] = "Test Pot";
     float pot_value = 5.0f;
     // init obj
@@ -377,7 +361,7 @@ int main(){
         
         if(now-last_tick >= 20ms) {
             last_tick = now;
-            grow_plant(pot.plant, *genPtr);
+            grow_plant(pot.plant);
         }
 
         std::this_thread::sleep_for(10ms);
