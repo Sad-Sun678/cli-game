@@ -95,7 +95,7 @@ struct Plant{
     int flower_count = 0;
     float max_branches = 10.0f;
     int max_child_branches = 5;
-    int reccursion_depth = 2;
+    int recursion_depth_limit = 2;
     float pollen_count = 0;
     float branch_growth_rate = 1.0;
     float flower_growth_rate = 1.0;
@@ -203,37 +203,47 @@ void set_lifecycle_enum(Plant &plant){
         plant.lifecycle = stage;
     }
 }
-// depth 0 == a main branch off the stem, 1 == its child, etc.
-void grow_branch(Branch& branch, Plant &plant, int depth) {
-    float branch_growth_amount = 0.20f;
-    float roll = generate_rand_float({0.0f, 100.0f});
-    float happiness_boost = plant.happiness/100;
-    float jitter = generate_rand_float({0.0f, happiness_boost});
-    // spawn branch roll
-    if (depth < plant.reccursion_depth && branch.children.size() < static_cast<size_t>(plant.max_child_branches) && plant.lifecycle <= Lifecycle::vegitative) {
-        // roll for branch
-        if (roll <= plant.genetics.child_branch_chance) {
-            // branch success, length 
-            branch.children.push_back(Branch{0, branch.max_length * 0.5f}); // child branch gets half the max size of a parent 
-            plant.branch_count++;
-        }
-    }
-    // branch growth
-    if(plant.happiness >= 50 && plant.lifecycle != Lifecycle::harvest && plant.lifecycle != Lifecycle::preflower && plant.lifecycle != Lifecycle::flowering){
-        for (Branch& child : branch.children) {
-            grow_branch(child, plant, depth + 1);
-        }
-    }
-    // branch growth cap
+void increment_main_branch_size(Plant &plant, Branch &branch){
+    float jitter = generate_rand_float({0.0f, 100.0f});
     if (plant.happiness >= 50 && plant.lifecycle <= Lifecycle::vegitative){
         if(branch.current_length < branch.max_length){
-            if(branch.current_length + (plant.genetics.growth_mult * branch_growth_amount) + jitter < branch.max_length){
-                branch.current_length += (plant.genetics.growth_mult * branch_growth_amount) + jitter;
+            if(branch.current_length + (plant.genetics.growth_mult * plant.branch_growth_rate) + jitter < branch.max_length){
+                branch.current_length += (plant.genetics.growth_mult * plant.branch_growth_rate) + jitter;
             } else {
                 branch.current_length = branch.max_length;
             };
         }        
     }
+}
+void roll_and_spawn_children(Branch &branch, Plant &plant, int depth){
+    float roll = generate_rand_float({0.0f, 100.0f});
+    if (depth < plant.recursion_depth_limit && branch.children.size() < static_cast<size_t>(plant.max_child_branches) && plant.lifecycle <= Lifecycle::vegitative) {
+        // roll for branch
+        if (roll <= plant.genetics.child_branch_chance) {
+            // branch success, length 
+            branch.children.push_back(Branch{0, branch.max_length * 0.5f}); 
+            plant.branch_count++;
+        }
+    }
+}
+void grow_branch(Branch &branch, Plant &plant, int depth);
+
+void grow_branch_children(Branch &branch, Plant &plant, int depth){
+    if(plant.happiness >= 50){
+        if(plant.lifecycle <= Lifecycle::vegitative){
+            for (Branch& child : branch.children) {
+                grow_branch(child, plant, depth + 1);
+            }
+        }
+    }
+}
+
+// depth 0 == a main branch off the stem, 1 == its child, etc.
+void grow_branch(Branch& branch, Plant &plant, int depth) {
+    roll_and_spawn_children(branch, plant, depth);
+    // recurse growth
+    grow_branch_children(branch, plant, depth);
+    increment_main_branch_size(plant, branch);
 
 
 }
@@ -369,5 +379,6 @@ int main(){
             running = false;
         }
     }
+    std::cout <<"Branch[0].size: " << pot.plant.branches[0].current_length << std::endl;
     std::cout << "Flower Count " << pot.plant.flower_count << std::endl;
 };
