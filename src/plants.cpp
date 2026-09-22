@@ -204,7 +204,7 @@ void set_lifecycle_enum(Plant &plant){
 
 void roll_and_spawn_children(Plant &plant, int index){
     float roll = generate_rand_float({0.0f, 100.0f});
-    if (plant.branches[index].depth < plant.recursion_depth_limit && plant.branches[index].child_count < static_cast<size_t>(plant.max_child_branches) && plant.lifecycle <= Lifecycle::vegitative) {
+    if (plant.branches[index].depth < plant.recursion_depth_limit && plant.branches[index].child_count < plant.max_child_branches && plant.lifecycle <= Lifecycle::vegitative) {
         if (roll <= plant.genetics.child_branch_chance) {
             plant.branches.push_back(Branch{0, plant.branches[index].depth + 1, index, 0, plant.branches[index].max_length * 0.5f}); 
             plant.branch_count++;
@@ -277,7 +277,7 @@ std::string get_lifecycle_stage(const Plant &plant){
 }
 void grow_all_branches(Plant &plant){
     for(size_t i = 0; i < plant.branches.size(); i++){
-        grow_branch(plant, i);
+        grow_branch(plant, static_cast<int>(i));
     }
 }
 void grow_seedling_stage(Plant &plant){
