@@ -40,7 +40,7 @@ struct Genetics{
     float branch_mult = 1.0f;
     float hardiness_val = 1.0f;
     float flower_chance = 100.0f;
-    float branch_chance = 10.0f;
+    float branch_chance = 50.0f;
     float branch_max_length = 6.0f;
     float max_flower_size = 500.0f;
     float child_branch_chance = 5.0f;
@@ -78,10 +78,10 @@ struct GrowthConditions{
 };
 struct Branch {
     float current_length = 0;
+    int depth = 0;
+    int parent_index = -1; 
+    int child_count = 0;
     float max_length;
-    std::vector<Branch> children;
-
-    Branch(float len, float maxLen) : current_length(len), max_length(maxLen) {}
 };
 struct Plant{
     Gender gender;
@@ -118,9 +118,8 @@ struct IntRange{
     int min;
     int max;
 };
-
-static std::mt19937* get_random_gen_ptr(){
-    std::random_device rd;
+static std::random_device random_device;
+static std::mt19937* get_random_gen_ptr(std::random_device& rd = random_device) {
     static std::mt19937 gen(rd());
     std::mt19937 *gen_ptr = &gen;
     return gen_ptr;
@@ -166,11 +165,11 @@ Plant init_plant(const Genetics &genetics){
     return plant; 
 }
 
-void add_branch(Plant &plant){
-    plant.branches.push_back(Branch{0, plant.genetics.branch_max_length});
+void add_branch_to_plant(Plant &plant, int depth, int parent_index){
+    plant.branches.push_back(Branch{0, depth, parent_index,0, plant.genetics.branch_max_length});
     plant.branch_count ++; 
 }
-void add_flower(Plant &plant){
+void add_flower_to_plant(Plant &plant){
     plant.flowers.push_back(Flower{0,0,0});
     plant.flower_count ++;
 }
@@ -203,28 +202,17 @@ void set_lifecycle_enum(Plant &plant){
 }
 
 
-void roll_and_spawn_children(Branch &branch, Plant &plant, int depth){
+void roll_and_spawn_children(Plant &plant, int index){
     float roll = generate_rand_float({0.0f, 100.0f});
-    if (depth < plant.recursion_depth_limit && branch.children.size() < static_cast<size_t>(plant.max_child_branches) && plant.lifecycle <= Lifecycle::vegitative) {
+    if (plant.branches[index].depth < plant.recursion_depth_limit && plant.branches[index].child_count < static_cast<size_t>(plant.max_child_branches) && plant.lifecycle <= Lifecycle::vegitative) {
         if (roll <= plant.genetics.child_branch_chance) {
-            branch.children.push_back(Branch{0, branch.max_length * 0.5f}); 
+            plant.branches.push_back(Branch{0, plant.branches[index].depth + 1, index, 0, plant.branches[index].max_length * 0.5f}); 
             plant.branch_count++;
+            plant.branches[index].child_count++;
         }
     }
 }
-// 19-SEP-2026 
-// grow_branch is a forward declaration. grow_children in func calls grow_branch recursively
-void grow_branch(Branch &branch, Plant &plant, int depth);
 
-void grow_branch_children(Branch &branch, Plant &plant, int depth){
-    if(plant.happiness >= 50){
-        if(plant.lifecycle <= Lifecycle::vegitative){
-            for (Branch& child : branch.children) {
-                grow_branch(child, plant, depth + 1);
-            }
-        }
-    }
-}
 void increment_main_branch_size(Plant &plant, Branch &branch){
     float jitter = generate_rand_float({0.0f, 100.0f});
     if (plant.happiness >= 50 && plant.lifecycle <= Lifecycle::vegitative){
@@ -238,10 +226,9 @@ void increment_main_branch_size(Plant &plant, Branch &branch){
     }
 }
 // depth 0 == a main branch off the stem, 1 == its child, etc.
-void grow_branch(Branch& branch, Plant &plant, int depth) {
-    roll_and_spawn_children(branch, plant, depth);
-    grow_branch_children(branch, plant, depth);
-    increment_main_branch_size(plant, branch);
+void grow_branch(Plant &plant, int index) {
+    increment_main_branch_size(plant, plant.branches[index]);
+    roll_and_spawn_children(plant, index);
 }
 
 void grow_flower(Plant &plant){
@@ -290,12 +277,12 @@ std::string get_lifecycle_stage(const Plant &plant){
 }
 void grow_all_branches(Plant &plant){
     for(size_t i = 0; i < plant.branches.size(); i++){
-        grow_branch((plant.branches)[i], plant,0);
+        grow_branch(plant, i);
     }
 }
 void grow_seedling_stage(Plant &plant){
     if(branch_roll_pass(plant,generate_rand_float({0.0f,100.0f}))){
-        add_branch(plant);
+        add_branch_to_plant(plant, 0, -1);
     }
     if(plant.branch_count >= 1){
         grow_all_branches(plant);
@@ -303,7 +290,7 @@ void grow_seedling_stage(Plant &plant){
 }
 void grow_preflower_stage(Plant &plant){
     if(flower_roll(plant,generate_rand_float({0.0f, 100.0f}))){
-        add_flower(plant);
+        add_flower_to_plant(plant);
     }
     grow_all_branches(plant);
 }
@@ -375,6 +362,9 @@ int main(){
             running = false;
         }
     }
-    std::cout <<"Branch[0].size: " << pot.plant.branches[0].current_length << std::endl;
+    std::cout << "Gender: " << (pot.plant.gender == Gender::male ? "Male" : "Female") << std::endl;
+    if(pot.plant.branches.size() > 0){
+        std::cout <<"Branch[0].size: " << pot.plant.branches[0].current_length << std::endl;
+    }
     std::cout << "Flower Count " << pot.plant.flower_count << std::endl;
 };
