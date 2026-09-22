@@ -276,7 +276,8 @@ std::string get_lifecycle_stage(const Plant &plant){
     return "Error_Unknown_Stage";
 }
 void grow_all_branches(Plant &plant){
-    for(size_t i = 0; i < plant.branches.size(); i++){
+    size_t branch_count = plant.branches.size(); //get size before loop in case branches are added during growth
+    for(size_t i = 0; i < branch_count; i++){
         grow_branch(plant, static_cast<int>(i));
     }
 }
