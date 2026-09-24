@@ -50,6 +50,7 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 | Symbol | Author | Status |
 |---|---|---|
 | `main` boilerplate (notcurses init, mouse enable, blocking input loop, `q` to quit, click-position echo) | Agent, at Jimmy's request | 2026-09-22. Starting scaffold for his clickable menu panels; the click echo is a placeholder to show mouse input works. |
+| Warning fixes in `init_ncplane_options` and `init_dialog_box_obj` | Agent, handed-off chore | 2026-09-23, at Jimmy's request. Casts and initializers only, no logic changed: `static_cast<unsigned>` on `.rows`/`.cols` (notcurses wants `unsigned`); explicit `.margin_b = 0, .margin_r = 0` so every field of `ncplane_options` is named; `static_cast<int>(text.length()) + 4` in `dialog.size`, the one place the string length turns into an `int`. Everything else in the dialog/struct code is Jimmy's. |
 
 ## Project files
 

@@ -32,12 +32,14 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
     struct ncplane_options opts = {
         .y = y,
         .x = x,
-        .rows = rows,
-        .cols = cols,
+        .rows = static_cast<unsigned>(rows),
+        .cols = static_cast<unsigned>(cols),
         .userptr = nullptr,
         .name = name,
         .resizecb = nullptr,
-        .flags = 0
+        .flags = 0,
+        .margin_b = 0,
+        .margin_r = 0
     };
     return opts;
 }
@@ -113,7 +115,7 @@ void init_dialog_buttons(DialogBox &dialog){
 DialogBox init_dialog_box_obj(std::string text, AbsolutePosition screen_pos){
     DialogBox dialog;
     dialog.text = text;
-    dialog.size = {4, text.length() + 4};
+    dialog.size = {4, static_cast<int>(text.length()) + 4};
     dialog.position = screen_pos;
     init_dialog_buttons(dialog);
     return dialog;
