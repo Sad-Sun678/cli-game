@@ -51,6 +51,8 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 |---|---|---|
 | `main` boilerplate (notcurses init, mouse enable, blocking input loop, `q` to quit, click-position echo) | Agent, at Jimmy's request | 2026-09-22. Starting scaffold for his clickable menu panels; the click echo is a placeholder to show mouse input works. |
 | Warning fixes in `init_ncplane_options` and `init_dialog_box_obj` | Agent, handed-off chore | 2026-09-23, at Jimmy's request. Casts and initializers only, no logic changed: `static_cast<unsigned>` on `.rows`/`.cols` (notcurses wants `unsigned`); explicit `.margin_b = 0, .margin_r = 0` so every field of `ncplane_options` is named; `static_cast<int>(text.length()) + 4` in `dialog.size`, the one place the string length turns into an `int`. Everything else in the dialog/struct code is Jimmy's. |
+| Position rename in `main.cpp` | Agent, handed-off chore | 2026-09-23, at Jimmy's request. Mechanical rename only, no logic changed: `AbsolutePosition` -> `CellPosition` (Jimmy chose the name); `uiInteractable::abs_position` -> `position_in_dialog`; `DialogBox::position` -> `position_on_screen`; `translate_abs`'s parameter `abs` -> `position`. Names now say what each position is measured from. |
+| 3D -> 2D garden indexing in `init_garden`, `init_garden_panel`, `handle_planting_interaction` | Agent, handed-off chore | 2026-09-24, at Jimmy's request. Jimmy changed `Garden::plots` to 2D and `Plot::pot` to a by-value `Pot`; agent updated the call sites to match. Mechanical: `init_garden`'s row fill is `std::vector<Plot>(cols)` and the per-cell `resize(1)` is gone; the `k` level loop in `init_garden_panel` removed (body unchanged, dedented); `[0]` dropped everywhere. No logic changed. |
 
 ## Project files
 

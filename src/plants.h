@@ -321,3 +321,16 @@ void grow_plant(Plant &plant){
     }
     set_lifecycle_enum(plant);
 };
+
+Pot init_debug_pot(){
+    Pot pot;
+    pot.name = "Debug Pot";
+    pot.value = 0.0f;
+    pot.water_level = 100.0f;
+    
+    Genetics genetics;
+    
+    Plant plant = init_plant(genetics);
+    pot.plant = plant;
+    return pot;
+};
