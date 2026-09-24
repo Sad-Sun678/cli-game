@@ -9,13 +9,11 @@ This repo is the **MVP / vertical slice**: prove the systems are actually *fun* 
 2D terminal UI before committing to a 3D build. Marijuana is the focus for now; other
 products may show up later, so don't hardcode assumptions that only hold for one plant.
 
-Two independent entry points share one Makefile:
+One entry point, `src/main.cpp` — the notcurses TUI (player, menu bar, render loop).
 
-- `src/main.cpp` — the notcurses TUI (player, menu bar, render loop). The game shell.
-- `src/plants.cpp` — a standalone scratch binary for the plant growth simulation.
-  Its own `main()`, no notcurses, prints to stdout. This is where the active work is.
-
-They are not wired together yet.
+- `src/plants.h` / `src/plants.cpp` — the plant growth simulation, shared code with no
+  `main()`. Was a standalone stdout binary until 2026-09-22; now being wired into `main`.
+- `src/player.h` — player / inventory / wallet, in progress.
 
 `~/Cpp/weed` is a **separate, unrelated project** — an SDL3 prototype that helped spawn
 this idea. Do not read it for reference, edit it, or try to reconcile the two.
@@ -59,8 +57,6 @@ per-function history, and commits containing agent-written code should carry a
 ## Build and run
 
 ```
-make plants          # build the plant sim (no notcurses needed)
-make run-plants      # build + run it
 make                 # build everything
 make run             # build + run the notcurses game (main)
 ```
@@ -75,7 +71,7 @@ make run             # build + run the notcurses game (main)
 
 ## Standing rules
 
-**Always build before reporting.** Run `make plants` and quote the actual compiler output.
+**Always build before reporting.** Run `make` and quote the actual compiler output.
 Never reason about whether something compiles — check.
 
 **Treat warnings as findings.** With `-Wconversion` and ASan/UBSan on, a warning is a real

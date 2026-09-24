@@ -45,8 +45,11 @@ semicolon and are entirely Jimmy's. Formatting tells don't survive refactors. As
 
 ## src/main.cpp
 
-**Not yet audited.** The notcurses TUI shell predates this ledger. Don't assume authorship
-of anything in it either way; ask before citing it.
+Jimmy cleared the old TUI shell 2026-09-22. Current file:
+
+| Symbol | Author | Status |
+|---|---|---|
+| `main` boilerplate (notcurses init, mouse enable, blocking input loop, `q` to quit, click-position echo) | Agent, at Jimmy's request | 2026-09-22. Starting scaffold for his clickable menu panels; the click echo is a placeholder to show mouse input works. |
 
 ## Project files
 
@@ -55,5 +58,5 @@ of anything in it either way; ask before citing it.
 | `TODO.md` | Jimmy's plan, agent-formatted | Content and ordering are his. Agent restructured and re-annotated it 2026-09-15. |
 | `AGENTS.md` | Agent, from Jimmy's answers | Written 2026-09-15 to his direction. |
 | `AUTHORSHIP.md` | Agent | This file. |
-| `Makefile` | Not audited | — |
+| `Makefile` | Not audited | 2026-09-22 agent edit at Jimmy's request: `plants` removed from `ENTRIES` (plant sim is now shared code, not its own binary); two comments updated to match. |
 | `.gitignore` | Agent, at Jimmy's direction | Added 2026-09-17. Keeps `TODO.md` (local working notes) out of version control. `AGENTS.md` and `AUTHORSHIP.md` are deliberately **tracked** — a `Co-Authored-By: Claude` trailer without this ledger beside it misreads as the whole thing being agent-written. |

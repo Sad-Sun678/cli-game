@@ -4,7 +4,7 @@ BUILD_DIR := build
 
 # Every source listed here defines its own main() and becomes its own binary.
 # Add a name (no .cpp) to test a new scratch file.
-ENTRIES   := main plants
+ENTRIES   := main
 
 # Of those, the ones that actually need notcurses linked in.
 NC_ENTRIES := main
@@ -60,7 +60,7 @@ $(foreach e,$(NC_ENTRIES),\
 
 all: $(BINS)
 
-# `make plants` as a shorthand for building that one binary.
+# `make main` as a shorthand for building that one binary.
 $(ENTRIES): %: $(OUT_DIR)/%
 
 $(BINS): $(OUT_DIR)/%: $(OUT_DIR)/%.o $(COMMON_OBJS)
@@ -71,7 +71,7 @@ $(OUT_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# `make run` runs the game; `make run-plants` runs the plants test.
+# `make run` runs the game; `make run-<entry>` runs any entry.
 run: run-$(DEFAULT_ENTRY)
 
 run-%: $(OUT_DIR)/%
