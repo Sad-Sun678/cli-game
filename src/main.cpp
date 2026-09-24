@@ -1,202 +1,194 @@
 #include <notcurses/notcurses.h>
-
+// #include <plants.h>
+#include <player.h>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
-
-namespace {
-
-struct Player {
-  int y = 0;
-  int x = 0;
+std::string float_to_string(float value, int precision = 2) {
+    std::string format = "%." + std::to_string(precision) + "f";
+    char buffer[50];
+    std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
+    return std::string(buffer);
+}
+struct AbsolutePosition {
+    int y;
+    int x;
 };
-
-// Keep the player inside the plane's bounds.
-void clamp(Player& p, unsigned rows, unsigned cols) {
-  if (p.y < 0) p.y = 0;
-  if (p.x < 0) p.x = 0;
-  if (p.y >= static_cast<int>(rows)) p.y = static_cast<int>(rows) - 1;
-  if (p.x >= static_cast<int>(cols)) p.x = static_cast<int>(cols) - 1;
-}
-
-// Value-initializes every field, so partial designated initializers do not
-// trip -Wmissing-field-initializers.
-constexpr ncinput shortcut(uint32_t id) {
-  ncinput ni{};
-  ni.id = id;
-  return ni;
-}
-
-// Not const: ncmenu_section::items and ncmenu_options::sections are both
-// non-const pointers, so these arrays have to be mutable to bind to them.
-ncmenu_item kGameItems[] = {
-    {"New Game", shortcut('n')},
-    {"Save", shortcut('s')},
-    {nullptr, shortcut(0)},  // desc == nullptr renders a horizontal separator
-    {"Quit", shortcut('q')},
+struct uiInteractable{
+    AbsolutePosition abs_position;
+    std::string label;
+    bool enabled;
 };
-
-ncmenu_item kWeaponItems[] = {
-    {"Sword", shortcut('1')},
-    {"Bow", shortcut('2')},
-    {"Staff", shortcut('3')},
+struct Size {
+    int rows;
+    int cols;
 };
-
-ncmenu_section kSections[] = {
-    {"Game", sizeof(kGameItems) / sizeof(kGameItems[0]), kGameItems, shortcut('g')},
-    {"Weapon", sizeof(kWeaponItems) / sizeof(kWeaponItems[0]), kWeaponItems, shortcut('w')},
+struct DialogBox{
+    std::string text;
+    Size size;
+    AbsolutePosition position;
+    std::vector<uiInteractable> buttons;
 };
-
-ncmenu* make_menu(notcurses* nc) {
-  ncmenu_options mopts{};
-  mopts.sections = kSections;
-  mopts.sectioncount = sizeof(kSections) / sizeof(kSections[0]);
-  mopts.headerchannels = NCCHANNELS_INITIALIZER(0xff, 0xff, 0xff, 0x20, 0x20, 0x40);
-  mopts.sectionchannels = NCCHANNELS_INITIALIZER(0xd0, 0xd0, 0xd0, 0x10, 0x10, 0x20);
-  // HIDING keeps the bar invisible until a section is unrolled.
-  mopts.flags = NCMENU_OPTION_HIDING;
-
-  // Unlike ncselector, ncmenu_create() creates a *child* of the plane you pass
-  // and sizes it to that plane's width, so hand it the standard plane rather
-  // than a small one of our own. The parent is not consumed or destroyed.
-  return ncmenu_create(notcurses_stdplane(nc), &mopts);
+struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char* name) {
+    struct ncplane_options opts = {
+        .y = y,
+        .x = x,
+        .rows = rows,
+        .cols = cols,
+        .userptr = nullptr,
+        .name = name,
+        .resizecb = nullptr,
+        .flags = 0
+    };
+    return opts;
 }
 
-// A section is unrolled exactly when ncmenu_selected() has something to
-// report, which saves us tracking open/closed state by hand.
-bool menu_is_open(ncmenu* menu) {
-  return ncmenu_selected(menu, nullptr) != nullptr;
+ncplane* init_dialog_panel_v2(ncplane* screen, DialogBox& dialog){
+    struct ncplane_options dialog_plane_opts = init_ncplane_options(dialog.position.y, dialog.position.x, dialog.size.rows, dialog.size.cols, "");
+    ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
+    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    ncplane_set_base(dialog_plane, " ", 0, panel_color);
+    ncplane_putstr_yx(dialog_plane, 0, 2, dialog.text.c_str());
+    for(size_t i = 0; i < dialog.buttons.size(); ++i){
+        const auto& button = dialog.buttons[i];
+        ncplane_putstr_yx(dialog_plane, button.abs_position.y, button.abs_position.x, button.label.c_str());
+    }
+    return dialog_plane;
 }
 
-void draw(ncplane* n, const Player& p, const char* weapon) {
-  ncplane_erase(n);
 
-  ncplane_set_fg_rgb8(n, 0x88, 0x88, 0x88);
-  ncplane_putstr_yx(n, 1, 0, "move: arrows/hjkl   menu: m   quit: q");
 
-  if (weapon != nullptr) {
-    ncplane_printf_yx(n, 2, 0, "equipped: %s", weapon);
-  }
 
-  ncplane_set_fg_rgb8(n, 0x00, 0xd7, 0xaf);
-  ncplane_putstr_yx(n, p.y, p.x, "@");
+
+ncplane* init_player_stat_panel(ncplane* screen, const Player& player) {
+    struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
+    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
+    std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);
+    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+
+    ncplane_putstr_yx(player_plane, 0, 0, player.name.c_str());
+    ncplane_putstr_yx(player_plane, 1, 0, weed_amount_str.c_str());
+    ncplane_putstr_yx(player_plane, 2, 0, ("Money: $" + float_to_string(player.money, 2)).c_str());
+
+    ncplane_set_base(player_plane, " ", 0, panel_color);
+    return player_plane;
 }
-
-}  // namespace
-
-int main(void) {
-  notcurses_options opts{};
-  opts.flags = NCOPTION_SUPPRESS_BANNERS;
-
-  notcurses* nc = notcurses_init(&opts, stdout);
-  if (nc == nullptr) {
-    std::fprintf(stderr, "failed to initialize notcurses\n");
-    return EXIT_FAILURE;
-  }
-
-  notcurses_mice_enable(nc, NCMICE_BUTTON_EVENT);
-
-  ncplane* std_plane = notcurses_stdplane(nc);
-  unsigned rows = 0;
-  unsigned cols = 0;
-  ncplane_dim_yx(std_plane, &rows, &cols);
-
-  Player player{static_cast<int>(rows) / 2, static_cast<int>(cols) / 2};
-
-  ncmenu* menu = make_menu(nc);
-  if (menu == nullptr) {
-    notcurses_stop(nc);
-    std::fprintf(stderr, "failed to create menu\n");
-    return EXIT_FAILURE;
-  }
-
-  const char* weapon = nullptr;
-  bool running = true;
-  while (running) {
-    draw(std_plane, player, weapon);
-    if (notcurses_render(nc) < 0) {
-      break;
-    }
-
-    ncinput ni{};
-    const uint32_t key = notcurses_get_blocking(nc, &ni);
-    if (key == static_cast<uint32_t>(-1)) {
-      break;  // input error
-    }
-    if (ni.evtype == NCTYPE_RELEASE) {
-      continue;  // only act on press/repeat
-    }
-
-    // The menu claims arrows and Esc only while it is unrolled, so when it is
-    // hidden these fall through to the player automatically.
-    if (ncmenu_offer_input(menu, &ni)) {
-      continue;
-    }
-
-    const bool open = menu_is_open(menu);
-
-    switch (key) {
-      case 'm':
-        if (open) {
-          ncmenu_rollup(menu);
-        } else {
-          ncmenu_unroll(menu, 0);
+ncplane* init_farm_panel(ncplane* screen) {
+    int rows = 10;
+    int cols = 20;
+    int x = 30;
+    int y = 3;
+    struct ncplane_options farm_plane_opts = init_ncplane_options(y, x, rows, cols, "farm");
+    ncplane *farm_plane = ncplane_create(screen, &farm_plane_opts);
+    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    ncplane_set_base(farm_plane, " ", 0, panel_color);
+    for(int i = 0; i < rows; i++){
+        for(int j = 0; j < cols; j++){
+            ncplane_putstr_yx(farm_plane, i, j, "#");
         }
-        break;
+    }
 
-      case NCKEY_ENTER: {
-        // Returns NULL when nothing is unrolled, so this is safe either way.
-        const char* item = ncmenu_selected(menu, nullptr);
-        if (item != nullptr) {
-          if (std::strcmp(item, "Quit") == 0) {
+    return farm_plane;
+}
+
+
+bool translate_abs(ncplane* plane, AbsolutePosition &abs) {
+    return ncplane_translate_abs(plane, &abs.y, &abs.x);
+}
+
+void init_dialog_buttons(DialogBox &dialog){
+    AbsolutePosition yes_pos;
+    AbsolutePosition no_pos;
+    yes_pos.x = dialog.size.cols / 4;
+    yes_pos.y = 2;
+
+    no_pos.x = dialog.size.cols / 4 * 3;
+    no_pos.y = 2;
+
+    uiInteractable yes_button = {yes_pos, "Y", true};
+    uiInteractable no_button = {no_pos, "N", true};
+
+    dialog.buttons.push_back(yes_button);
+    dialog.buttons.push_back(no_button);
+}
+DialogBox init_dialog_box_obj(std::string text, AbsolutePosition screen_pos){
+    DialogBox dialog;
+    dialog.text = text;
+    dialog.size = {4, text.length() + 4};
+    dialog.position = screen_pos;
+    init_dialog_buttons(dialog);
+    return dialog;
+}
+
+int main() {
+    // Start notcurses. It takes over the terminal until notcurses_stop().
+    notcurses_options options{};
+    options.flags = NCOPTION_SUPPRESS_BANNERS;
+    notcurses* terminal = notcurses_init(&options, nullptr);
+    if (terminal == nullptr) {
+        std::fprintf(stderr, "notcurses_init failed\n");
+        return EXIT_FAILURE;
+    }
+    
+    // Ask for mouse click events. Without this, clicks never arrive as input.
+    notcurses_mice_enable(terminal, NCMICE_BUTTON_EVENT);
+
+    // The standard plane covers the whole terminal. Everything is drawn onto planes.
+    ncplane* screen = notcurses_stdplane(terminal);
+
+    Player player = {"John Ouid", 0.0f, 0.0f, {}};
+    ncplane* stat_panel = init_player_stat_panel(screen, player);
+    ncplane* farm_plane = init_farm_panel(screen);
+
+    ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
+    notcurses_render(terminal);
+
+    bool running = true;
+    bool panel_open = false;
+    ncplane* dialog_panel = nullptr;
+    std::string dialog_text = "Do you want to plant here?";
+    DialogBox dialog = init_dialog_box_obj(dialog_text, {10, 0});
+    while (running) {
+        ncinput input{};
+        uint32_t key = notcurses_get_blocking(terminal, &input);
+
+        // Most keys and clicks send a press and a release. Only act on the press.
+        if (input.evtype == NCTYPE_RELEASE) {
+            continue;
+        }
+
+        if (key == 'q') {
             running = false;
-          } else if (std::strcmp(item, "New Game") == 0) {
-            player = Player{static_cast<int>(rows) / 2, static_cast<int>(cols) / 2};
-          } else if (std::strcmp(item, "Sword") == 0 ||
-                     std::strcmp(item, "Bow") == 0 ||
-                     std::strcmp(item, "Staff") == 0) {
-            weapon = item;  // points into the menu's storage, valid until destroy
-          }
-          ncmenu_rollup(menu);
+        } else if (key == NCKEY_BUTTON1) {
+
+            // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
+            AbsolutePosition clicked_pos{input.y, input.x};
+            if(translate_abs(stat_panel, clicked_pos) == true){
+                ncplane_putstr_yx(screen, 10, 0, "Clicked on player stat panel!");
+            } 
+            // TODO: find a way to not repeat clicked_pos resets over and over...
+            clicked_pos = {input.y, input.x};
+            if(translate_abs(farm_plane,clicked_pos) == true && !panel_open){
+                ncplane_putstr_yx(farm_plane, clicked_pos.y, clicked_pos.x, "X");
+                dialog_panel = init_dialog_panel_v2(screen, dialog);
+                panel_open = true;
+
+            }
+            if(panel_open){
+                clicked_pos = {input.y, input.x};
+                if(translate_abs(dialog_panel,clicked_pos) == true){
+                    for(size_t i = 0; i < dialog.buttons.size(); i++){
+                        if(clicked_pos.y == dialog.buttons[i].abs_position.y && clicked_pos.x == dialog.buttons[i].abs_position.x){
+                            ncplane_putstr_yx(screen, 3, 0, ("You clicked " + dialog.buttons[i].label + "!").c_str());
+                        }
+                    }
+                }
+            }
+
+
+            notcurses_render(terminal);
+            
         }
-        break;
-      }
-
-      case 'q':
-      case 'Q':
-        running = false;
-        break;
-
-      // Movement is suppressed while a section is unrolled, so the player
-      // does not wander around behind an open menu.
-      case NCKEY_UP:
-      case 'k':
-        if (!open) --player.y;
-        break;
-      case NCKEY_DOWN:
-      case 'j':
-        if (!open) ++player.y;
-        break;
-      case NCKEY_LEFT:
-      case 'h':
-        if (!open) --player.x;
-        break;
-      case NCKEY_RIGHT:
-      case 'l':
-        if (!open) ++player.x;
-        break;
-
-      case NCKEY_RESIZE:
-        notcurses_refresh(nc, &rows, &cols);
-        break;
-      default:
-        break;
     }
-
-    ncplane_dim_yx(std_plane, &rows, &cols);
-    clamp(player, rows, cols);
-  }
-
-  ncmenu_destroy(menu);  // destroys its child plane, not the standard plane
-  return notcurses_stop(nc) < 0 ? EXIT_FAILURE : EXIT_SUCCESS;
+    notcurses_stop(terminal);
+    return EXIT_SUCCESS;
 }
