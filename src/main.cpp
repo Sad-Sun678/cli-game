@@ -127,6 +127,8 @@ void resolve_plant_icons(Garden &garden){
                         ncplane_putstr_yx(garden.panel, i, j, "?" );
                         break; 
                 }
+            } else {
+                ncplane_putstr_yx(garden.panel, i, j, ".");
             }
         }
     }
@@ -140,6 +142,7 @@ void init_garden_panel_v2(ncplane* screen, Garden &garden){
 
 }
 void draw_garden_panel(Garden& garden) {
+    ncplane_erase(garden.panel);
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255,255,255,0,100,0);
     ncplane_set_base(garden.panel, ".", 0, panel_color);
     resolve_plant_icons(garden);
@@ -235,7 +238,6 @@ int main() {
         
         ncinput input{};
         uint32_t key = notcurses_get_blocking(terminal, &input);
-        draw_garden_panel(garden);
         // Most keys and clicks send a press and a release. Only act on the press.
         if (input.evtype == NCTYPE_RELEASE) {
             continue;
@@ -271,7 +273,7 @@ int main() {
             }
 
             //game events
-            if(now - last_game_event_time >= seconds(1)) {
+            if(now - last_game_event_time >= milliseconds(500)) {
                 last_game_event_time = now;
                 
                 for(size_t i = 0; i < garden.plots.size(); ++i){
