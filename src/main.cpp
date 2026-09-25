@@ -56,6 +56,7 @@ struct Plot{
     Pot pot;
     int index;
     bool occupied;
+    bool selected;
 };
 struct Garden {
     std::vector<std::vector<Plot>> plots;
@@ -69,6 +70,7 @@ void init_garden(int rows, int cols, Garden& garden){
             garden.plots[i][j].position = {i, j};
             garden.plots[i][j].index = 0;
             garden.plots[i][j].occupied = false;
+            garden.plots[i][j].selected = false;
         }
     }
 }
@@ -133,6 +135,7 @@ void resolve_plant_icons(Garden &garden){
         }
     }
 }
+
 void init_garden_panel_v2(ncplane* screen, Garden &garden){
     int rows = garden.plots.size();
     int cols = rows > 0 ? garden.plots[0].size() : 0;
@@ -144,8 +147,17 @@ void init_garden_panel_v2(ncplane* screen, Garden &garden){
 void draw_garden_panel(Garden& garden) {
     ncplane_erase(garden.panel);
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255,255,255,0,100,0);
+    //TODO Move set base to init v2 
     ncplane_set_base(garden.panel, ".", 0, panel_color);
     resolve_plant_icons(garden);
+    for(size_t i = 0; i < garden.plots.size(); i++){
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+            auto &plot = garden.plots[i][j];
+            if(plot.selected){
+                ncplane_putstr_yx(garden.panel, i, j, "X");
+            } 
+        }
+    }
 }
 
 bool translate_abs(ncplane* plane, CellPosition &position) {
@@ -185,6 +197,9 @@ void handle_planting_interaction(DialogBox &dialog, CellPosition clicked_pos, Ga
         }
     }
     hide_dialog_panel(dialog);
+}
+void deselect_plot(Garden &garden, CellPosition selected_plot){
+    garden.plots[selected_plot.y][selected_plot.x].selected = false;
 }
 DialogBox init_dialog_box_obj(std::string text, CellPosition screen_pos){
     DialogBox dialog;
@@ -255,11 +270,12 @@ int main() {
             // TODO: find a way to not repeat clicked_pos resets over and over...
             clicked_pos = {input.y, input.x};
             if(translate_abs(garden.panel,clicked_pos) == true && !panel_open){
-                ncplane_putstr_yx(garden.panel, clicked_pos.y, clicked_pos.x, "X");
+                garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
+                // ncplane_putstr_yx(garden.panel, clicked_pos.y, clicked_pos.x, "X");
                 pending_plot = clicked_pos;
 
                 draw_dialog_panel(dialog);
-                
+                draw_garden_panel(garden);
                 panel_open = true;
 
             }
@@ -267,21 +283,22 @@ int main() {
                 clicked_pos = {input.y, input.x};
                 if(translate_abs(dialog.panel,clicked_pos) == true){
                     handle_planting_interaction(dialog, clicked_pos, garden, pending_plot);
+                    deselect_plot(garden, {pending_plot.y, pending_plot.x});
                     draw_garden_panel(garden);
                     panel_open = false;
                 }
             }
 
             //game events
-            if(now - last_game_event_time >= milliseconds(500)) {
+            if(now - last_game_event_time >= milliseconds(120)) {
                 last_game_event_time = now;
-                
+                draw_garden_panel(garden);
+
                 for(size_t i = 0; i < garden.plots.size(); ++i){
                     for(size_t j = 0; j < garden.plots[i].size(); ++j){
                         Plot &plot = garden.plots[i][j];
                         if(plot.occupied){
                             grow_plant(plot.pot.plant);
-                            draw_garden_panel(garden);
                         }
                     }
                 }
