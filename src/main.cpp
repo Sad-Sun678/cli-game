@@ -219,6 +219,16 @@ void handle_input_timout(timespec &timepoint){
     }
     timepoint.tv_nsec += timeout;
 }
+void grow_garden_plants(Garden &garden){
+    for(size_t i = 0; i < garden.plots.size(); ++i){
+        for(size_t j = 0; j < garden.plots[i].size(); ++j){
+            Plot &plot = garden.plots[i][j];
+            if(plot.occupied){
+                grow_plant(plot.pot.plant);
+            }
+        }
+    }
+};
 int main() {
     // Start notcurses. It takes over the terminal until notcurses_stop().
     notcurses_options options{};
@@ -265,15 +275,7 @@ int main() {
         if(now - last_game_event_time >= milliseconds(120)) {
             last_game_event_time = now;
             draw_garden_panel(garden);
-
-            for(size_t i = 0; i < garden.plots.size(); ++i){
-                for(size_t j = 0; j < garden.plots[i].size(); ++j){
-                    Plot &plot = garden.plots[i][j];
-                    if(plot.occupied){
-                        grow_plant(plot.pot.plant);
-                    }
-                }
-            }
+            grow_garden_plants(garden);
         }
         notcurses_render(terminal);
         struct timespec timepoint = {};
