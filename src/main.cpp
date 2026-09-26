@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <chrono>
+#include <functional>
 
 using namespace std::chrono;
 
@@ -24,6 +25,7 @@ struct UiInteractable{
     CellPosition position_in_panel;
     std::string label;
     bool enabled;
+    std::function<void()> on_click; 
 };
 struct Size {
     int rows;
@@ -35,6 +37,7 @@ struct DialogBox{
     CellPosition position_on_screen;
     std::vector<UiInteractable> buttons;
     ncplane* panel;
+    bool open = false;
 };
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char* name) {
     struct ncplane_options opts = {
@@ -182,25 +185,36 @@ void init_dialog_buttons(DialogBox &dialog){
 void hide_dialog_panel(DialogBox &dialog){
     ncplane_move_bottom(dialog.panel);
     ncplane_erase(dialog.panel);
+    dialog.open = false;
 }
-void handle_planting_interaction(DialogBox &dialog, CellPosition clicked_pos, Garden &garden, CellPosition pending_plot) {
-    for (const auto& button : dialog.buttons) {
-        if (clicked_pos.x == button.position_in_panel.x && clicked_pos.y == button.position_in_panel.y) {
-            if (button.label == "Y") {
-                // Handle "Yes" interaction
-                garden.plots[pending_plot.y][pending_plot.x].occupied = true;
-                Pot debug_pot = init_debug_pot();
-                garden.plots[pending_plot.y][pending_plot.x].pot = debug_pot;
-            } else if (button.label == "N") {
-                // Handle "No" interaction
+int get_clicked_dialog_button_index(DialogBox &dialog, CellPosition clicked_pos){
+    int index_clicked = -1;
+    for(size_t i = 0; i < dialog.buttons.size(); i++) {
+        if(dialog.buttons[i].enabled){
+            const UiInteractable &button = dialog.buttons[i];
+            if(clicked_pos.x == button.position_in_panel.x && clicked_pos.y == button.position_in_panel.y){
+                index_clicked = static_cast<int>(i);
             }
         }
     }
-    hide_dialog_panel(dialog);
-}
+    return index_clicked;
+};
 void deselect_plot(Garden &garden, CellPosition selected_plot){
     garden.plots[selected_plot.y][selected_plot.x].selected = false;
 }
+void handle_planting_dialog_choice_yes(Garden &garden, CellPosition pending_plot, DialogBox &dialog){
+    garden.plots[pending_plot.y][pending_plot.x].occupied = true;
+    Pot debug_pot = init_debug_pot();
+    garden.plots[pending_plot.y][pending_plot.x].pot = debug_pot;
+    deselect_plot(garden, pending_plot);
+    hide_dialog_panel(dialog);
+}
+void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot, DialogBox &dialog){
+    deselect_plot(garden, pending_plot);
+    hide_dialog_panel(dialog);
+}
+
+
 DialogBox init_dialog_box_obj(std::string text, CellPosition screen_pos){
     DialogBox dialog;
     dialog.text = text;
@@ -219,6 +233,24 @@ void handle_input_timout(timespec &timepoint){
     }
     timepoint.tv_nsec += timeout;
 }
+void handle_dialog_draws(std::vector<DialogBox> &dialog_boxes){
+    for(size_t i = 0; i < dialog_boxes.size(); i++){
+        if(dialog_boxes[i].open){
+            draw_dialog_panel(dialog_boxes[i]);
+        }
+    }
+}
+void handle_dialog_clicks(std::vector<DialogBox> &dialog_boxes, CellPosition clicked_pos){
+    for(size_t i = 0; i < dialog_boxes.size(); i++){
+        CellPosition coords = clicked_pos;
+        if(dialog_boxes[i].open && translate_abs(dialog_boxes[i].panel, coords) == true){
+            int clicked_index = get_clicked_dialog_button_index(dialog_boxes[i], coords);
+            if(clicked_index != -1){
+                dialog_boxes[i].buttons[clicked_index].on_click();
+            }
+        }
+    }
+};
 void grow_garden_plants(Garden &garden){
     for(size_t i = 0; i < garden.plots.size(); ++i){
         for(size_t j = 0; j < garden.plots[i].size(); ++j){
@@ -229,6 +261,7 @@ void grow_garden_plants(Garden &garden){
         }
     }
 };
+
 int main() {
     // Start notcurses. It takes over the terminal until notcurses_stop().
     notcurses_options options{};
@@ -248,6 +281,9 @@ int main() {
     Player player = {"John Ouid", 0.0f, 0.0f, {}};
     Garden garden; 
     CellPosition garden_pos = {3, 30};
+    CellPosition clicked_pos;
+    struct timespec timepoint = {};
+
     garden.position = garden_pos;
     init_garden(10, 20, garden);
     ncplane* stat_panel = init_player_stat_panel(screen, player);
@@ -261,11 +297,19 @@ int main() {
     bool running = true;
     bool panel_open = false;
     ncplane* dialog_panel = nullptr;
+    //Todo: split dialog boxes into handler functions. im thinking something like a init dialogs function that loops
+    // the init and draw is done the same way so thats a DRY refactor & the actual handler further down can be pulled out into its own func too
+    
     std::string dialog_text = "Do you want to plant here?";
+    std::string harvest_text = "Would you like to harvest?";
     DialogBox dialog = init_dialog_box_obj(dialog_text, {10, 0});
+    DialogBox harvest_dialog = init_dialog_box_obj(harvest_text, {10, 0});
     init_dialog_panel(screen, dialog);
-
+    init_dialog_panel(screen, harvest_dialog);
+    std::vector<DialogBox> dialog_boxes = {dialog, harvest_dialog};
     Pot debug_pot = init_debug_pot();
+    dialog_boxes[0].buttons[0].on_click = [&dialog_boxes, &garden, &pending_plot](){handle_planting_dialog_choice_yes(garden,pending_plot,dialog_boxes[0]);};
+    dialog_boxes[0].buttons[1].on_click = [&dialog_boxes, &garden, &pending_plot](){handle_planting_dialog_choice_no(garden, pending_plot,dialog_boxes[0]);};
     while (running) {
         auto now = Clock::now();
         static auto last_game_event_time = now;
@@ -278,7 +322,6 @@ int main() {
             grow_garden_plants(garden);
         }
         notcurses_render(terminal);
-        struct timespec timepoint = {};
         handle_input_timout(timepoint);
         uint32_t key = notcurses_get(terminal, &timepoint, &input);
         // Most keys and clicks send a press and a release. Only act on the press.
@@ -291,7 +334,7 @@ int main() {
         } else if (key == NCKEY_BUTTON1) {
 
             // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
-            CellPosition clicked_pos{input.y, input.x};
+            clicked_pos = {input.y, input.x};
             if(translate_abs(stat_panel, clicked_pos) == true){
                 ncplane_putstr_yx(screen, 10, 0, "Clicked on player stat panel!");
             } 
@@ -299,26 +342,20 @@ int main() {
             clicked_pos = {input.y, input.x};
             if(translate_abs(garden.panel,clicked_pos) == true && !panel_open){
                 garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
-                // ncplane_putstr_yx(garden.panel, clicked_pos.y, clicked_pos.x, "X");
                 pending_plot = clicked_pos;
+                if(garden.plots[clicked_pos.y][clicked_pos.x].occupied == true){
+                    if(garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle == Lifecycle::harvest){
+                        dialog_boxes[1].open = true;
+                    } 
+                } else {
+                    dialog_boxes[0].open = true;
 
-                draw_dialog_panel(dialog);
-                draw_garden_panel(garden);
-                panel_open = true;
-
-            }
-            if(panel_open){
-                clicked_pos = {input.y, input.x};
-                if(translate_abs(dialog.panel,clicked_pos) == true){
-                    handle_planting_interaction(dialog, clicked_pos, garden, pending_plot);
-                    deselect_plot(garden, {pending_plot.y, pending_plot.x});
-                    draw_garden_panel(garden);
-                    panel_open = false;
                 }
+                draw_garden_panel(garden);
+
             }
-
-
-            
+            handle_dialog_draws(dialog_boxes);
+            handle_dialog_clicks(dialog_boxes,{.y = input.y, .x = input.x});      
         }
     }
     notcurses_stop(terminal);
