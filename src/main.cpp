@@ -75,7 +75,7 @@ void init_garden(int rows, int cols, Garden& garden){
     }
 }
 
-void init_dialog_panel_v3(ncplane *screen, DialogBox &dialog){
+void init_dialog_panel(ncplane *screen, DialogBox &dialog){
     struct ncplane_options dialog_plane_opts = init_ncplane_options(dialog.position_on_screen.y, dialog.position_on_screen.x, dialog.size.rows, dialog.size.cols, "");
     ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
     dialog.panel = dialog_plane;
@@ -136,7 +136,7 @@ void resolve_plant_icons(Garden &garden){
     }
 }
 
-void init_garden_panel_v2(ncplane* screen, Garden &garden){
+void init_garden_panel(ncplane* screen, Garden &garden){
     int rows = garden.plots.size();
     int cols = rows > 0 ? garden.plots[0].size() : 0;
     struct ncplane_options garden_plane_opts = init_ncplane_options(garden.position.y, garden.position.x, rows, cols, "garden");
@@ -232,7 +232,7 @@ int main() {
     garden.position = garden_pos;
     init_garden(10, 20, garden);
     ncplane* stat_panel = init_player_stat_panel(screen, player);
-    init_garden_panel_v2(screen, garden);
+    init_garden_panel(screen, garden);
     draw_garden_panel(garden);
 
     ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
@@ -244,7 +244,7 @@ int main() {
     ncplane* dialog_panel = nullptr;
     std::string dialog_text = "Do you want to plant here?";
     DialogBox dialog = init_dialog_box_obj(dialog_text, {10, 0});
-    init_dialog_panel_v3(screen, dialog);
+    init_dialog_panel(screen, dialog);
 
     Pot debug_pot = init_debug_pot();
     while (running) {
@@ -252,7 +252,33 @@ int main() {
         static auto last_game_event_time = now;
         
         ncinput input{};
-        uint32_t key = notcurses_get_blocking(terminal, &input);
+        //game events
+        if(now - last_game_event_time >= milliseconds(120)) {
+            last_game_event_time = now;
+            draw_garden_panel(garden);
+
+            for(size_t i = 0; i < garden.plots.size(); ++i){
+                for(size_t j = 0; j < garden.plots[i].size(); ++j){
+                    Plot &plot = garden.plots[i][j];
+                    if(plot.occupied){
+                        grow_plant(plot.pot.plant);
+                    }
+                }
+            }
+        }
+        notcurses_render(terminal);
+        struct timespec timeout = {};
+        clock_gettime(CLOCK_MONOTONIC, &timeout);
+        //wrap around
+        if(timeout.tv_nsec + 120000000 >= 1000000000){
+            timeout.tv_nsec -= 1000000000;
+            timeout.tv_sec += 1; 
+            timeout.tv_nsec += 120000000;
+        } else {
+            timeout.tv_nsec += 120000000;
+
+        }
+        uint32_t key = notcurses_get(terminal, &timeout, &input);
         // Most keys and clicks send a press and a release. Only act on the press.
         if (input.evtype == NCTYPE_RELEASE) {
             continue;
@@ -289,21 +315,7 @@ int main() {
                 }
             }
 
-            //game events
-            if(now - last_game_event_time >= milliseconds(120)) {
-                last_game_event_time = now;
-                draw_garden_panel(garden);
 
-                for(size_t i = 0; i < garden.plots.size(); ++i){
-                    for(size_t j = 0; j < garden.plots[i].size(); ++j){
-                        Plot &plot = garden.plots[i][j];
-                        if(plot.occupied){
-                            grow_plant(plot.pot.plant);
-                        }
-                    }
-                }
-            }
-            notcurses_render(terminal);
             
         }
     }
