@@ -218,8 +218,8 @@ void increment_main_branch_size(Plant &plant, Branch &branch){
     float jitter = generate_rand_float({0.0f, happiness_bonus});
     if (plant.happiness >= 50 && plant.lifecycle <= Lifecycle::vegitative){
         if(branch.current_length < branch.max_length){
-            if(branch.current_length + (plant.genetics.growth_mult * plant.branch_growth_rate) + jitter < branch.max_length){
-                branch.current_length += (plant.genetics.growth_mult * plant.branch_growth_rate) + jitter;
+            if(branch.current_length + plant.branch_growth_rate+ jitter < branch.max_length){
+                branch.current_length += plant.branch_growth_rate + jitter;
             } else {
                 branch.current_length = branch.max_length;
             };
