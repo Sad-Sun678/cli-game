@@ -209,7 +209,16 @@ DialogBox init_dialog_box_obj(std::string text, CellPosition screen_pos){
     init_dialog_buttons(dialog);
     return dialog;
 }
-
+void handle_input_timout(timespec &timepoint){
+    long timeout = 120000000;
+    long cap = 1000000000;
+    clock_gettime(CLOCK_MONOTONIC, &timepoint);
+    if(timepoint.tv_nsec + timeout >= cap){
+        timepoint.tv_nsec -= cap;
+        timepoint.tv_sec += 1;
+    }
+    timepoint.tv_nsec += timeout;
+}
 int main() {
     // Start notcurses. It takes over the terminal until notcurses_stop().
     notcurses_options options{};
@@ -267,18 +276,9 @@ int main() {
             }
         }
         notcurses_render(terminal);
-        struct timespec timeout = {};
-        clock_gettime(CLOCK_MONOTONIC, &timeout);
-        //wrap around
-        if(timeout.tv_nsec + 120000000 >= 1000000000){
-            timeout.tv_nsec -= 1000000000;
-            timeout.tv_sec += 1; 
-            timeout.tv_nsec += 120000000;
-        } else {
-            timeout.tv_nsec += 120000000;
-
-        }
-        uint32_t key = notcurses_get(terminal, &timeout, &input);
+        struct timespec timepoint = {};
+        handle_input_timout(timepoint);
+        uint32_t key = notcurses_get(terminal, &timepoint, &input);
         // Most keys and clicks send a press and a release. Only act on the press.
         if (input.evtype == NCTYPE_RELEASE) {
             continue;
