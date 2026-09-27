@@ -50,9 +50,9 @@ struct Genetics{
 };
 struct Seed {
     char* name; 
-    float value = 0.0;
+    float value = 0.0f;
     
-    float seed_quality = 0;
+    float seed_quality = 0.0f;
     Genetics genetics;
 };
 
@@ -61,6 +61,15 @@ struct Flower {
     float size; 
     float quality; 
     float growth_progress; 
+    int tier = 3; 
+};
+struct Harvest {
+    Genetics genetics;
+    std::vector<Flower> flowers;
+    float top_quantity = 0.0f;
+    float mid_quantity = 0.0f;
+    float low_quantity = 0.0f;
+
 };
 struct SoilComposition{
     Brand brand;
@@ -322,7 +331,84 @@ void grow_plant(Plant &plant){
     }
     set_lifecycle_enum(plant);
 };
+bool is_within_percent(float target, float current, float percent){
+    float margin = current/target;
+    if(margin >= percent){
+        return true;
+    } else {
+        return false;
+    }
+}
+int sort_flower(Plant &plant, Flower &flower){
+    float &max_flower_size = plant.genetics.max_flower_size;
+    float top_cutoff = 0.60f;
+    float mid_cutoff = 0.25f;
+    int index = 0;
+    if(is_within_percent(max_flower_size,flower.size, top_cutoff)){
+        index = 0;
+    } else if(is_within_percent(max_flower_size, flower.size, mid_cutoff) &! is_within_percent(max_flower_size,flower.size, top_cutoff)){
+        index = 1;
+    } else {
+        index = 2;
+    }
+    flower.tier = index;
+    return index;
+}
 
+Flower average_flowers(std::vector<Flower> flower_tier){
+    Flower averaged_flower;
+    float size_tally = 0;
+    float quality_tally = 0;
+    float growth_tally = 0;
+
+    for(size_t i = 0; i < flower_tier.size(); i++){
+        size_tally += flower_tier[i].size;
+        quality_tally += flower_tier[i].quality;
+        growth_tally += flower_tier[i].growth_progress;
+    }
+    float flower_tier_size = static_cast<float>(flower_tier.size());
+
+    float average_size = size_tally/flower_tier_size;
+    float average_quality = quality_tally/flower_tier_size;
+    float average_growth_amount = growth_tally/flower_tier_size;
+    averaged_flower.size = average_size;
+    averaged_flower.quality = average_quality;
+    averaged_flower.growth_progress = average_growth_amount;
+    averaged_flower.tier = flower_tier[0].tier;
+    return averaged_flower;
+}
+Harvest harvest_plant(Plant &plant){
+    //this will need a refactor when you finish gettin er` done 
+    std::vector<Flower> top_flower;
+    std::vector<Flower> mid_flower;
+    std::vector<Flower> low_flower;
+    std::vector<std::vector<Flower>> sorted_flower_vectors(3);
+    std::vector<Flower> averaged_harvest;
+    Harvest harvest;
+    for(size_t i = 0; i < plant.flowers.size(); i++){
+        Flower &flower = plant.flowers[i];
+        switch(sort_flower(plant, flower)){
+            case(0):{top_flower.push_back(flower); harvest.top_quantity ++; break;}
+            case(1):{mid_flower.push_back(flower); harvest.mid_quantity ++; break;}
+            case(2):{low_flower.push_back(flower); harvest.low_quantity ++; break;}
+        }
+    }
+    sorted_flower_vectors[0] = top_flower;
+    sorted_flower_vectors[1] = mid_flower;
+    sorted_flower_vectors[2] = low_flower;
+    for(size_t i = 0; i < sorted_flower_vectors.size(); i++){
+        if(sorted_flower_vectors[i].size() >= 1){
+        Flower flower = average_flowers(sorted_flower_vectors[i]);
+        averaged_harvest.push_back(flower);
+        }
+
+    }
+    for(size_t i = 0; i < averaged_harvest.size(); i++){
+        harvest.flowers.push_back(averaged_harvest[i]);
+    }
+    return harvest;
+
+};
 Pot init_debug_pot(){
     Pot pot;
     pot.name = "Debug Pot";
