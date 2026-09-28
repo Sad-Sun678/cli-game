@@ -62,14 +62,11 @@ struct Flower {
     float quality; 
     float growth_progress; 
     int tier = 3; 
+    int quantity = 0;
 };
 struct Harvest {
     Genetics genetics;
     std::vector<Flower> flowers;
-    float top_quantity = 0.0f;
-    float mid_quantity = 0.0f;
-    float low_quantity = 0.0f;
-
 };
 struct SoilComposition{
     Brand brand;
@@ -111,6 +108,7 @@ struct Plant{
     float water_loss_rate = 1.0f;
     float cr_water_level = 0.0f;
     float happiness = 100.0f;
+    bool harvested = false;
 };
 struct Pot{
     char* name;
@@ -171,6 +169,7 @@ Plant init_plant(const Genetics &genetics){
     plant.water_loss_rate = plant.water_loss_rate / genetics.hardiness_val;
     plant.gender = determine_plant_gender_based_on_value(roll_gender_value(genetics));
     plant.genetics = genetics; 
+    plant.harvested = false;
     return plant; 
 }
 
@@ -339,7 +338,7 @@ bool is_within_percent(float target, float current, float percent){
         return false;
     }
 }
-int sort_flower(Plant &plant, Flower &flower){
+int resolve_flower_tier(Plant &plant, Flower &flower){
     float &max_flower_size = plant.genetics.max_flower_size;
     float top_cutoff = 0.60f;
     float mid_cutoff = 0.25f;
@@ -354,58 +353,64 @@ int sort_flower(Plant &plant, Flower &flower){
     flower.tier = index;
     return index;
 }
-
-Flower average_flowers(std::vector<Flower> flower_tier){
+float calculate_average(float total, float count){
+    return total/count;
+}
+Flower average_flowers(const std::vector<Flower> &flower_tier){
     Flower averaged_flower;
-    float size_tally = 0;
-    float quality_tally = 0;
-    float growth_tally = 0;
 
-    for(size_t i = 0; i < flower_tier.size(); i++){
-        size_tally += flower_tier[i].size;
-        quality_tally += flower_tier[i].quality;
-        growth_tally += flower_tier[i].growth_progress;
-    }
+    std::vector<float> flower_attribute_totals(3);
+    std::vector<float> flower_attribute_averages;
+    
     float flower_tier_size = static_cast<float>(flower_tier.size());
 
-    float average_size = size_tally/flower_tier_size;
-    float average_quality = quality_tally/flower_tier_size;
-    float average_growth_amount = growth_tally/flower_tier_size;
-    averaged_flower.size = average_size;
-    averaged_flower.quality = average_quality;
-    averaged_flower.growth_progress = average_growth_amount;
+    for(size_t i = 0; i < flower_tier.size(); i++){
+        flower_attribute_totals[0] += flower_tier[i].size;
+        flower_attribute_totals[1] += flower_tier[i].quality;
+        flower_attribute_totals[2] += flower_tier[i].growth_progress;
+    }
+    for(size_t i = 0; i < flower_attribute_totals.size(); i++){
+        flower_attribute_averages.push_back(calculate_average(flower_attribute_totals[i], flower_tier_size));
+    }
+
+    averaged_flower.size = flower_attribute_averages[0];
+    averaged_flower.quality = flower_attribute_averages[1];
+    averaged_flower.growth_progress = flower_attribute_averages[2];
+
     averaged_flower.tier = flower_tier[0].tier;
+
     return averaged_flower;
 }
+void sort_flower(Plant &plant, std::vector<std::vector<Flower>> &nested_flower_vectors){
+    for(size_t i = 0; i < plant.flowers.size(); i++){
+        Flower &flower = plant.flowers[i];
+        int flower_tier = resolve_flower_tier(plant, flower);
+        nested_flower_vectors[flower_tier].push_back(flower);        
+    }
+}
+void push_sorted_flowers_to_average(const std::vector<std::vector<Flower>> &nested_sorted_flower_vectors, std::vector<Flower> &averaged_harvest){
+    for(size_t i = 0; i < nested_sorted_flower_vectors.size(); i++){
+        if(nested_sorted_flower_vectors[i].size() >= 1){
+        Flower flower = average_flowers(nested_sorted_flower_vectors[i]);
+        flower.quantity = static_cast<int>(nested_sorted_flower_vectors[i].size());
+        averaged_harvest.push_back(flower);
+        }
+    } 
+}
+void push_averaged_flowers_to_harvest(std::vector<Flower> &flowers, Harvest &harvest){
+    for(size_t i = 0; i < flowers.size(); i++){
+        harvest.flowers.push_back(flowers[i]);
+    }
+}
 Harvest harvest_plant(Plant &plant){
-    //this will need a refactor when you finish gettin er` done 
-    std::vector<Flower> top_flower;
-    std::vector<Flower> mid_flower;
-    std::vector<Flower> low_flower;
     std::vector<std::vector<Flower>> sorted_flower_vectors(3);
     std::vector<Flower> averaged_harvest;
     Harvest harvest;
-    for(size_t i = 0; i < plant.flowers.size(); i++){
-        Flower &flower = plant.flowers[i];
-        switch(sort_flower(plant, flower)){
-            case(0):{top_flower.push_back(flower); harvest.top_quantity ++; break;}
-            case(1):{mid_flower.push_back(flower); harvest.mid_quantity ++; break;}
-            case(2):{low_flower.push_back(flower); harvest.low_quantity ++; break;}
-        }
-    }
-    sorted_flower_vectors[0] = top_flower;
-    sorted_flower_vectors[1] = mid_flower;
-    sorted_flower_vectors[2] = low_flower;
-    for(size_t i = 0; i < sorted_flower_vectors.size(); i++){
-        if(sorted_flower_vectors[i].size() >= 1){
-        Flower flower = average_flowers(sorted_flower_vectors[i]);
-        averaged_harvest.push_back(flower);
-        }
-
-    }
-    for(size_t i = 0; i < averaged_harvest.size(); i++){
-        harvest.flowers.push_back(averaged_harvest[i]);
-    }
+    sort_flower(plant, sorted_flower_vectors);
+    push_sorted_flowers_to_average(sorted_flower_vectors,averaged_harvest);
+    push_averaged_flowers_to_harvest(averaged_harvest, harvest);
+    harvest.genetics = plant.genetics;
+    plant.harvested = true;
     return harvest;
 
 };
