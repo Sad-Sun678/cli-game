@@ -111,7 +111,7 @@ struct Plant{
     bool harvested = false;
 };
 struct Pot{
-    char* name;
+    std::string name;
     float value;
     float water_level;
     Plant plant; 

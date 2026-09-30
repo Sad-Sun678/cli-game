@@ -1,0 +1,2 @@
+planting_prompt=Would you like to plant here?
+harvest_prompt=Would you like to harvest this plant?

@@ -5,6 +5,9 @@
 #include <cstdlib>
 #include <chrono>
 #include <functional>
+#include <fstream>
+#include <unordered_map>
+#include <stdexcept>
 
 using namespace std::chrono;
 
@@ -25,7 +28,7 @@ struct UiInteractable{
     CellPosition position_in_panel;
     std::string label;
     bool enabled;
-    std::function<void()> on_click; 
+    std::function<void()> on_click = [](){}; 
 };
 struct Size {
     int rows;
@@ -38,7 +41,16 @@ struct DialogBox{
     std::vector<UiInteractable> buttons;
     ncplane* panel;
     bool open = false;
+    std::string key;
 };
+struct TextStorage{
+    std::unordered_map<std::string, std::string> text_map;
+};
+struct DialogManager{
+    std::unordered_map<std::string, DialogBox> dialog_box;
+    std::vector<TextStorage> game_text;
+};
+
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char* name) {
     struct ncplane_options opts = {
         .y = y,
@@ -93,6 +105,25 @@ void draw_dialog_panel(DialogBox &dialog){
     }
     ncplane_move_top(dialog.panel);
 }
+TextStorage init_text_storage(const std::string &filename){
+    TextStorage text_storage;
+    std::ifstream dialog_file(filename); 
+    std::string buffer;
+    if(dialog_file.is_open()){
+        while(std::getline(dialog_file,buffer)){
+            if(buffer.find('=') != std::string::npos){
+                size_t delim_pos = buffer.find('=');
+                std::string key = buffer.substr(0,delim_pos);
+                std::string value = buffer.substr(delim_pos + 1);
+                text_storage.text_map.emplace(key,value);
+            }
+        }
+    } else {
+        throw std::runtime_error("Dialog text file failed to open.");
+    }
+
+    return text_storage;
+}
 ncplane* init_player_stat_panel(ncplane* screen, const Player& player) {
     struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
     ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
@@ -111,56 +142,88 @@ void resolve_plant_icons(Garden &garden){
     for(size_t i = 0; i < garden.plots.size(); i++){
         for(size_t j = 0; j < garden.plots[i].size(); j++){
             const auto &plot = garden.plots[i][j];
+            int _y = static_cast<int>(i);
+            int _x = static_cast<int>(j);
             if(plot.occupied){
+
                 switch(plot.pot.plant.lifecycle){
+
                     case Lifecycle::seedling:
-                        ncplane_putstr_yx(garden.panel, i, j, "S");
+                        ncplane_putstr_yx(garden.panel, _y, _x, "S");
                         break;
                     case Lifecycle::vegitative:
-                        ncplane_putstr_yx(garden.panel, i, j, "V");
+                        ncplane_putstr_yx(garden.panel, _y, _x, "V");
                         break;
                     case Lifecycle::preflower:
-                        ncplane_putstr_yx(garden.panel, i, j , "P");
+                        ncplane_putstr_yx(garden.panel, _y, _x , "P");
                         break;
                     case Lifecycle::flowering:
-                        ncplane_putstr_yx(garden.panel, i, j, "F");
+                        ncplane_putstr_yx(garden.panel, _y, _x, "F");
                         break;
                     case Lifecycle::harvest:
-                        ncplane_putstr_yx(garden.panel, i, j, "H");
+                        ncplane_putstr_yx(garden.panel, _y, _x, "H");
                         break;
                     default:
-                        ncplane_putstr_yx(garden.panel, i, j, "?" );
+                        ncplane_putstr_yx(garden.panel, _y, _x, "?" );
                         break; 
                 }
             } else {
-                ncplane_putstr_yx(garden.panel, i, j, ".");
+                ncplane_putstr_yx(garden.panel, _y, _x, ".");
             }
         }
     }
 }
 
 void init_garden_panel(ncplane* screen, Garden &garden){
-    int rows = garden.plots.size();
-    int cols = rows > 0 ? garden.plots[0].size() : 0;
+    int rows = static_cast<int>(garden.plots.size());
+    int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
     struct ncplane_options garden_plane_opts = init_ncplane_options(garden.position.y, garden.position.x, rows, cols, "garden");
     ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
     garden.panel = garden_plane;
 
 }
-void draw_garden_panel(Garden& garden) {
+void draw_garden_panel_v2(Garden &garden){
     ncplane_erase(garden.panel);
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255,255,255,0,100,0);
-    //TODO Move set base to init v2 
     ncplane_set_base(garden.panel, ".", 0, panel_color);
     resolve_plant_icons(garden);
     for(size_t i = 0; i < garden.plots.size(); i++){
         for(size_t j = 0; j < garden.plots[i].size(); j++){
             auto &plot = garden.plots[i][j];
+
             if(plot.selected){
-                ncplane_putstr_yx(garden.panel, i, j, "X");
+                // ncplane_putstr_yx(garden.panel, static_cast<int>(i), static_cast<int>(j), "X");
             } 
         }
     }
+}
+void draw_garden_panel(Garden& garden) {
+    int selection_limit = 1;
+    ncplane_erase(garden.panel);
+    u_int64_t panel_color NCCHANNELS_INITIALIZER(255,255,255,0,100,0);
+    //TODO Move set base to init v2 
+    ncplane_set_base(garden.panel, ".", 0, panel_color);
+    resolve_plant_icons(garden);
+    std::vector<Plot> selected_plots;
+    for(size_t i = 0; i < garden.plots.size(); i++){
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+            auto &plot = garden.plots[i][j];
+
+            if(plot.selected){
+                selected_plots.push_back(plot);
+                // ncplane_putstr_yx(garden.panel, static_cast<int>(i), static_cast<int>(j), "X");
+            } 
+        }
+    }
+    if(static_cast<int>(selected_plots.size()) > selection_limit){
+        Plot selected = selected_plots.back();
+        selected_plots.clear();
+        selected_plots.push_back(selected);
+        ncplane_putstr_yx(garden.panel, selected_plots.back().position.y, selected_plots.back().position.x, "X");
+    } else if (static_cast<int>(selected_plots.size()) == 1){
+        ncplane_putstr_yx(garden.panel, selected_plots.back().position.y, selected_plots.back().position.x, "X");
+    }
+    
 }
 
 bool translate_abs(ncplane* plane, CellPosition &position) {
@@ -199,9 +262,19 @@ int get_clicked_dialog_button_index(DialogBox &dialog, CellPosition clicked_pos)
     }
     return index_clicked;
 };
+
 void deselect_plot(Garden &garden, CellPosition selected_plot){
     garden.plots[selected_plot.y][selected_plot.x].selected = false;
 }
+
+void deselect_all_plots(Garden &garden){
+    for(size_t i = 0; i < garden.plots.size(); i++){
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+            deselect_plot(garden,{static_cast<int>(i),static_cast<int>(j)});
+        }
+    }
+}
+
 void handle_planting_dialog_choice_yes(Garden &garden, CellPosition pending_plot, DialogBox &dialog){
     garden.plots[pending_plot.y][pending_plot.x].occupied = true;
     Pot debug_pot = init_debug_pot();
@@ -215,14 +288,6 @@ void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot,
 }
 
 
-DialogBox init_dialog_box_obj(std::string text, CellPosition screen_pos){
-    DialogBox dialog;
-    dialog.text = text;
-    dialog.size = {4, static_cast<int>(text.length()) + 4};
-    dialog.position_on_screen = screen_pos;
-    init_dialog_buttons(dialog);
-    return dialog;
-}
 void handle_input_timout(timespec &timepoint){
     long timeout = 120000000;
     long cap = 1000000000;
@@ -233,24 +298,39 @@ void handle_input_timout(timespec &timepoint){
     }
     timepoint.tv_nsec += timeout;
 }
-void handle_dialog_draws(std::vector<DialogBox> &dialog_boxes){
-    for(size_t i = 0; i < dialog_boxes.size(); i++){
-        if(dialog_boxes[i].open){
-            draw_dialog_panel(dialog_boxes[i]);
-        }
-    }
+DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, CellPosition screen_pos){
+    DialogBox dialog;
+    dialog.key = text_map.first;
+    dialog.text = text_map.second;
+    dialog.size = {4, static_cast<int>(dialog.text.length()) + 4};
+    dialog.position_on_screen = screen_pos;
+    init_dialog_buttons(dialog);
+    return dialog;
 }
-void handle_dialog_clicks(std::vector<DialogBox> &dialog_boxes, CellPosition clicked_pos){
-    for(size_t i = 0; i < dialog_boxes.size(); i++){
+void handle_dialog_draws(DialogManager &dialog_manager){
+    for(std::pair<const std::string, DialogBox> &kv_pair : dialog_manager.dialog_box){
+        std::string key = kv_pair.first;
+        if(dialog_manager.dialog_box[key].open){
+            draw_dialog_panel(dialog_manager.dialog_box.at(key));
+        } else{
+            ncplane_move_bottom(dialog_manager.dialog_box.at(key).panel);
+        }
+    } 
+}
+
+void handle_dialog_clicks(DialogManager &dialog_manager, CellPosition clicked_pos){
+    for(std::pair<std::string, DialogBox> key_value_pair : dialog_manager.dialog_box){
+        std::string &key = key_value_pair.first;
         CellPosition coords = clicked_pos;
-        if(dialog_boxes[i].open && translate_abs(dialog_boxes[i].panel, coords) == true){
-            int clicked_index = get_clicked_dialog_button_index(dialog_boxes[i], coords);
+        if(dialog_manager.dialog_box[key].open && translate_abs(dialog_manager.dialog_box[key].panel, coords) == true){
+            int clicked_index = get_clicked_dialog_button_index(dialog_manager.dialog_box[key], coords);
             if(clicked_index != -1){
-                dialog_boxes[i].buttons[clicked_index].on_click();
+                dialog_manager.dialog_box[key].buttons[clicked_index].on_click();
             }
         }
     }
-};
+}
+
 void grow_garden_plants(Garden &garden){
     for(size_t i = 0; i < garden.plots.size(); ++i){
         for(size_t j = 0; j < garden.plots[i].size(); ++j){
@@ -261,6 +341,44 @@ void grow_garden_plants(Garden &garden){
         }
     }
 };
+
+DialogManager init_dialog_manager(std::vector<std::string> const &dialog_filenames){
+    DialogManager dialog_manager;
+    for(size_t i = 0; i < dialog_filenames.size(); i++){
+        try{dialog_manager.game_text.push_back(init_text_storage(dialog_filenames[i]));}
+        catch(const std::runtime_error& e) {
+            std::cerr << "Error encountered: " << e.what() << "current-file:" << dialog_filenames[i] << std::endl;
+        }
+    }
+
+    for(size_t i = 0; i < dialog_manager.game_text.size(); i++){
+        for(auto &[key,value] : dialog_manager.game_text[i].text_map){
+            // Hardcoded position for now.
+            std::pair<std::string, std::string> text_map = {key, value};
+            DialogBox dialog_box = init_dialog_box_obj(text_map, {10, 0});
+            dialog_manager.dialog_box[dialog_box.key] = dialog_box;
+            
+        }
+    }
+    
+    return dialog_manager;
+}
+
+
+
+bool check_if_any_selected(Garden &garden){
+    for(size_t i = 0; i < garden.plots.size(); i++){
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+            if(garden.plots[i][j].selected){
+                return true;
+            }
+        }
+    }
+    return false; 
+}
+
+
+
 
 int main() {
     // Start notcurses. It takes over the terminal until notcurses_stop().
@@ -300,16 +418,20 @@ int main() {
     //Todo: split dialog boxes into handler functions. im thinking something like a init dialogs function that loops
     // the init and draw is done the same way so thats a DRY refactor & the actual handler further down can be pulled out into its own func too
     
-    std::string dialog_text = "Do you want to plant here?";
-    std::string harvest_text = "Would you like to harvest?";
-    DialogBox dialog = init_dialog_box_obj(dialog_text, {10, 0});
-    DialogBox harvest_dialog = init_dialog_box_obj(harvest_text, {10, 0});
-    init_dialog_panel(screen, dialog);
-    init_dialog_panel(screen, harvest_dialog);
-    std::vector<DialogBox> dialog_boxes = {dialog, harvest_dialog};
-    Pot debug_pot = init_debug_pot();
-    dialog_boxes[0].buttons[0].on_click = [&dialog_boxes, &garden, &pending_plot](){handle_planting_dialog_choice_yes(garden,pending_plot,dialog_boxes[0]);};
-    dialog_boxes[0].buttons[1].on_click = [&dialog_boxes, &garden, &pending_plot](){handle_planting_dialog_choice_no(garden, pending_plot,dialog_boxes[0]);};
+    std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
+    DialogManager dialog_manager = init_dialog_manager(dialog_filenames);
+        for(auto& [key, value] : dialog_manager.dialog_box){
+            DialogBox &dialog = value;
+            init_dialog_panel(screen, dialog);
+        }
+    //TODO split button assignments into a handler function I call once
+
+    // assign planting buttons 
+    dialog_manager.dialog_box["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden, &pending_plot](){handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["planting_prompt"]);};
+    dialog_manager.dialog_box["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot](){handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["planting_prompt"]);};
+    // TODO assign harvest buttons 
+    std::vector<std::string> garden_prompt_keys = {"planting_prompt","harvest_prompt"}; 
+
     while (running) {
         auto now = Clock::now();
         static auto last_game_event_time = now;
@@ -340,22 +462,26 @@ int main() {
             } 
             // TODO: find a way to not repeat clicked_pos resets over and over...
             clicked_pos = {input.y, input.x};
-            if(translate_abs(garden.panel,clicked_pos) == true && !panel_open){
+            if(translate_abs(garden.panel,clicked_pos) == true && !check_if_any_selected(garden)){
                 garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
                 pending_plot = clicked_pos;
-                if(garden.plots[clicked_pos.y][clicked_pos.x].occupied == true){
-                    if(garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle == Lifecycle::harvest){
-                        dialog_boxes[1].open = true;
-                    } 
-                } else {
-                    dialog_boxes[0].open = true;
 
+                if(garden.plots[clicked_pos.y][clicked_pos.x].occupied == true && !dialog_manager.dialog_box.at("harvest_prompt").open){
+                    if(garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle == Lifecycle::harvest){
+                        dialog_manager.dialog_box.at("harvest_prompt").open = true;
+                    } else {
+                        deselect_plot(garden, pending_plot);
+                    }
+                } else {
+                    if(!dialog_manager.dialog_box.at("planting_prompt").open){
+                        dialog_manager.dialog_box.at("planting_prompt").open = true;
+                    }
                 }
                 draw_garden_panel(garden);
 
             }
-            handle_dialog_draws(dialog_boxes);
-            handle_dialog_clicks(dialog_boxes,{.y = input.y, .x = input.x});      
+            handle_dialog_draws(dialog_manager);
+            handle_dialog_clicks(dialog_manager,{.y = input.y, .x = input.x});  
         }
     }
     notcurses_stop(terminal);
