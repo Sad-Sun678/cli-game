@@ -1,0 +1,54 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "make",
+            "type": "shell",
+            "command": "make",
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"],
+            "detail": "Debug build (-Og -g3, ASan + UBSan)"
+        },
+        {
+            "label": "make main",
+            "type": "shell",
+            "command": "make main",
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": ["$gcc"],
+            "detail": "Build only the game binary, skipping scratch entries"
+        },
+        {
+            "label": "make release",
+            "type": "shell",
+            "command": "make release",
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": ["$gcc"],
+            "detail": "Release build (-O2 -DNDEBUG, no sanitizers)"
+        },
+        {
+            "label": "make clean",
+            "type": "shell",
+            "command": "make clean",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": [],
+            "detail": "Remove the current build dir"
+        },
+        {
+            "label": "make run",
+            "type": "shell",
+            "command": "make run",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "detail": "Build and launch the notcurses game",
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": true,
+                "clear": true
+            }
+        }
+    ]
+}
