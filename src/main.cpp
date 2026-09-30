@@ -198,30 +198,19 @@ void draw_garden_panel_v2(Garden &garden){
     }
 }
 void draw_garden_panel(Garden& garden) {
-    int selection_limit = 1;
     ncplane_erase(garden.panel);
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255,255,255,0,100,0);
     //TODO Move set base to init v2 
     ncplane_set_base(garden.panel, ".", 0, panel_color);
     resolve_plant_icons(garden);
-    std::vector<Plot> selected_plots;
     for(size_t i = 0; i < garden.plots.size(); i++){
         for(size_t j = 0; j < garden.plots[i].size(); j++){
             auto &plot = garden.plots[i][j];
 
             if(plot.selected){
-                selected_plots.push_back(plot);
-                // ncplane_putstr_yx(garden.panel, static_cast<int>(i), static_cast<int>(j), "X");
+                ncplane_putstr_yx(garden.panel, static_cast<int>(i), static_cast<int>(j), "X");
             } 
         }
-    }
-    if(static_cast<int>(selected_plots.size()) > selection_limit){
-        Plot selected = selected_plots.back();
-        selected_plots.clear();
-        selected_plots.push_back(selected);
-        ncplane_putstr_yx(garden.panel, selected_plots.back().position.y, selected_plots.back().position.x, "X");
-    } else if (static_cast<int>(selected_plots.size()) == 1){
-        ncplane_putstr_yx(garden.panel, selected_plots.back().position.y, selected_plots.back().position.x, "X");
     }
     
 }
@@ -309,23 +298,21 @@ DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, Cel
 }
 void handle_dialog_draws(DialogManager &dialog_manager){
     for(std::pair<const std::string, DialogBox> &kv_pair : dialog_manager.dialog_box){
-        std::string key = kv_pair.first;
-        if(dialog_manager.dialog_box[key].open){
-            draw_dialog_panel(dialog_manager.dialog_box.at(key));
+        if(kv_pair.second.open){
+            draw_dialog_panel(kv_pair.second);
         } else{
-            ncplane_move_bottom(dialog_manager.dialog_box.at(key).panel);
+            ncplane_move_bottom(kv_pair.second.panel);
         }
     } 
 }
 
 void handle_dialog_clicks(DialogManager &dialog_manager, CellPosition clicked_pos){
-    for(std::pair<std::string, DialogBox> key_value_pair : dialog_manager.dialog_box){
-        std::string &key = key_value_pair.first;
+    for(std::pair<const std::string, DialogBox> &key_value_pair : dialog_manager.dialog_box){
         CellPosition coords = clicked_pos;
-        if(dialog_manager.dialog_box[key].open && translate_abs(dialog_manager.dialog_box[key].panel, coords) == true){
-            int clicked_index = get_clicked_dialog_button_index(dialog_manager.dialog_box[key], coords);
+        if(key_value_pair.second.open && translate_abs(key_value_pair.second.panel, coords) == true){
+            int clicked_index = get_clicked_dialog_button_index(key_value_pair.second, coords);
             if(clicked_index != -1){
-                dialog_manager.dialog_box[key].buttons[clicked_index].on_click();
+                key_value_pair.second.buttons[clicked_index].on_click();
             }
         }
     }
