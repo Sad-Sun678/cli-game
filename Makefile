@@ -4,7 +4,7 @@ BUILD_DIR := build
 
 # Every source listed here defines its own main() and becomes its own binary.
 # Add a name (no .cpp) to test a new scratch file.
-ENTRIES   := main
+ENTRIES   := main dialog_test
 
 # Of those, the ones that actually need notcurses linked in.
 NC_ENTRIES := main

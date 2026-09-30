@@ -54,6 +54,12 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 | Position rename in `main.cpp` | Agent, handed-off chore | 2026-09-23, at Jimmy's request. Mechanical rename only, no logic changed: `AbsolutePosition` -> `CellPosition` (Jimmy chose the name); `uiInteractable::abs_position` -> `position_in_dialog`; `DialogBox::position` -> `position_on_screen`; `translate_abs`'s parameter `abs` -> `position`. Names now say what each position is measured from. |
 | 3D -> 2D garden indexing in `init_garden`, `init_garden_panel`, `handle_planting_interaction` | Agent, handed-off chore | 2026-09-24, at Jimmy's request. Jimmy changed `Garden::plots` to 2D and `Plot::pot` to a by-value `Pot`; agent updated the call sites to match. Mechanical: `init_garden`'s row fill is `std::vector<Plot>(cols)` and the per-cell `resize(1)` is gone; the `k` level loop in `init_garden_panel` removed (body unchanged, dedented); `[0]` dropped everywhere. No logic changed. |
 
+## src/dialog_test.cpp
+
+| Symbol | Author | Status |
+|---|---|---|
+| File skeleton (header comment, `#include <iostream>`, empty `main`) | Agent, at Jimmy's request | 2026-09-28. Blank scratch binary for Jimmy to prototype the dialog-text loader in before moving it into `main` as a header. Everything he writes into it is his. |
+
 ## Project files
 
 | File | Author | Status |
@@ -61,5 +67,5 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 | `TODO.md` | Jimmy's plan, agent-formatted | Content and ordering are his. Agent restructured and re-annotated it 2026-09-15. |
 | `AGENTS.md` | Agent, from Jimmy's answers | Written 2026-09-15 to his direction. |
 | `AUTHORSHIP.md` | Agent | This file. |
-| `Makefile` | Not audited | 2026-09-22 agent edit at Jimmy's request: `plants` removed from `ENTRIES` (plant sim is now shared code, not its own binary); two comments updated to match. |
+| `Makefile` | Not audited | 2026-09-22 agent edit at Jimmy's request: `plants` removed from `ENTRIES` (plant sim is now shared code, not its own binary); two comments updated to match. 2026-09-28 agent edit at Jimmy's request: `dialog_test` added to `ENTRIES` (not `NC_ENTRIES`). |
 | `.gitignore` | Agent, at Jimmy's direction | Added 2026-09-17. Keeps `TODO.md` (local working notes) out of version control. `AGENTS.md` and `AUTHORSHIP.md` are deliberately **tracked** — a `Co-Authored-By: Claude` trailer without this ledger beside it misreads as the whole thing being agent-written. |
