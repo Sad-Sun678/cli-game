@@ -58,7 +58,7 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 
 | Symbol | Author | Status |
 |---|---|---|
-| File skeleton (header comment, `#include <iostream>`, empty `main`) | Agent, at Jimmy's request | 2026-09-28. Blank scratch binary for Jimmy to prototype the dialog-text loader in before moving it into `main` as a header. Everything he writes into it is his. |
+| File skeleton (header comment, `#include <iostream>`, empty `main`) | Agent, at Jimmy's request | 2026-09-28. Blank scratch binary for Jimmy to prototype the dialog-text loader in before moving it into `main` as a header. Everything he writes into it is his. **Untracked** (in `.gitignore`) since 2026-09-29 at Jimmy's request — local scratch pad only, still built by `make` via `ENTRIES`. |
 
 ## Project files
 
@@ -68,4 +68,4 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 | `AGENTS.md` | Agent, from Jimmy's answers | Written 2026-09-15 to his direction. |
 | `AUTHORSHIP.md` | Agent | This file. |
 | `Makefile` | Not audited | 2026-09-22 agent edit at Jimmy's request: `plants` removed from `ENTRIES` (plant sim is now shared code, not its own binary); two comments updated to match. 2026-09-28 agent edit at Jimmy's request: `dialog_test` added to `ENTRIES` (not `NC_ENTRIES`). |
-| `.gitignore` | Agent, at Jimmy's direction | Added 2026-09-17. Keeps `TODO.md` (local working notes) out of version control. `AGENTS.md` and `AUTHORSHIP.md` are deliberately **tracked** — a `Co-Authored-By: Claude` trailer without this ledger beside it misreads as the whole thing being agent-written. |
+| `.gitignore` | Agent, at Jimmy's direction | Added 2026-09-17. Keeps `TODO.md` (local working notes) out of version control. 2026-09-29: `src/dialog_test.cpp` and its stray binary `src/dialog_test` added, at Jimmy's request. `AGENTS.md` and `AUTHORSHIP.md` are deliberately **tracked** — a `Co-Authored-By: Claude` trailer without this ledger beside it misreads as the whole thing being agent-written. |

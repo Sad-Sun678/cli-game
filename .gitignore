@@ -4,3 +4,7 @@ compile_commands.json
 
 # Local-only working notes — never committed
 TODO.md
+
+# Scratch pad — built by make (ENTRIES) but kept local
+src/dialog_test.cpp
+src/dialog_test
