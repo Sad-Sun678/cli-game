@@ -70,6 +70,10 @@ struct PlaneManager {
     // plane_manager.plane_map["garden_panel"]["garden_plane"]
     std::unordered_map<std::string, std::unordered_map<std::string, ncplane *>> nested_plane_maps;
 };
+struct UiManager {
+    PlaneManager plane_manager;
+    DialogManager dialog_manager;
+};
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
     struct ncplane_options opts = {.y = y,
                                    .x = x,
@@ -273,16 +277,14 @@ void deselect_all_plots(Garden &garden) {
     }
 }
 
-void handle_planting_dialog_choice_yes(Garden &garden, CellPosition pending_plot,
-                                       DialogBox &dialog) {
+void handle_planting_dialog_choice_yes(Garden &garden, CellPosition pending_plot, DialogBox &dialog) {
     garden.plots[pending_plot.y][pending_plot.x].occupied = true;
     Pot debug_pot = init_debug_pot();
     garden.plots[pending_plot.y][pending_plot.x].pot = debug_pot;
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
 }
-void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot,
-                                      DialogBox &dialog) {
+void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot, DialogBox &dialog) {
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
 }
@@ -297,8 +299,7 @@ void handle_input_timout(timespec &timepoint) {
     }
     timepoint.tv_nsec += timeout;
 }
-DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map,
-                              CellPosition screen_pos) {
+DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, CellPosition screen_pos) {
     DialogBox dialog;
     dialog.key = text_map.first;
     dialog.text = text_map.second;
@@ -347,8 +348,7 @@ DialogManager init_dialog_manager(std::vector<std::string> const &dialog_filenam
         try {
             dialog_manager.game_text.push_back(init_text_storage(dialog_filenames[i]));
         } catch (const std::runtime_error &e) {
-            std::cerr << "Error encountered: " << e.what() << "current-file:" << dialog_filenames[i]
-                      << std::endl;
+            std::cerr << "Error encountered: " << e.what() << "current-file:" << dialog_filenames[i] << std::endl;
         }
     }
 
@@ -382,26 +382,43 @@ struct ClickedPlane {
     ncplane *plane;
     std::string key;
     int button_index;
+    bool hit = false;
 };
-ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, PlaneManager &plane_manager,
-                                      DialogManager &dialog_manager) {
+
+
+ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, std::pair<std::string,ncplane*> plane_pair, DialogManager *dialog_manager){
+    CellPosition clicked_pos_copy = clicked_pos;
+    ClickedPlane clicked_plane;
+    int clicked_button_index = -1;
+
+    clicked_plane.key = plane_pair.first;
+    clicked_plane.plane = plane_pair.second;
+
+    if(translate_abs(plane_pair.second, clicked_pos_copy)){
+        auto map_iter = dialog_manager->dialog_box.find(plane_pair.first);
+        if(map_iter != dialog_manager->dialog_box.end() && map_iter->second.open){
+            clicked_button_index = get_clicked_dialog_button_index(map_iter -> second, clicked_pos_copy);
+            clicked_plane.hit = true;
+        }  
+    }
+    clicked_plane.button_index = clicked_button_index;
+    
+    return clicked_plane;
+}
+ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager &ui_manager, ncplane *top_plane) {
     // TODO it may be of some use to make a UiManager struct which holds both a PlaneManager & a
     // DialogManager and pass that in instead
+    PlaneManager &plane_manager = ui_manager.plane_manager;
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
     ClickIntent click_intent;
-    CellPosition const original_click_location = clicked_pos;
+    ClickedPlane clicked_plane;
     std::vector<ClickedPlane> clicked_planes;
-    for (std::pair<const std::string, std::unordered_map<std::string, ncplane *>> &nested_map :
-         plane_manager.nested_plane_maps) {
+    for (std::pair<const std::string, std::unordered_map<std::string, ncplane *>> &nested_map : plane_manager.nested_plane_maps) {
         auto &plane_map = nested_map.second;
         for (std::pair<const std::string, ncplane *> &plane : plane_map) {
-            CellPosition clicked_pos_copy = original_click_location;
-            if (translate_abs(plane.second, clicked_pos_copy)) {
-                auto map_iter = dialog_manager.dialog_box.find(plane.first);
-                if (map_iter != dialog_manager.dialog_box.end() && map_iter->second.open) {
-                    int clicked_button_index =
-                        get_clicked_dialog_button_index(map_iter->second, clicked_pos_copy);
-                    clicked_planes.push_back({plane.second, plane.first, clicked_button_index});
-                }
+            clicked_plane = get_clicked_plane(clicked_pos,plane,&dialog_manager);
+            if(clicked_plane.hit){
+                clicked_planes.push_back(clicked_plane);
             }
         }
     }
@@ -477,16 +494,8 @@ int main() {
     // TODO split button assignments into a handler function I call once
 
     // assign planting buttons
-    dialog_manager.dialog_box["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,
-                                                                        &pending_plot]() {
-        handle_planting_dialog_choice_yes(garden, pending_plot,
-                                          dialog_manager.dialog_box["planting_prompt"]);
-    };
-    dialog_manager.dialog_box["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden,
-                                                                        &pending_plot]() {
-        handle_planting_dialog_choice_no(garden, pending_plot,
-                                         dialog_manager.dialog_box["planting_prompt"]);
-    };
+    dialog_manager.dialog_box["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,&pending_plot]() {handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["planting_prompt"]);};
+    dialog_manager.dialog_box["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot]() {handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["planting_prompt"]);};
     // TODO assign harvest buttons
     std::vector<std::string> garden_prompt_keys = {"planting_prompt", "harvest_prompt"};
 
@@ -538,7 +547,7 @@ int main() {
                         dialog_manager.dialog_box.at("planting_prompt").open = true;
                     }
                 }
-                draw_garden_panel(garden);
+                // draw_garden_panel(garden);
             }
             handle_dialog_draws(dialog_manager);
             handle_dialog_clicks(dialog_manager, {.y = input.y, .x = input.x});
