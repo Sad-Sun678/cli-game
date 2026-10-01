@@ -386,18 +386,18 @@ struct ClickedPlane {
 };
 
 
-ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, std::pair<std::string,ncplane*> plane_pair, DialogManager *dialog_manager){
+ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, std::pair<std::string,ncplane*> plane_pair, DialogManager &dialog_manager){
     CellPosition clicked_pos_copy = clicked_pos;
     ClickedPlane clicked_plane;
     int clicked_button_index = -1;
 
-    clicked_plane.key = plane_pair.first;
     clicked_plane.plane = plane_pair.second;
 
     if(translate_abs(plane_pair.second, clicked_pos_copy)){
-        auto map_iter = dialog_manager->dialog_box.find(plane_pair.first);
-        if(map_iter != dialog_manager->dialog_box.end() && map_iter->second.open){
+        auto map_iter = dialog_manager.dialog_box.find(plane_pair.first);
+        if(map_iter != dialog_manager.dialog_box.end() && map_iter->second.open){
             clicked_button_index = get_clicked_dialog_button_index(map_iter -> second, clicked_pos_copy);
+            clicked_plane.key = map_iter -> first;
             clicked_plane.hit = true;
         }  
     }
@@ -405,35 +405,38 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, std::pair<std::s
     
     return clicked_plane;
 }
-ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager &ui_manager, ncplane *top_plane) {
-    // TODO it may be of some use to make a UiManager struct which holds both a PlaneManager & a
-    // DialogManager and pass that in instead
+ClickedPlane* get_topmost_clicked_plane(std::vector<ClickedPlane> &clicked_planes){
+    ClickedPlane *top_clicked = nullptr;
+
+    for (ncplane *p = ncpile_top(clicked_planes.front().plane); p && !top_clicked; p = ncplane_below(p)) {
+        for (ClickedPlane &cp : clicked_planes) {
+            if (cp.plane == p) {
+                top_clicked = &cp;
+                break;
+            }
+        }
+    }
+    return top_clicked;
+
+}
+std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, CellPosition const &clicked_pos){
     PlaneManager &plane_manager = ui_manager.plane_manager;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
-    ClickIntent click_intent;
     ClickedPlane clicked_plane;
     std::vector<ClickedPlane> clicked_planes;
     for (std::pair<const std::string, std::unordered_map<std::string, ncplane *>> &nested_map : plane_manager.nested_plane_maps) {
         auto &plane_map = nested_map.second;
         for (std::pair<const std::string, ncplane *> &plane : plane_map) {
-            clicked_plane = get_clicked_plane(clicked_pos,plane,&dialog_manager);
+            clicked_plane = get_clicked_plane(clicked_pos,plane,dialog_manager);
             if(clicked_plane.hit){
                 clicked_planes.push_back(clicked_plane);
             }
         }
     }
-    ClickedPlane *top_clicked = nullptr;
-    if (!clicked_planes.empty()) {
-        for (ncplane *p = ncpile_top(clicked_planes.front().plane); p && !top_clicked;
-             p = ncplane_below(p)) {
-            for (ClickedPlane &cp : clicked_planes) {
-                if (cp.plane == p) {
-                    top_clicked = &cp;
-                    break;
-                }
-            }
-        }
-    }
+    return clicked_planes;
+}
+ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_manager){
+    ClickIntent click_intent; 
     if (top_clicked && top_clicked->button_index != -1) {
         click_intent.key = top_clicked->key;
         auto dialog_box_iter = dialog_manager.dialog_box.find(top_clicked->key);
@@ -441,6 +444,23 @@ ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager
             click_intent.target = &dialog_box_iter->second.buttons[top_clicked->button_index];
         }
     }
+    return click_intent;
+}
+ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager &ui_manager, ncplane *top_plane) {
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+
+    ClickIntent click_intent;
+    ClickedPlane *top_clicked;
+
+    std::vector<ClickedPlane> clicked_planes = get_overlapping_clicked_planes(ui_manager, clicked_pos);
+
+    if (!clicked_planes.empty()) {
+        top_clicked = get_topmost_clicked_plane(clicked_planes);
+        if(top_clicked){
+            click_intent = build_click_intent(top_clicked,dialog_manager);
+        }
+    }
+
 
     return click_intent;
 }
