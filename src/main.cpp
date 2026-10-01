@@ -374,7 +374,6 @@ bool check_if_any_plots_selected(Garden &garden) {
     }
     return false;
 }
-void register_panels(ncplane *) {}
 // TODO Extract main loops garden click handling into two functions.
 //      One function should detect the players intent when they click,
 //      return the value and that should be passed into a handler that calls the on_click();
@@ -460,8 +459,7 @@ ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager
             click_intent = build_click_intent(top_clicked,dialog_manager);
         }
     }
-
-
+    
     return click_intent;
 }
 
