@@ -317,22 +317,6 @@ void handle_dialog_draws(DialogManager &dialog_manager) {
     }
 }
 
-void handle_dialog_clicks(DialogManager &dialog_manager, CellPosition clicked_pos) {
-    for(std::pair<const std::string, std::unordered_map<std::string, DialogBox>> &dialog_map : dialog_manager.dialog_box){
-        for (std::pair<const std::string, DialogBox> &key_value_pair : dialog_map.second) {
-            CellPosition coords = clicked_pos;
-            if (key_value_pair.second.open &&
-                translate_abs(key_value_pair.second.panel, coords) == true) {
-                int clicked_index = get_clicked_dialog_button_index(key_value_pair.second, coords);
-                if (clicked_index != -1) {
-                    key_value_pair.second.buttons[clicked_index].on_click();
-                }
-            }
-        }
-    }
-
-}
-
 void grow_garden_plants(Garden &garden) {
     for (size_t i = 0; i < garden.plots.size(); ++i) {
         for (size_t j = 0; j < garden.plots[i].size(); ++j) {
@@ -491,16 +475,20 @@ ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, DialogMan
 void handle_intended_click(const ClickIntent &intended_click){
     intended_click.target->on_click();
 }
-
-int main() {
-    // Start notcurses. It takes over the terminal until notcurses_stop().
+notcurses* init_ncurses(){
     notcurses_options options{};
     options.flags = NCOPTION_SUPPRESS_BANNERS;
     notcurses *terminal = notcurses_init(&options, nullptr);
-    if (terminal == nullptr) {
-        std::fprintf(stderr, "notcurses_init failed\n");
-        return EXIT_FAILURE;
-    }
+    return terminal;
+
+};
+int main() {
+
+    //TODO: HERE BE MONSTERS......
+    //EVERYTHING ABOVE THE LOOP IS LIKE FUCKING NO MANS LAND. CLEAN IT. SOON!
+
+    // Start notcurses. It takes over the terminal until notcurses_stop().
+    notcurses* terminal = init_ncurses();
 
     // Ask for mouse click events. Without this, clicks never arrive as input.
     notcurses_mice_enable(terminal, NCMICE_BUTTON_EVENT);
@@ -569,8 +557,14 @@ int main() {
             running = false;
         } else if (key == NCKEY_BUTTON1) {
 
+
             // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
             clicked_pos = {input.y, input.x};
+            ClickIntent click_intent = detect_ui_click_intention(clicked_pos,dialog_manager);
+            if(click_intent.target){
+                handle_intended_click(click_intent);
+            }
+
             if (translate_abs(stat_panel, clicked_pos) == true) {
                 ncplane_putstr_yx(screen, 10, 0, "Clicked on player stat panel!");
             }
@@ -595,9 +589,9 @@ int main() {
                     }
                 }
                 // draw_garden_panel(garden);
+
             }
             handle_dialog_draws(dialog_manager);
-            handle_dialog_clicks(dialog_manager, {.y = input.y, .x = input.x});
         }
     }
     notcurses_stop(terminal);
