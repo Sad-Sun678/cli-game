@@ -42,9 +42,10 @@ struct DialogBox {
 };
 struct TextStorage {
     std::unordered_map<std::string, std::string> text_map;
+    std::unordered_map<std::string, std::unordered_map<std::string,std::string>> nested_text_map;
 };
 struct DialogManager {
-    std::unordered_map<std::string, DialogBox> dialog_box;
+    std::unordered_map<std::string, std::unordered_map<std::string, DialogBox>> dialog_box;
     std::vector<TextStorage> game_text;
 };
 struct Plot {
@@ -65,15 +66,6 @@ struct ClickIntent {
     const UiInteractable *target = nullptr;
 };
 
-struct PlaneManager {
-    //{parent_window_key:{child_window_key: *child_plane_ptr}}
-    // plane_manager.plane_map["garden_panel"]["garden_plane"]
-    std::unordered_map<std::string, std::unordered_map<std::string, ncplane *>> nested_plane_maps;
-};
-struct UiManager {
-    PlaneManager plane_manager;
-    DialogManager dialog_manager;
-};
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
     struct ncplane_options opts = {.y = y,
                                    .x = x,
@@ -124,14 +116,19 @@ TextStorage init_text_storage(const std::string &filename) {
     std::string buffer;
     if (dialog_file.is_open()) {
         while (std::getline(dialog_file, buffer)) {
-            if (buffer.find('=') != std::string::npos) {
-                size_t delim_pos = buffer.find('=');
-                std::string key = buffer.substr(0, delim_pos);
-                std::string value = buffer.substr(delim_pos + 1);
-                text_storage.text_map.emplace(key, value);
+            if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
+                size_t first_delim_pos = buffer.find('|');
+                size_t second_delim_pos = buffer.find('=');
+                std::string screen_key = buffer.substr(0, first_delim_pos);
+                size_t prompt_key_start = first_delim_pos + 1;
+                size_t prompt_key_length = second_delim_pos - prompt_key_start;
+                std::string prompt_key = buffer.substr(prompt_key_start, prompt_key_length);
+                std::string prompt_value = buffer.substr(second_delim_pos + 1);
+                text_storage.nested_text_map[screen_key][prompt_key] = prompt_value;
             }
         }
-    } else {
+    }
+    else {
         throw std::runtime_error("Dialog text file failed to open.");
     }
 
@@ -309,26 +306,31 @@ DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, Cel
     return dialog;
 }
 void handle_dialog_draws(DialogManager &dialog_manager) {
-    for (std::pair<const std::string, DialogBox> &kv_pair : dialog_manager.dialog_box) {
-        if (kv_pair.second.open) {
-            draw_dialog_panel(kv_pair.second);
-        } else {
-            ncplane_move_bottom(kv_pair.second.panel);
+    for(std::pair<const std::string, std::unordered_map<std::string, DialogBox>> &dialog_map : dialog_manager.dialog_box){
+        for (std::pair<const std::string, DialogBox> &kv_pair : dialog_map.second) {
+            if (kv_pair.second.open) {
+                draw_dialog_panel(kv_pair.second);
+            } else {
+                ncplane_move_bottom(kv_pair.second.panel);
+            }
         }
     }
 }
 
 void handle_dialog_clicks(DialogManager &dialog_manager, CellPosition clicked_pos) {
-    for (std::pair<const std::string, DialogBox> &key_value_pair : dialog_manager.dialog_box) {
-        CellPosition coords = clicked_pos;
-        if (key_value_pair.second.open &&
-            translate_abs(key_value_pair.second.panel, coords) == true) {
-            int clicked_index = get_clicked_dialog_button_index(key_value_pair.second, coords);
-            if (clicked_index != -1) {
-                key_value_pair.second.buttons[clicked_index].on_click();
+    for(std::pair<const std::string, std::unordered_map<std::string, DialogBox>> &dialog_map : dialog_manager.dialog_box){
+        for (std::pair<const std::string, DialogBox> &key_value_pair : dialog_map.second) {
+            CellPosition coords = clicked_pos;
+            if (key_value_pair.second.open &&
+                translate_abs(key_value_pair.second.panel, coords) == true) {
+                int clicked_index = get_clicked_dialog_button_index(key_value_pair.second, coords);
+                if (clicked_index != -1) {
+                    key_value_pair.second.buttons[clicked_index].on_click();
+                }
             }
         }
     }
+
 }
 
 void grow_garden_plants(Garden &garden) {
@@ -353,11 +355,13 @@ DialogManager init_dialog_manager(std::vector<std::string> const &dialog_filenam
     }
 
     for (size_t i = 0; i < dialog_manager.game_text.size(); i++) {
-        for (auto &[key, value] : dialog_manager.game_text[i].text_map) {
-            // Hardcoded position for now.
-            std::pair<std::string, std::string> text_map = {key, value};
-            DialogBox dialog_box = init_dialog_box_obj(text_map, {10, 0});
-            dialog_manager.dialog_box[dialog_box.key] = dialog_box;
+        for (auto &[screen_key, prompts] : dialog_manager.game_text[i].nested_text_map) {
+            for (auto &[prompt_key, prompt_text] : prompts) {
+                // Hardcoded position for now.
+                std::pair<std::string, std::string> text_map = {prompt_key, prompt_text};
+                DialogBox dialog_box = init_dialog_box_obj(text_map, {10, 0});
+                dialog_manager.dialog_box[screen_key][dialog_box.key] = dialog_box;
+            }
         }
     }
 
@@ -377,29 +381,48 @@ bool check_if_any_plots_selected(Garden &garden) {
 // TODO Extract main loops garden click handling into two functions.
 //      One function should detect the players intent when they click,
 //      return the value and that should be passed into a handler that calls the on_click();
+struct DialogKeys{
+    std::string parent_screen;
+    std::string child_box;
+};
+
 struct ClickedPlane {
     ncplane *plane;
-    std::string key;
+    DialogKeys dialog_keys;
     int button_index;
     bool hit = false;
 };
 
+ncplane* get_plane(DialogKeys &dialog_keys, DialogManager dialog_manager){
+    ncplane *plane = nullptr; 
+    auto dialog_map_iter = dialog_manager.dialog_box.find(dialog_keys.parent_screen);
+    if(dialog_map_iter != dialog_manager.dialog_box.end()){
+        auto dialog_boxes_iter = dialog_map_iter -> second.find(dialog_keys.child_box);
+        if(dialog_boxes_iter != dialog_map_iter -> second.end()){
+            plane = dialog_boxes_iter -> second.panel;
+        }
+    }
+    return plane;
+}
 
-ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, std::pair<std::string,ncplane*> plane_pair, DialogManager &dialog_manager){
+ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, DialogKeys dialog_keys, DialogManager &dialog_manager){
     CellPosition clicked_pos_copy = clicked_pos;
     ClickedPlane clicked_plane;
     int clicked_button_index = -1;
 
-    clicked_plane.plane = plane_pair.second;
-
-    if(translate_abs(plane_pair.second, clicked_pos_copy)){
-        auto map_iter = dialog_manager.dialog_box.find(plane_pair.first);
-        if(map_iter != dialog_manager.dialog_box.end() && map_iter->second.open){
-            clicked_button_index = get_clicked_dialog_button_index(map_iter -> second, clicked_pos_copy);
-            clicked_plane.key = map_iter -> first;
-            clicked_plane.hit = true;
-        }  
+    clicked_plane.plane = get_plane(dialog_keys,dialog_manager);
+    if(translate_abs(clicked_plane.plane, clicked_pos_copy)){
+        auto dialog_map_iter = dialog_manager.dialog_box.find(dialog_keys.parent_screen);
+        if(dialog_map_iter != dialog_manager.dialog_box.end()){
+            auto dialog_boxes_iter = dialog_map_iter -> second.find(dialog_keys.child_box);
+            if(dialog_boxes_iter != dialog_map_iter -> second.end() && dialog_boxes_iter -> second.open){
+                clicked_button_index = get_clicked_dialog_button_index(dialog_boxes_iter -> second, clicked_pos_copy);
+                clicked_plane.dialog_keys = dialog_keys;
+                clicked_plane.hit = true;
+            }
+        }
     }
+
     clicked_plane.button_index = clicked_button_index;
     
     return clicked_plane;
@@ -418,15 +441,16 @@ ClickedPlane* get_topmost_clicked_plane(std::vector<ClickedPlane> &clicked_plane
     return top_clicked;
 
 }
-std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, CellPosition const &clicked_pos){
-    PlaneManager &plane_manager = ui_manager.plane_manager;
-    DialogManager &dialog_manager = ui_manager.dialog_manager;
+std::vector<ClickedPlane> get_overlapping_clicked_planes(DialogManager &dialog_manager, CellPosition const &clicked_pos){
     ClickedPlane clicked_plane;
+    DialogKeys dialog_keys;
     std::vector<ClickedPlane> clicked_planes;
-    for (std::pair<const std::string, std::unordered_map<std::string, ncplane *>> &nested_map : plane_manager.nested_plane_maps) {
-        auto &plane_map = nested_map.second;
-        for (std::pair<const std::string, ncplane *> &plane : plane_map) {
-            clicked_plane = get_clicked_plane(clicked_pos,plane,dialog_manager);
+    for(std::pair<const std::string, std::unordered_map<std::string, DialogBox>> dialog_map : dialog_manager.dialog_box){
+        dialog_keys.parent_screen = dialog_map.first;
+        auto &dialog_box = dialog_map.second;
+        for(std::pair<const std::string, DialogBox> dialog_kv_pair : dialog_box){
+            dialog_keys.child_box = dialog_kv_pair.first;
+            clicked_plane = get_clicked_plane(clicked_pos, dialog_keys, dialog_manager);
             if(clicked_plane.hit){
                 clicked_planes.push_back(clicked_plane);
             }
@@ -437,21 +461,23 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
 ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_manager){
     ClickIntent click_intent; 
     if (top_clicked && top_clicked->button_index != -1) {
-        click_intent.key = top_clicked->key;
-        auto dialog_box_iter = dialog_manager.dialog_box.find(top_clicked->key);
-        if (dialog_box_iter != dialog_manager.dialog_box.end()) {
-            click_intent.target = &dialog_box_iter->second.buttons[top_clicked->button_index];
+        DialogKeys &dialog_keys = top_clicked->dialog_keys;
+        click_intent.key = dialog_keys.child_box;
+        auto dialog_map_iter = dialog_manager.dialog_box.find(dialog_keys.parent_screen);
+        if (dialog_map_iter != dialog_manager.dialog_box.end()) {
+            auto dialog_boxes_iter = dialog_map_iter->second.find(dialog_keys.child_box);
+            if (dialog_boxes_iter != dialog_map_iter->second.end()) {
+                click_intent.target = &dialog_boxes_iter->second.buttons[top_clicked->button_index];
+            }
         }
     }
     return click_intent;
 }
-ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager &ui_manager, ncplane *top_plane) {
-    DialogManager &dialog_manager = ui_manager.dialog_manager;
-
+ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, DialogManager &dialog_manager) {
     ClickIntent click_intent;
     ClickedPlane *top_clicked;
 
-    std::vector<ClickedPlane> clicked_planes = get_overlapping_clicked_planes(ui_manager, clicked_pos);
+    std::vector<ClickedPlane> clicked_planes = get_overlapping_clicked_planes(dialog_manager, clicked_pos);
 
     if (!clicked_planes.empty()) {
         top_clicked = get_topmost_clicked_plane(clicked_planes);
@@ -499,8 +525,6 @@ int main() {
     CellPosition pending_plot;
 
     bool running = true;
-    bool panel_open = false;
-    ncplane *dialog_panel = nullptr;
     // Todo: split dialog boxes into handler functions. im thinking something like a init dialogs
     // function that loops
     //  the init and draw is done the same way so thats a DRY refactor & the actual handler further
@@ -508,17 +532,19 @@ int main() {
 
     std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
     DialogManager dialog_manager = init_dialog_manager(dialog_filenames);
-    for (auto &[key, value] : dialog_manager.dialog_box) {
-        DialogBox &dialog = value;
-        init_dialog_panel(screen, dialog);
+    for (auto &[screen_key, dialog_boxes] : dialog_manager.dialog_box) {
+        for (auto &[dialog_key, dialog] : dialog_boxes) {
+            init_dialog_panel(screen, dialog);
+        }
     }
     // TODO split button assignments into a handler function I call once
 
     // assign planting buttons
-    dialog_manager.dialog_box["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,&pending_plot]() {handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["planting_prompt"]);};
-    dialog_manager.dialog_box["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot]() {handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["planting_prompt"]);};
+    dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,&pending_plot]() {handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
+    dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot]() {handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
     // TODO assign harvest buttons
-    std::vector<std::string> garden_prompt_keys = {"planting_prompt", "harvest_prompt"};
+    // TODO hook handle_intent & handle_intended_click into main
+    // TODO handle garden panel interractions in handle_intent
 
     while (running) {
         auto now = Clock::now();
@@ -556,16 +582,16 @@ int main() {
                 pending_plot = clicked_pos;
 
                 if (garden.plots[clicked_pos.y][clicked_pos.x].occupied == true &&
-                    !dialog_manager.dialog_box.at("harvest_prompt").open) {
+                    !dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
                     if (garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle ==
                         Lifecycle::harvest) {
-                        dialog_manager.dialog_box.at("harvest_prompt").open = true;
+                        dialog_manager.dialog_box.at("garden").at("harvest_prompt").open = true;
                     } else {
                         deselect_plot(garden, pending_plot);
                     }
                 } else {
-                    if (!dialog_manager.dialog_box.at("planting_prompt").open) {
-                        dialog_manager.dialog_box.at("planting_prompt").open = true;
+                    if (!dialog_manager.dialog_box.at("garden").at("planting_prompt").open) {
+                        dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
                     }
                 }
                 // draw_garden_panel(garden);
