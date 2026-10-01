@@ -462,6 +462,9 @@ ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager
     
     return click_intent;
 }
+void handle_intended_click(const ClickIntent &intended_click){
+    intended_click.target->on_click();
+}
 
 int main() {
     // Start notcurses. It takes over the terminal until notcurses_stop().
