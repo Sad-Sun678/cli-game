@@ -521,19 +521,15 @@ int main() {
         Garden garden = init_garden(garden_pos,garden_size,screen);
 
         CellPosition clicked_pos;
+        CellPosition pending_plot;
+
         struct timespec timepoint = {};
 
         ncplane *stat_panel = init_player_stat_panel(screen, player);
 
         ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
         notcurses_render(terminal);
-        CellPosition pending_plot;
 
-        bool running = true;
-        // Todo: split dialog boxes into handler functions. im thinking something like a init dialogs
-        // function that loops
-        //  the init and draw is done the same way so thats a DRY refactor & the actual handler further
-        //  down can be pulled out into its own func too
 
         std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
         DialogManager dialog_manager = init_dialog_manager(dialog_filenames);
@@ -546,6 +542,8 @@ int main() {
         // TODO assign harvest buttons
         // TODO hook handle_intent & handle_intended_click into main
         // TODO handle garden panel interractions in handle_intent
+        
+        bool running = true;
 
         while (running) {
             auto now = Clock::now();
