@@ -11,13 +11,10 @@
 
 using namespace std::chrono;
 
-std::string float_to_string(float value, int precision = 2) {
-    std::string format = "%." + std::to_string(precision) + "f";
-    char buffer[50];
-    std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
-    return std::string(buffer);
-}
 
+enum class GameScreens{
+    garden
+};
 struct CellPosition {
     int y;
     int x;
@@ -27,7 +24,7 @@ struct UiInteractable {
     CellPosition position_in_panel;
     std::string label;
     bool enabled;
-    std::function<void()> on_click = []() {};
+    std::function<void()> on_click = [](){};
 };
 
 struct DialogKeys{
@@ -84,10 +81,12 @@ struct Garden {
 struct GardenScreen{
     Garden garden;
     DialogManager &dialog_manager;
+    bool open;
 };
 
 struct UiManager{
     GardenScreen garden_screen;
+    GameScreens game_screens;
 };
 
 struct ClickIntent {
@@ -108,6 +107,7 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
                                    .margin_r = 0};
     return opts;
 }
+
 
 void resolve_plant_icons(Garden &garden) {
     for (size_t i = 0; i < garden.plots.size(); i++) {
@@ -236,6 +236,13 @@ TextStorage init_text_storage(const std::string &filename) {
     }
 
     return text_storage;
+}
+
+std::string float_to_string(float value, int precision = 2) {
+    std::string format = "%." + std::to_string(precision) + "f";
+    char buffer[50];
+    std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
+    return std::string(buffer);
 }
 
 ncplane *init_player_stat_panel(ncplane *screen, const Player &player) {
@@ -467,7 +474,7 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(DialogManager &dialog_m
 }
 
 ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_manager){
-    ClickIntent click_intent; 
+    ClickIntent click_intent;
     if (top_clicked && top_clicked->button_index != -1) {
         DialogKeys &dialog_keys = top_clicked->dialog_keys;
         click_intent.key = dialog_keys.child_box;
