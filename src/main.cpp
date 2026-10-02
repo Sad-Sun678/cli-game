@@ -11,7 +11,6 @@
 
 using namespace std::chrono;
 
-
 enum class GameScreens{
     garden
 };
@@ -72,21 +71,32 @@ struct Plot {
     bool selected;
 };
 
+struct GardenRect{
+    CellPosition position;
+    Size garden_size;
+};
+
 struct Garden {
     std::vector<std::vector<Plot>> plots;
     ncplane *panel;
-    CellPosition position;
+    GardenRect garden_rect;
 };
 
 struct GardenScreen{
     Garden garden;
-    DialogManager &dialog_manager;
-    bool open;
+    std::string key = "garden";
+    CellPosition pending_plot;
+    bool assigned_to_manager = false;
+    bool ready = false;
 };
 
 struct UiManager{
     GardenScreen garden_screen;
-    GameScreens game_screens;
+    GameScreens open_screen;
+    ncplane *main_screen;
+    notcurses *terminal;
+    DialogManager dialog_manager;
+    bool screens_ready;
 };
 
 struct ClickIntent {
@@ -178,16 +188,16 @@ void init_garden_panel(ncplane *screen, Garden &garden) {
     int rows = static_cast<int>(garden.plots.size());
     int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
     struct ncplane_options garden_plane_opts =
-        init_ncplane_options(garden.position.y, garden.position.x, rows, cols, "garden");
+        init_ncplane_options(garden.garden_rect.position.y, garden.garden_rect.position.x, rows, cols, "garden");
     ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
     garden.panel = garden_plane;
     draw_garden_panel(garden);
 }
 
-Garden init_garden(CellPosition &garden_pos, Size &box_size, ncplane *screen){
+Garden init_garden(CellPosition &garden_pos, Size garden_size, ncplane *screen){
     Garden garden;
-    fill_garden_with_plots(box_size.rows,box_size.cols,garden);
-    garden.position = garden_pos;
+    fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
+    garden.garden_rect.position = garden_pos;
     init_garden_panel(screen,garden);
     return garden;
 }
@@ -401,9 +411,6 @@ bool check_if_any_plots_selected(Garden &garden) {
     }
     return false;
 }
-// TODO Extract main loops garden click handling into two functions.
-//      One function should detect the players intent when they click,
-//      return the value and that should be passed into a handler that calls the on_click();
 
 ncplane* get_plane(DialogKeys &dialog_keys, DialogManager dialog_manager){
     ncplane *plane = nullptr; 
@@ -489,18 +496,20 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_
     return click_intent;
 }
 
-ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, DialogManager &dialog_manager) {
+ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, DialogManager &dialog_manager, UiManager &ui_manager) {
     ClickIntent click_intent;
     ClickedPlane *top_clicked;
 
     std::vector<ClickedPlane> clicked_planes = get_overlapping_clicked_planes(dialog_manager, clicked_pos);
-
-    if (!clicked_planes.empty()) {
-        top_clicked = get_topmost_clicked_plane(clicked_planes);
-        if(top_clicked){
-            click_intent = build_click_intent(top_clicked,dialog_manager);
+    if(ui_manager.open_screen == GameScreens::garden){
+        if (!clicked_planes.empty()) {
+            top_clicked = get_topmost_clicked_plane(clicked_planes);
+            if(top_clicked){
+                click_intent = build_click_intent(top_clicked,dialog_manager);
+            }
         }
     }
+
     
     return click_intent;
 }
@@ -535,49 +544,72 @@ void register_dialog_boxes(ncplane *screen, DialogManager &dialog_manager){
     }
 }
 
+void put_to_ui_manager(GardenScreen &garden_screen, UiManager &ui_manager){
+    ui_manager.garden_screen = garden_screen;
+    garden_screen.assigned_to_manager = true;
+}
+void assign_and_ready_garden_screen(GardenScreen &garden_screen, UiManager &ui_manager){
+    Size &garden_plot_size = garden_screen.garden.garden_rect.garden_size;
+    CellPosition &garden_pos = garden_screen.garden.garden_rect.position;
+
+    garden_screen.garden = init_garden(garden_pos,garden_plot_size,ui_manager.main_screen);
+    put_to_ui_manager(garden_screen,ui_manager);
+    garden_screen.ready = true;
+}
 int main() {
 
     //TODO: HERE BE MONSTERS......
     //EVERYTHING ABOVE THE LOOP IS LIKE FUCKING NO MANS LAND. CLEAN IT. SOON!
-
+    UiManager ui_manager;
     // Start notcurses. It takes over the terminal until notcurses_stop().
-    notcurses* terminal = init_ncurses();
-    if(handle_ncurses_fail_open(terminal) == 0){
-        // Ask for mouse click events. Without this, clicks never arrive as input.
-        notcurses_mice_enable(terminal, NCMICE_BUTTON_EVENT);
+    ui_manager.terminal = init_ncurses();
+
+    if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
+        notcurses_mice_enable(ui_manager.terminal, NCMICE_BUTTON_EVENT);
 
         // The standard plane covers the whole terminal. Everything is drawn onto planes.
-        ncplane *screen = notcurses_stdplane(terminal);
+        ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
 
         Player player = {"John Ouid", 0.0f, 0.0f, {}};
-
-        Size garden_size = {10, 20};
+        GardenRect garden_rect = {.position {3, 20}, .garden_size = {10, 20}};
         CellPosition garden_pos = {3, 30};
-        Garden garden = init_garden(garden_pos,garden_size,screen);
+
+
+        GardenScreen garden_screen;
+        garden_screen.garden = init_garden(garden_pos,garden_rect.garden_size,ui_manager.main_screen);
+        put_to_ui_manager(garden_screen,ui_manager);
+        garden_screen.ready = true;
 
         CellPosition clicked_pos;
-        CellPosition pending_plot;
+        CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
 
         struct timespec timepoint = {};
 
-        ncplane *stat_panel = init_player_stat_panel(screen, player);
+        ncplane *stat_panel = init_player_stat_panel(ui_manager.main_screen, player);
 
-        ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
-        notcurses_render(terminal);
+        ncplane_putstr_yx(ui_manager.main_screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
+        notcurses_render(ui_manager.terminal);
 
 
         std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
-        DialogManager dialog_manager = init_dialog_manager(dialog_filenames);
-        register_dialog_boxes(screen,dialog_manager);
+        ui_manager.dialog_manager = init_dialog_manager(dialog_filenames);
+        register_dialog_boxes(ui_manager.main_screen,ui_manager.dialog_manager);
         // TODO split button assignments into a handler function I call once
 
         // assign planting buttons
-        dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,&pending_plot]() {handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
-        dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot]() {handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
+        
+
+        ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[0].on_click = [&ui_manager]() {handle_planting_dialog_choice_yes(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"]);};
+        ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[1].on_click = [&ui_manager]() {handle_planting_dialog_choice_no(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"]);};
+
         // TODO assign harvest buttons
         // TODO handle garden panel interractions in handle_intent
         
+
+
         bool running = true;
+
+        ui_manager.open_screen = GameScreens::garden;
 
         while (running) {
             auto now = Clock::now();
@@ -587,12 +619,12 @@ int main() {
             // game events
             if (now - last_game_event_time >= milliseconds(120)) {
                 last_game_event_time = now;
-                draw_garden_panel(garden);
-                grow_garden_plants(garden);
+                draw_garden_panel(ui_manager.garden_screen.garden);
+                grow_garden_plants(ui_manager.garden_screen.garden);
             }
-            notcurses_render(terminal);
+            notcurses_render(ui_manager.terminal);
             handle_input_timout(timepoint);
-            uint32_t key = notcurses_get(terminal, &timepoint, &input);
+            uint32_t key = notcurses_get(ui_manager.terminal, &timepoint, &input);
             // Most keys and clicks send a press and a release. Only act on the press.
             if (input.evtype == NCTYPE_RELEASE) {
                 continue;
@@ -603,38 +635,38 @@ int main() {
             } else if (key == NCKEY_BUTTON1) {
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
                 clicked_pos = {input.y, input.x};
-                ClickIntent click_intent = detect_ui_click_intention(clicked_pos,dialog_manager);
+                ClickIntent click_intent = detect_ui_click_intention(clicked_pos,ui_manager.dialog_manager,ui_manager);
                 
                 if(click_intent.target){
                     handle_intended_click(click_intent);
                 }
 
                 if (translate_abs(stat_panel, clicked_pos) == true) {
-                    ncplane_putstr_yx(screen, 10, 0, "Clicked on player stat panel!");
+                    ncplane_putstr_yx(ui_manager.main_screen, 10, 0, "Clicked on player stat panel!");
                 }
                 clicked_pos = {input.y, input.x};
-                if (translate_abs(garden.panel, clicked_pos) == true && !check_if_any_plots_selected(garden)) {
-                    garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
+                if (translate_abs(ui_manager.garden_screen.garden.panel, clicked_pos) == true && !check_if_any_plots_selected(ui_manager.garden_screen.garden)) {
+                    ui_manager.garden_screen.garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
                     pending_plot = clicked_pos;
 
-                    if (garden.plots[clicked_pos.y][clicked_pos.x].occupied == true && !dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
-                        if (garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle == Lifecycle::harvest) {
-                            dialog_manager.dialog_box.at("garden").at("harvest_prompt").open = true;
+                    if (ui_manager.garden_screen.garden.plots[clicked_pos.y][clicked_pos.x].occupied == true && !ui_manager.dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
+                        if (ui_manager.garden_screen.garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle == Lifecycle::harvest) {
+                            ui_manager.dialog_manager.dialog_box.at("garden").at("harvest_prompt").open = true;
                         } else {
-                            deselect_plot(garden, pending_plot);
+                            deselect_plot(ui_manager.garden_screen.garden, pending_plot);
                         }
                     } 
-                    else if (!dialog_manager.dialog_box.at("garden").at("planting_prompt").open){
-                        dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
+                    else if (!ui_manager.dialog_manager.dialog_box.at("garden").at("planting_prompt").open){
+                        ui_manager.dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
                     }
                     
                     // draw_garden_panel(garden);
 
                 }
-                handle_dialog_draws(dialog_manager);
+                handle_dialog_draws(ui_manager.dialog_manager);
             }
         }
-        notcurses_stop(terminal);
+        notcurses_stop(ui_manager.terminal);
         return EXIT_SUCCESS;
     } else {
         return EXIT_FAILURE;
