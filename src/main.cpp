@@ -575,10 +575,8 @@ int main() {
         CellPosition garden_pos = {3, 30};
 
 
-        GardenScreen garden_screen;
-        garden_screen.garden = init_garden(garden_pos,garden_rect.garden_size,ui_manager.main_screen);
-        put_to_ui_manager(garden_screen,ui_manager);
-        garden_screen.ready = true;
+        ui_manager.garden_screen.garden = init_garden(garden_pos,garden_rect.garden_size,ui_manager.main_screen);
+        ui_manager.garden_screen.ready = true;
 
         CellPosition clicked_pos;
         CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
