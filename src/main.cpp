@@ -185,6 +185,7 @@ TextStorage init_text_storage(const std::string &filename) {
     if (dialog_file.is_open()) {
         while (std::getline(dialog_file, buffer)) {
             if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
+                //dialog file schema is { screen_name|prompt_key=text_value } substringing matches this. it looks fugly. may refactor OCT 1 2026
                 size_t first_delim_pos = buffer.find('|');
                 size_t second_delim_pos = buffer.find('=');
                 std::string screen_key = buffer.substr(0, first_delim_pos);
