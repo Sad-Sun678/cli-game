@@ -482,6 +482,23 @@ notcurses* init_ncurses(){
     return terminal;
 
 };
+
+int handle_ncurses_fail_open(notcurses* terminal){
+    if(terminal == nullptr){
+        std::fprintf(stderr, "notcurses_init failed\n");
+        return EXIT_FAILURE;
+    } 
+    else {
+        return EXIT_SUCCESS;
+    }
+};
+void register_dialog_boxes(ncplane *screen, DialogManager &dialog_manager){
+    for (auto &[screen_key, dialog_boxes] : dialog_manager.dialog_box) {
+        for (auto &[dialog_key, dialog] : dialog_boxes) {
+            init_dialog_panel(screen, dialog);
+        }
+    }
+}
 int main() {
 
     //TODO: HERE BE MONSTERS......
@@ -489,111 +506,111 @@ int main() {
 
     // Start notcurses. It takes over the terminal until notcurses_stop().
     notcurses* terminal = init_ncurses();
+    if(handle_ncurses_fail_open(terminal) == 0){
+        // Ask for mouse click events. Without this, clicks never arrive as input.
+        notcurses_mice_enable(terminal, NCMICE_BUTTON_EVENT);
 
-    // Ask for mouse click events. Without this, clicks never arrive as input.
-    notcurses_mice_enable(terminal, NCMICE_BUTTON_EVENT);
+        // The standard plane covers the whole terminal. Everything is drawn onto planes.
+        ncplane *screen = notcurses_stdplane(terminal);
 
-    // The standard plane covers the whole terminal. Everything is drawn onto planes.
-    ncplane *screen = notcurses_stdplane(terminal);
+        Player player = {"John Ouid", 0.0f, 0.0f, {}};
+        Garden garden;
+        CellPosition garden_pos = {3, 30};
+        CellPosition clicked_pos;
+        struct timespec timepoint = {};
 
-    Player player = {"John Ouid", 0.0f, 0.0f, {}};
-    Garden garden;
-    CellPosition garden_pos = {3, 30};
-    CellPosition clicked_pos;
-    struct timespec timepoint = {};
+        garden.position = garden_pos;
+        init_garden(10, 20, garden);
+        ncplane *stat_panel = init_player_stat_panel(screen, player);
+        init_garden_panel(screen, garden);
+        draw_garden_panel(garden);
 
-    garden.position = garden_pos;
-    init_garden(10, 20, garden);
-    ncplane *stat_panel = init_player_stat_panel(screen, player);
-    init_garden_panel(screen, garden);
-    draw_garden_panel(garden);
-
-    ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
-    notcurses_render(terminal);
-    CellPosition pending_plot;
-
-    bool running = true;
-    // Todo: split dialog boxes into handler functions. im thinking something like a init dialogs
-    // function that loops
-    //  the init and draw is done the same way so thats a DRY refactor & the actual handler further
-    //  down can be pulled out into its own func too
-
-    std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
-    DialogManager dialog_manager = init_dialog_manager(dialog_filenames);
-    for (auto &[screen_key, dialog_boxes] : dialog_manager.dialog_box) {
-        for (auto &[dialog_key, dialog] : dialog_boxes) {
-            init_dialog_panel(screen, dialog);
-        }
-    }
-    // TODO split button assignments into a handler function I call once
-
-    // assign planting buttons
-    dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,&pending_plot]() {handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
-    dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot]() {handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
-    // TODO assign harvest buttons
-    // TODO hook handle_intent & handle_intended_click into main
-    // TODO handle garden panel interractions in handle_intent
-
-    while (running) {
-        auto now = Clock::now();
-        static auto last_game_event_time = now;
-
-        ncinput input{};
-        // game events
-        if (now - last_game_event_time >= milliseconds(120)) {
-            last_game_event_time = now;
-            draw_garden_panel(garden);
-            grow_garden_plants(garden);
-        }
+        ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
         notcurses_render(terminal);
-        handle_input_timout(timepoint);
-        uint32_t key = notcurses_get(terminal, &timepoint, &input);
-        // Most keys and clicks send a press and a release. Only act on the press.
-        if (input.evtype == NCTYPE_RELEASE) {
-            continue;
-        }
+        CellPosition pending_plot;
 
-        if (key == 'q') {
-            running = false;
-        } else if (key == NCKEY_BUTTON1) {
+        bool running = true;
+        // Todo: split dialog boxes into handler functions. im thinking something like a init dialogs
+        // function that loops
+        //  the init and draw is done the same way so thats a DRY refactor & the actual handler further
+        //  down can be pulled out into its own func too
 
+        std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
+        DialogManager dialog_manager = init_dialog_manager(dialog_filenames);
+        register_dialog_boxes(screen,dialog_manager);
+        // TODO split button assignments into a handler function I call once
 
-            // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
-            clicked_pos = {input.y, input.x};
-            ClickIntent click_intent = detect_ui_click_intention(clicked_pos,dialog_manager);
-            if(click_intent.target){
-                handle_intended_click(click_intent);
+        // assign planting buttons
+        dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,&pending_plot]() {handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
+        dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot]() {handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
+        // TODO assign harvest buttons
+        // TODO hook handle_intent & handle_intended_click into main
+        // TODO handle garden panel interractions in handle_intent
+
+        while (running) {
+            auto now = Clock::now();
+            static auto last_game_event_time = now;
+
+            ncinput input{};
+            // game events
+            if (now - last_game_event_time >= milliseconds(120)) {
+                last_game_event_time = now;
+                draw_garden_panel(garden);
+                grow_garden_plants(garden);
+            }
+            notcurses_render(terminal);
+            handle_input_timout(timepoint);
+            uint32_t key = notcurses_get(terminal, &timepoint, &input);
+            // Most keys and clicks send a press and a release. Only act on the press.
+            if (input.evtype == NCTYPE_RELEASE) {
+                continue;
             }
 
-            if (translate_abs(stat_panel, clicked_pos) == true) {
-                ncplane_putstr_yx(screen, 10, 0, "Clicked on player stat panel!");
-            }
-            // TODO: find a way to not repeat clicked_pos resets over and over...
-            clicked_pos = {input.y, input.x};
-            if (translate_abs(garden.panel, clicked_pos) == true &&
-                !check_if_any_plots_selected(garden)) {
-                garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
-                pending_plot = clicked_pos;
+            if (key == 'q') {
+                running = false;
+            } else if (key == NCKEY_BUTTON1) {
 
-                if (garden.plots[clicked_pos.y][clicked_pos.x].occupied == true &&
-                    !dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
-                    if (garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle ==
-                        Lifecycle::harvest) {
-                        dialog_manager.dialog_box.at("garden").at("harvest_prompt").open = true;
-                    } else {
-                        deselect_plot(garden, pending_plot);
-                    }
-                } else {
-                    if (!dialog_manager.dialog_box.at("garden").at("planting_prompt").open) {
-                        dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
-                    }
+
+                // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
+                clicked_pos = {input.y, input.x};
+                ClickIntent click_intent = detect_ui_click_intention(clicked_pos,dialog_manager);
+                if(click_intent.target){
+                    handle_intended_click(click_intent);
                 }
-                // draw_garden_panel(garden);
 
+                if (translate_abs(stat_panel, clicked_pos) == true) {
+                    ncplane_putstr_yx(screen, 10, 0, "Clicked on player stat panel!");
+                }
+                // TODO: find a way to not repeat clicked_pos resets over and over...
+                clicked_pos = {input.y, input.x};
+                if (translate_abs(garden.panel, clicked_pos) == true &&
+                    !check_if_any_plots_selected(garden)) {
+                    garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
+                    pending_plot = clicked_pos;
+
+                    if (garden.plots[clicked_pos.y][clicked_pos.x].occupied == true &&
+                        !dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
+                        if (garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle ==
+                            Lifecycle::harvest) {
+                            dialog_manager.dialog_box.at("garden").at("harvest_prompt").open = true;
+                        } else {
+                            deselect_plot(garden, pending_plot);
+                        }
+                    } else {
+                        if (!dialog_manager.dialog_box.at("garden").at("planting_prompt").open) {
+                            dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
+                        }
+                    }
+                    // draw_garden_panel(garden);
+
+                }
+                handle_dialog_draws(dialog_manager);
             }
-            handle_dialog_draws(dialog_manager);
         }
+        notcurses_stop(terminal);
+        return EXIT_SUCCESS;
+    } else {
+        return EXIT_FAILURE;
     }
-    notcurses_stop(terminal);
-    return EXIT_SUCCESS;
+    
 }
