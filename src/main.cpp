@@ -80,7 +80,7 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
     return opts;
 }
 
-void init_garden(int rows, int cols, Garden &garden) {
+void fill_garden_with_plots(int rows, int cols, Garden &garden) {
     garden.plots.resize(rows, std::vector<Plot>(cols));
     for (int i = 0; i < rows; ++i) {
         for (int j = 0; j < cols; ++j) {
@@ -91,63 +91,14 @@ void init_garden(int rows, int cols, Garden &garden) {
         }
     }
 }
-
-void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
-    struct ncplane_options dialog_plane_opts =
-        init_ncplane_options(dialog.position_on_screen.y, dialog.position_on_screen.x,
-                             dialog.size.rows, dialog.size.cols, "");
-    ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
-    dialog.panel = dialog_plane;
+void init_garden_panel(ncplane *screen, Garden &garden) {
+    int rows = static_cast<int>(garden.plots.size());
+    int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
+    struct ncplane_options garden_plane_opts =
+        init_ncplane_options(garden.position.y, garden.position.x, rows, cols, "garden");
+    ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
+    garden.panel = garden_plane;
 }
-void draw_dialog_panel(DialogBox &dialog) {
-    uint64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
-    ncplane_set_base(dialog.panel, " ", 0, panel_color);
-    ncplane_putstr_yx(dialog.panel, 0, 2, dialog.text.c_str());
-    for (size_t i = 0; i < dialog.buttons.size(); i++) {
-        const auto &button = dialog.buttons[i];
-        ncplane_putstr_yx(dialog.panel, button.position_in_panel.y, button.position_in_panel.x,
-                          button.label.c_str());
-    }
-    ncplane_move_top(dialog.panel);
-}
-TextStorage init_text_storage(const std::string &filename) {
-    TextStorage text_storage;
-    std::ifstream dialog_file(filename);
-    std::string buffer;
-    if (dialog_file.is_open()) {
-        while (std::getline(dialog_file, buffer)) {
-            if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
-                size_t first_delim_pos = buffer.find('|');
-                size_t second_delim_pos = buffer.find('=');
-                std::string screen_key = buffer.substr(0, first_delim_pos);
-                size_t prompt_key_start = first_delim_pos + 1;
-                size_t prompt_key_length = second_delim_pos - prompt_key_start;
-                std::string prompt_key = buffer.substr(prompt_key_start, prompt_key_length);
-                std::string prompt_value = buffer.substr(second_delim_pos + 1);
-                text_storage.nested_text_map[screen_key][prompt_key] = prompt_value;
-            }
-        }
-    }
-    else {
-        throw std::runtime_error("Dialog text file failed to open.");
-    }
-
-    return text_storage;
-}
-ncplane *init_player_stat_panel(ncplane *screen, const Player &player) {
-    struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
-    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
-    std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);
-    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
-
-    ncplane_putstr_yx(player_plane, 0, 0, player.name.c_str());
-    ncplane_putstr_yx(player_plane, 1, 0, weed_amount_str.c_str());
-    ncplane_putstr_yx(player_plane, 2, 0, ("Money: $" + float_to_string(player.money, 2)).c_str());
-
-    ncplane_set_base(player_plane, " ", 0, panel_color);
-    return player_plane;
-}
-
 void resolve_plant_icons(Garden &garden) {
     for (size_t i = 0; i < garden.plots.size(); i++) {
         for (size_t j = 0; j < garden.plots[i].size(); j++) {
@@ -184,29 +135,6 @@ void resolve_plant_icons(Garden &garden) {
     }
 }
 
-void init_garden_panel(ncplane *screen, Garden &garden) {
-    int rows = static_cast<int>(garden.plots.size());
-    int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
-    struct ncplane_options garden_plane_opts =
-        init_ncplane_options(garden.position.y, garden.position.x, rows, cols, "garden");
-    ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
-    garden.panel = garden_plane;
-}
-void draw_garden_panel_v2(Garden &garden) {
-    ncplane_erase(garden.panel);
-    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
-    ncplane_set_base(garden.panel, ".", 0, panel_color);
-    resolve_plant_icons(garden);
-    for (size_t i = 0; i < garden.plots.size(); i++) {
-        for (size_t j = 0; j < garden.plots[i].size(); j++) {
-            auto &plot = garden.plots[i][j];
-
-            if (plot.selected) {
-                // ncplane_putstr_yx(garden.panel, static_cast<int>(i), static_cast<int>(j), "X");
-            }
-        }
-    }
-}
 void draw_garden_panel(Garden &garden) {
     ncplane_erase(garden.panel);
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
@@ -222,6 +150,71 @@ void draw_garden_panel(Garden &garden) {
             }
         }
     }
+}
+Garden init_garden(CellPosition &garden_pos, Size &box_size, ncplane *screen){
+    Garden garden;
+    fill_garden_with_plots(box_size.rows,box_size.cols,garden);
+    garden.position = garden_pos;
+    init_garden_panel(screen,garden);
+    return garden;
+}
+
+void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
+    struct ncplane_options dialog_plane_opts =
+        init_ncplane_options(dialog.position_on_screen.y, dialog.position_on_screen.x,
+                             dialog.size.rows, dialog.size.cols, "");
+    ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
+    dialog.panel = dialog_plane;
+}
+void draw_dialog_panel(DialogBox &dialog) {
+    uint64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    ncplane_set_base(dialog.panel, " ", 0, panel_color);
+    ncplane_putstr_yx(dialog.panel, 0, 2, dialog.text.c_str());
+    for (size_t i = 0; i < dialog.buttons.size(); i++) {
+        const auto &button = dialog.buttons[i];
+        ncplane_putstr_yx(dialog.panel, button.position_in_panel.y, button.position_in_panel.x,
+                          button.label.c_str());
+    }
+    ncplane_move_top(dialog.panel);
+}
+
+TextStorage init_text_storage(const std::string &filename) {
+    TextStorage text_storage;
+    std::ifstream dialog_file(filename);
+    std::string buffer;
+    if (dialog_file.is_open()) {
+        while (std::getline(dialog_file, buffer)) {
+            if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
+                size_t first_delim_pos = buffer.find('|');
+                size_t second_delim_pos = buffer.find('=');
+                std::string screen_key = buffer.substr(0, first_delim_pos);
+                size_t prompt_key_start = first_delim_pos + 1;
+                size_t prompt_key_length = second_delim_pos - prompt_key_start;
+                std::string prompt_key = buffer.substr(prompt_key_start, prompt_key_length);
+                std::string prompt_value = buffer.substr(second_delim_pos + 1);
+                text_storage.nested_text_map[screen_key][prompt_key] = prompt_value;
+            }
+        }
+    }
+    else {
+        throw std::runtime_error("Dialog text file failed to open.");
+    }
+
+    return text_storage;
+}
+
+ncplane *init_player_stat_panel(ncplane *screen, const Player &player) {
+    struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
+    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
+    std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);
+    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+
+    ncplane_putstr_yx(player_plane, 0, 0, player.name.c_str());
+    ncplane_putstr_yx(player_plane, 1, 0, weed_amount_str.c_str());
+    ncplane_putstr_yx(player_plane, 2, 0, ("Money: $" + float_to_string(player.money, 2)).c_str());
+
+    ncplane_set_base(player_plane, " ", 0, panel_color);
+    return player_plane;
 }
 
 bool translate_abs(ncplane *plane, CellPosition &position) {
@@ -243,11 +236,13 @@ void init_dialog_buttons(DialogBox &dialog) {
     dialog.buttons.push_back(yes_button);
     dialog.buttons.push_back(no_button);
 }
+
 void hide_dialog_panel(DialogBox &dialog) {
     ncplane_move_bottom(dialog.panel);
     ncplane_erase(dialog.panel);
     dialog.open = false;
 }
+
 int get_clicked_dialog_button_index(DialogBox &dialog, CellPosition clicked_pos) {
     int index_clicked = -1;
     for (size_t i = 0; i < dialog.buttons.size(); i++) {
@@ -514,15 +509,15 @@ int main() {
         ncplane *screen = notcurses_stdplane(terminal);
 
         Player player = {"John Ouid", 0.0f, 0.0f, {}};
-        Garden garden;
+
+        Size garden_size = {10, 20};
         CellPosition garden_pos = {3, 30};
+        Garden garden = init_garden(garden_pos,garden_size,screen);
+
         CellPosition clicked_pos;
         struct timespec timepoint = {};
 
-        garden.position = garden_pos;
-        init_garden(10, 20, garden);
         ncplane *stat_panel = init_player_stat_panel(screen, player);
-        init_garden_panel(screen, garden);
         draw_garden_panel(garden);
 
         ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
