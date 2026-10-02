@@ -17,20 +17,36 @@ std::string float_to_string(float value, int precision = 2) {
     std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
     return std::string(buffer);
 }
+
 struct CellPosition {
     int y;
     int x;
 };
+
 struct UiInteractable {
     CellPosition position_in_panel;
     std::string label;
     bool enabled;
     std::function<void()> on_click = []() {};
 };
+
+struct DialogKeys{
+    std::string parent_screen;
+    std::string child_box;
+};
+
+struct ClickedPlane {
+    ncplane *plane;
+    DialogKeys dialog_keys;
+    int button_index;
+    bool hit = false;
+};
+
 struct Size {
     int rows;
     int cols;
 };
+
 struct DialogBox {
     std::string text;
     Size size;
@@ -40,14 +56,17 @@ struct DialogBox {
     bool open = false;
     std::string key;
 };
+
 struct TextStorage {
     std::unordered_map<std::string, std::string> text_map;
     std::unordered_map<std::string, std::unordered_map<std::string,std::string>> nested_text_map;
 };
+
 struct DialogManager {
     std::unordered_map<std::string, std::unordered_map<std::string, DialogBox>> dialog_box;
     std::vector<TextStorage> game_text;
 };
+
 struct Plot {
     CellPosition position;
     Pot pot;
@@ -55,10 +74,20 @@ struct Plot {
     bool occupied;
     bool selected;
 };
+
 struct Garden {
     std::vector<std::vector<Plot>> plots;
     ncplane *panel;
     CellPosition position;
+};
+
+struct GardenScreen{
+    Garden garden;
+    DialogManager &dialog_manager;
+};
+
+struct UiManager{
+    GardenScreen garden_screen;
 };
 
 struct ClickIntent {
@@ -79,6 +108,7 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
                                    .margin_r = 0};
     return opts;
 }
+
 void resolve_plant_icons(Garden &garden) {
     for (size_t i = 0; i < garden.plots.size(); i++) {
         for (size_t j = 0; j < garden.plots[i].size(); j++) {
@@ -114,6 +144,7 @@ void resolve_plant_icons(Garden &garden) {
         }
     }
 }
+
 void fill_garden_with_plots(int rows, int cols, Garden &garden) {
     garden.plots.resize(rows, std::vector<Plot>(cols));
     for (int i = 0; i < rows; ++i) {
@@ -125,8 +156,6 @@ void fill_garden_with_plots(int rows, int cols, Garden &garden) {
         }
     }
 }
-
-
 
 void draw_garden_panel(Garden &garden) {
     ncplane_erase(garden.panel);
@@ -155,7 +184,6 @@ void init_garden_panel(ncplane *screen, Garden &garden) {
     draw_garden_panel(garden);
 }
 
-
 Garden init_garden(CellPosition &garden_pos, Size &box_size, ncplane *screen){
     Garden garden;
     fill_garden_with_plots(box_size.rows,box_size.cols,garden);
@@ -171,6 +199,7 @@ void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
     ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
     dialog.panel = dialog_plane;
 }
+
 void draw_dialog_panel(DialogBox &dialog) {
     uint64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
     ncplane_set_base(dialog.panel, " ", 0, panel_color);
@@ -297,6 +326,7 @@ void handle_input_timout(timespec &timepoint) {
     }
     timepoint.tv_nsec += timeout;
 }
+
 DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, CellPosition screen_pos) {
     DialogBox dialog;
     dialog.key = text_map.first;
@@ -306,6 +336,7 @@ DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, Cel
     init_dialog_buttons(dialog);
     return dialog;
 }
+
 void handle_dialog_draws(DialogManager &dialog_manager) {
     for(std::pair<const std::string, std::unordered_map<std::string, DialogBox>> &dialog_map : dialog_manager.dialog_box){
         for (std::pair<const std::string, DialogBox> &kv_pair : dialog_map.second) {
@@ -366,17 +397,6 @@ bool check_if_any_plots_selected(Garden &garden) {
 // TODO Extract main loops garden click handling into two functions.
 //      One function should detect the players intent when they click,
 //      return the value and that should be passed into a handler that calls the on_click();
-struct DialogKeys{
-    std::string parent_screen;
-    std::string child_box;
-};
-
-struct ClickedPlane {
-    ncplane *plane;
-    DialogKeys dialog_keys;
-    int button_index;
-    bool hit = false;
-};
 
 ncplane* get_plane(DialogKeys &dialog_keys, DialogManager dialog_manager){
     ncplane *plane = nullptr; 
@@ -412,6 +432,7 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, DialogKeys dialo
     
     return clicked_plane;
 }
+
 ClickedPlane* get_topmost_clicked_plane(std::vector<ClickedPlane> &clicked_planes){
     ClickedPlane *top_clicked = nullptr;
 
@@ -426,6 +447,7 @@ ClickedPlane* get_topmost_clicked_plane(std::vector<ClickedPlane> &clicked_plane
     return top_clicked;
 
 }
+
 std::vector<ClickedPlane> get_overlapping_clicked_planes(DialogManager &dialog_manager, CellPosition const &clicked_pos){
     ClickedPlane clicked_plane;
     DialogKeys dialog_keys;
@@ -443,6 +465,7 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(DialogManager &dialog_m
     }
     return clicked_planes;
 }
+
 ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_manager){
     ClickIntent click_intent; 
     if (top_clicked && top_clicked->button_index != -1) {
@@ -458,6 +481,7 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_
     }
     return click_intent;
 }
+
 ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, DialogManager &dialog_manager) {
     ClickIntent click_intent;
     ClickedPlane *top_clicked;
@@ -473,16 +497,18 @@ ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, DialogMan
     
     return click_intent;
 }
+
 void handle_intended_click(const ClickIntent &intended_click){
     intended_click.target->on_click();
 }
+
 notcurses* init_ncurses(){
     notcurses_options options{};
     options.flags = NCOPTION_SUPPRESS_BANNERS;
     notcurses *terminal = notcurses_init(&options, nullptr);
     return terminal;
 
-};
+}
 
 int handle_ncurses_fail_open(notcurses* terminal){
     if(terminal == nullptr){
@@ -492,7 +518,8 @@ int handle_ncurses_fail_open(notcurses* terminal){
     else {
         return EXIT_SUCCESS;
     }
-};
+}
+
 void register_dialog_boxes(ncplane *screen, DialogManager &dialog_manager){
     for (auto &[screen_key, dialog_boxes] : dialog_manager.dialog_box) {
         for (auto &[dialog_key, dialog] : dialog_boxes) {
@@ -500,6 +527,7 @@ void register_dialog_boxes(ncplane *screen, DialogManager &dialog_manager){
         }
     }
 }
+
 int main() {
 
     //TODO: HERE BE MONSTERS......
@@ -566,8 +594,6 @@ int main() {
             if (key == 'q') {
                 running = false;
             } else if (key == NCKEY_BUTTON1) {
-
-
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
                 clicked_pos = {input.y, input.x};
                 ClickIntent click_intent = detect_ui_click_intention(clicked_pos,dialog_manager);
