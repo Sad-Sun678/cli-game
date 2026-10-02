@@ -27,7 +27,7 @@ struct UiInteractable {
 };
 
 struct DialogKeys{
-    std::string parent_screen;
+    GameScreens parent_screen;
     std::string child_box;
 };
 
@@ -55,11 +55,11 @@ struct DialogBox {
 
 struct TextStorage {
     std::unordered_map<std::string, std::string> text_map;
-    std::unordered_map<std::string, std::unordered_map<std::string,std::string>> nested_text_map;
+    std::unordered_map<GameScreens, std::unordered_map<std::string,std::string>> nested_text_map;
 };
 
 struct DialogManager {
-    std::unordered_map<std::string, std::unordered_map<std::string, DialogBox>> dialog_box;
+    std::unordered_map<GameScreens, std::unordered_map<std::string, DialogBox>> dialog_box;
     std::vector<TextStorage> game_text;
 };
 
@@ -84,7 +84,7 @@ struct Garden {
 
 struct GardenScreen{
     Garden garden;
-    std::string key = "garden";
+    GameScreens key = GameScreens::garden;
     CellPosition pending_plot;
     bool assigned_to_manager = false;
     bool ready = false;
@@ -222,6 +222,14 @@ void draw_dialog_panel(DialogBox &dialog) {
     ncplane_move_top(dialog.panel);
 }
 
+// Turns the screen name at the start of a dialog file line into its GameScreens value.
+GameScreens screen_from_name(const std::string &screen_name) {
+    if (screen_name == "garden") {
+        return GameScreens::garden;
+    }
+    throw std::runtime_error("Unknown screen name in dialog file: " + screen_name);
+}
+
 TextStorage init_text_storage(const std::string &filename) {
     TextStorage text_storage;
     std::ifstream dialog_file(filename);
@@ -232,7 +240,7 @@ TextStorage init_text_storage(const std::string &filename) {
                 //dialog file schema is { screen_name|prompt_key=text_value } substringing matches this. it looks fugly. may refactor OCT 1 2026
                 size_t first_delim_pos = buffer.find('|');
                 size_t second_delim_pos = buffer.find('=');
-                std::string screen_key = buffer.substr(0, first_delim_pos);
+                GameScreens screen_key = screen_from_name(buffer.substr(0, first_delim_pos));
                 size_t prompt_key_start = first_delim_pos + 1;
                 size_t prompt_key_length = second_delim_pos - prompt_key_start;
                 std::string prompt_key = buffer.substr(prompt_key_start, prompt_key_length);
@@ -355,7 +363,7 @@ DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, Cel
 }
 
 void handle_dialog_draws(DialogManager &dialog_manager) {
-    for(std::pair<const std::string, std::unordered_map<std::string, DialogBox>> &dialog_map : dialog_manager.dialog_box){
+    for(std::pair<const GameScreens, std::unordered_map<std::string, DialogBox>> &dialog_map : dialog_manager.dialog_box){
         for (std::pair<const std::string, DialogBox> &kv_pair : dialog_map.second) {
             if (kv_pair.second.open) {
                 draw_dialog_panel(kv_pair.second);
@@ -466,7 +474,7 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(DialogManager &dialog_m
     ClickedPlane clicked_plane;
     DialogKeys dialog_keys;
     std::vector<ClickedPlane> clicked_planes;
-    for(std::pair<const std::string, std::unordered_map<std::string, DialogBox>> dialog_map : dialog_manager.dialog_box){
+    for(std::pair<const GameScreens, std::unordered_map<std::string, DialogBox>> dialog_map : dialog_manager.dialog_box){
         dialog_keys.parent_screen = dialog_map.first;
         auto &dialog_box = dialog_map.second;
         for(std::pair<const std::string, DialogBox> dialog_kv_pair : dialog_box){
@@ -597,8 +605,8 @@ int main() {
         // assign planting buttons
         
 
-        ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[0].on_click = [&ui_manager]() {handle_planting_dialog_choice_yes(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"]);};
-        ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[1].on_click = [&ui_manager]() {handle_planting_dialog_choice_no(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box["garden"]["planting_prompt"]);};
+        ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"].buttons[0].on_click = [&ui_manager]() {handle_planting_dialog_choice_yes(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"]);};
+        ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"].buttons[1].on_click = [&ui_manager]() {handle_planting_dialog_choice_no(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"]);};
 
         // TODO assign harvest buttons
         // TODO handle garden panel interractions in handle_intent
@@ -647,15 +655,15 @@ int main() {
                     ui_manager.garden_screen.garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
                     pending_plot = clicked_pos;
 
-                    if (ui_manager.garden_screen.garden.plots[clicked_pos.y][clicked_pos.x].occupied == true && !ui_manager.dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
+                    if (ui_manager.garden_screen.garden.plots[clicked_pos.y][clicked_pos.x].occupied == true && !ui_manager.dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open) {
                         if (ui_manager.garden_screen.garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle == Lifecycle::harvest) {
-                            ui_manager.dialog_manager.dialog_box.at("garden").at("harvest_prompt").open = true;
+                            ui_manager.dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open = true;
                         } else {
                             deselect_plot(ui_manager.garden_screen.garden, pending_plot);
                         }
                     } 
-                    else if (!ui_manager.dialog_manager.dialog_box.at("garden").at("planting_prompt").open){
-                        ui_manager.dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
+                    else if (!ui_manager.dialog_manager.dialog_box.at(GameScreens::garden).at("planting_prompt").open){
+                        ui_manager.dialog_manager.dialog_box.at(GameScreens::garden).at("planting_prompt").open = true;
                     }
                     
                     // draw_garden_panel(garden);
