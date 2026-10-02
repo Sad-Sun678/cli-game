@@ -571,6 +571,7 @@ int main() {
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
                 clicked_pos = {input.y, input.x};
                 ClickIntent click_intent = detect_ui_click_intention(clicked_pos,dialog_manager);
+                
                 if(click_intent.target){
                     handle_intended_click(click_intent);
                 }
@@ -578,26 +579,22 @@ int main() {
                 if (translate_abs(stat_panel, clicked_pos) == true) {
                     ncplane_putstr_yx(screen, 10, 0, "Clicked on player stat panel!");
                 }
-                // TODO: find a way to not repeat clicked_pos resets over and over...
                 clicked_pos = {input.y, input.x};
-                if (translate_abs(garden.panel, clicked_pos) == true &&
-                    !check_if_any_plots_selected(garden)) {
+                if (translate_abs(garden.panel, clicked_pos) == true && !check_if_any_plots_selected(garden)) {
                     garden.plots[clicked_pos.y][clicked_pos.x].selected = true;
                     pending_plot = clicked_pos;
 
-                    if (garden.plots[clicked_pos.y][clicked_pos.x].occupied == true &&
-                        !dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
-                        if (garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle ==
-                            Lifecycle::harvest) {
+                    if (garden.plots[clicked_pos.y][clicked_pos.x].occupied == true && !dialog_manager.dialog_box.at("garden").at("harvest_prompt").open) {
+                        if (garden.plots[clicked_pos.y][clicked_pos.x].pot.plant.lifecycle == Lifecycle::harvest) {
                             dialog_manager.dialog_box.at("garden").at("harvest_prompt").open = true;
                         } else {
                             deselect_plot(garden, pending_plot);
                         }
-                    } else {
-                        if (!dialog_manager.dialog_box.at("garden").at("planting_prompt").open) {
-                            dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
-                        }
+                    } 
+                    else if (!dialog_manager.dialog_box.at("garden").at("planting_prompt").open){
+                        dialog_manager.dialog_box.at("garden").at("planting_prompt").open = true;
                     }
+                    
                     // draw_garden_panel(garden);
 
                 }
