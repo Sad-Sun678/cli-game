@@ -540,7 +540,6 @@ int main() {
         dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[0].on_click = [&dialog_manager, &garden,&pending_plot]() {handle_planting_dialog_choice_yes(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
         dialog_manager.dialog_box["garden"]["planting_prompt"].buttons[1].on_click = [&dialog_manager, &garden, &pending_plot]() {handle_planting_dialog_choice_no(garden, pending_plot, dialog_manager.dialog_box["garden"]["planting_prompt"]);};
         // TODO assign harvest buttons
-        // TODO hook handle_intent & handle_intended_click into main
         // TODO handle garden panel interractions in handle_intent
         
         bool running = true;
