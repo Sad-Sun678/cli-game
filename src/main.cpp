@@ -79,26 +79,6 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
                                    .margin_r = 0};
     return opts;
 }
-
-void fill_garden_with_plots(int rows, int cols, Garden &garden) {
-    garden.plots.resize(rows, std::vector<Plot>(cols));
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < cols; ++j) {
-            garden.plots[i][j].position = {i, j};
-            garden.plots[i][j].index = 0;
-            garden.plots[i][j].occupied = false;
-            garden.plots[i][j].selected = false;
-        }
-    }
-}
-void init_garden_panel(ncplane *screen, Garden &garden) {
-    int rows = static_cast<int>(garden.plots.size());
-    int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
-    struct ncplane_options garden_plane_opts =
-        init_ncplane_options(garden.position.y, garden.position.x, rows, cols, "garden");
-    ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
-    garden.panel = garden_plane;
-}
 void resolve_plant_icons(Garden &garden) {
     for (size_t i = 0; i < garden.plots.size(); i++) {
         for (size_t j = 0; j < garden.plots[i].size(); j++) {
@@ -134,6 +114,19 @@ void resolve_plant_icons(Garden &garden) {
         }
     }
 }
+void fill_garden_with_plots(int rows, int cols, Garden &garden) {
+    garden.plots.resize(rows, std::vector<Plot>(cols));
+    for (int i = 0; i < rows; ++i) {
+        for (int j = 0; j < cols; ++j) {
+            garden.plots[i][j].position = {i, j};
+            garden.plots[i][j].index = 0;
+            garden.plots[i][j].occupied = false;
+            garden.plots[i][j].selected = false;
+        }
+    }
+}
+
+
 
 void draw_garden_panel(Garden &garden) {
     ncplane_erase(garden.panel);
@@ -151,6 +144,18 @@ void draw_garden_panel(Garden &garden) {
         }
     }
 }
+
+void init_garden_panel(ncplane *screen, Garden &garden) {
+    int rows = static_cast<int>(garden.plots.size());
+    int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
+    struct ncplane_options garden_plane_opts =
+        init_ncplane_options(garden.position.y, garden.position.x, rows, cols, "garden");
+    ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
+    garden.panel = garden_plane;
+    draw_garden_panel(garden);
+}
+
+
 Garden init_garden(CellPosition &garden_pos, Size &box_size, ncplane *screen){
     Garden garden;
     fill_garden_with_plots(box_size.rows,box_size.cols,garden);
@@ -519,7 +524,6 @@ int main() {
         struct timespec timepoint = {};
 
         ncplane *stat_panel = init_player_stat_panel(screen, player);
-        draw_garden_panel(garden);
 
         ncplane_putstr_yx(screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
         notcurses_render(terminal);
