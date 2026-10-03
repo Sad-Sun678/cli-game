@@ -27,12 +27,16 @@ struct UiInteractable {
 };
 
 struct GardenInteractionValues{
-
+    GameScreens parent_screen;
+    std::string child_box;
+};
+struct DialogInteractionValues{
+    GameScreens parent_screen;
+    std::string child_box;
 };
 
 struct InteractionKeys{
-    GameScreens parent_screen;
-    std::string child_box;
+    DialogInteractionValues dialog_interaction_value;
     GardenInteractionValues garden_interaction_value;
 };
 
@@ -426,12 +430,17 @@ bool check_if_any_plots_selected(Garden &garden) {
     return false;
 }
 
+
+
 ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     ncplane *plane = nullptr; 
-    auto dialog_map_iter = dialog_manager.dialog_box.find(interaction_keys.parent_screen);
+    //TODO Change this to a nested lookup of enums. 
+    GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_box;//TODO resolve child with function input that takes the parent screen enum resolution
+    auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
     if(dialog_map_iter != dialog_manager.dialog_box.end()){
-        auto dialog_boxes_iter = dialog_map_iter -> second.find(interaction_keys.child_box);
+        auto dialog_boxes_iter = dialog_map_iter -> second.find(child_dialog_box); //TODO this whole block can be pulled out into its own funcition check_dialog_planes()
         if(dialog_boxes_iter != dialog_map_iter -> second.end()){
             plane = dialog_boxes_iter -> second.panel;
         }
@@ -444,12 +453,15 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys 
     CellPosition clicked_pos_copy = clicked_pos;
     ClickedPlane clicked_plane;
     int clicked_button_index = -1;
+    GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_box;//TODO resolve child with function input that takes the parent screen enum resolution
 
     clicked_plane.plane = get_plane(interaction_keys,ui_manager);
+
     if(translate_abs(clicked_plane.plane, clicked_pos_copy)){
-        auto dialog_map_iter = dialog_manager.dialog_box.find(interaction_keys.parent_screen);
+        auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
         if(dialog_map_iter != dialog_manager.dialog_box.end()){
-            auto dialog_boxes_iter = dialog_map_iter -> second.find(interaction_keys.child_box);
+            auto dialog_boxes_iter = dialog_map_iter -> second.find(child_dialog_box);
             if(dialog_boxes_iter != dialog_map_iter -> second.end() && dialog_boxes_iter -> second.open){
                 clicked_button_index = get_clicked_dialog_button_index(dialog_boxes_iter -> second, clicked_pos_copy);
                 clicked_plane.interaction_keys = interaction_keys;
@@ -483,11 +495,14 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
     ClickedPlane clicked_plane;
     InteractionKeys interaction_keys;
     std::vector<ClickedPlane> clicked_planes;
+    GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_box;//TODO resolve child with function input that takes the parent screen enum resolution
+
     for(std::pair<const GameScreens, std::unordered_map<std::string, DialogBox>> dialog_map : dialog_manager.dialog_box){
-        interaction_keys.parent_screen = dialog_map.first;
+        parent_screen = dialog_map.first;
         auto &dialog_box = dialog_map.second;
         for(std::pair<const std::string, DialogBox> dialog_kv_pair : dialog_box){
-            interaction_keys.child_box = dialog_kv_pair.first;
+            child_dialog_box = dialog_kv_pair.first;
             clicked_plane = get_clicked_plane(clicked_pos, interaction_keys, ui_manager);
             if(clicked_plane.hit){
                 clicked_planes.push_back(clicked_plane);
@@ -497,14 +512,17 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
     return clicked_planes;
 }
 
-ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_manager){
+ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager){
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+    GameScreens &parent_screen = ui_manager.open_screen;
     ClickIntent click_intent;
+    
     if (top_clicked && top_clicked->button_index != -1) {
         InteractionKeys &interaction_keys = top_clicked->interaction_keys;
-        click_intent.key = interaction_keys.child_box;
-        auto dialog_map_iter = dialog_manager.dialog_box.find(interaction_keys.parent_screen);
+        click_intent.key = interaction_keys.dialog_interaction_value.child_box;
+        auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
         if (dialog_map_iter != dialog_manager.dialog_box.end()) {
-            auto dialog_boxes_iter = dialog_map_iter->second.find(interaction_keys.child_box);
+            auto dialog_boxes_iter = dialog_map_iter->second.find(interaction_keys.dialog_interaction_value.child_box);
             if (dialog_boxes_iter != dialog_map_iter->second.end()) {
                 click_intent.target = &dialog_boxes_iter->second.buttons[top_clicked->button_index];
             }
@@ -514,7 +532,6 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_
 }
 
 ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager &ui_manager) {
-    DialogManager &dialog_manager = ui_manager.dialog_manager;
     ClickIntent click_intent;
     ClickedPlane *top_clicked;
 
@@ -523,7 +540,7 @@ ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager
         if (!clicked_planes.empty()) {
             top_clicked = get_topmost_clicked_plane(clicked_planes);
             if(top_clicked){
-                click_intent = build_click_intent(top_clicked,dialog_manager);
+                click_intent = build_click_intent(top_clicked,ui_manager);
             }
         }
     }
