@@ -15,6 +15,11 @@ enum class GameScreens{
     garden
 };
 
+enum class InteractionType{
+    garden_panel,
+    dialog_panel,
+};
+
 struct CellPosition {
     int y;
     int x;
@@ -39,6 +44,7 @@ struct DialogInteractionValues{
 struct InteractionKeys{
     DialogInteractionValues dialog_interaction_value;
     GardenInteractionValues garden_interaction_value;
+    InteractionType interaction_type;
 };
 
 
@@ -431,12 +437,11 @@ bool check_if_any_plots_selected(Garden &garden) {
     return false;
 }
 
-ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
+ncplane* get_dialog_plane(UiManager &ui_manager, InteractionKeys interaction_keys){
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     ncplane *plane = nullptr; 
-    //TODO Change this to a nested lookup of enums. 
     GameScreens &parent_screen = ui_manager.open_screen; 
-    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;//TODO resolve child with function input that takes the parent screen enum resolution
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;
 
     auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
 
@@ -451,13 +456,36 @@ ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
     return plane;
 }
 
+ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+    ncplane *plane = nullptr; 
+    //TODO Change this to a nested lookup of enums. 
+    GameScreens &parent_screen = ui_manager.open_screen; 
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;
+
+    switch(interaction_keys.interaction_type){
+
+        case(InteractionType::garden_panel):{
+            plane = ui_manager.garden_screen.garden.panel;
+        }
+
+        case(InteractionType::dialog_panel):{
+            plane = get_dialog_plane(ui_manager, interaction_keys);
+        }
+
+    }
+
+
+    return plane;
+}
+
 ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys &interaction_keys, UiManager &ui_manager){
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     CellPosition clicked_pos_copy = clicked_pos;
     ClickedPlane clicked_plane;
+    GameScreens &parent_screen = ui_manager.open_screen; 
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;
     int clicked_button_index = -1;
-    GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
-    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;//TODO resolve child with function input that takes the parent screen enum resolution
 
     clicked_plane.plane = get_plane(interaction_keys,ui_manager);
 
