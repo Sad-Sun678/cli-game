@@ -14,6 +14,7 @@ using namespace std::chrono;
 enum class GameScreens{
     garden
 };
+
 struct CellPosition {
     int y;
     int x;
@@ -32,7 +33,7 @@ struct GardenInteractionValues{
 };
 struct DialogInteractionValues{
     GameScreens parent_screen;
-    std::string child_box;
+    std::string child_dialog_box;
 };
 
 struct InteractionKeys{
@@ -430,17 +431,19 @@ bool check_if_any_plots_selected(Garden &garden) {
     return false;
 }
 
-
-
 ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     ncplane *plane = nullptr; 
     //TODO Change this to a nested lookup of enums. 
-    GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
-    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_box;//TODO resolve child with function input that takes the parent screen enum resolution
+    GameScreens &parent_screen = ui_manager.open_screen; 
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;//TODO resolve child with function input that takes the parent screen enum resolution
+
     auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
+
     if(dialog_map_iter != dialog_manager.dialog_box.end()){
+
         auto dialog_boxes_iter = dialog_map_iter -> second.find(child_dialog_box); //TODO this whole block can be pulled out into its own funcition check_dialog_planes()
+
         if(dialog_boxes_iter != dialog_map_iter -> second.end()){
             plane = dialog_boxes_iter -> second.panel;
         }
@@ -454,7 +457,7 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys 
     ClickedPlane clicked_plane;
     int clicked_button_index = -1;
     GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
-    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_box;//TODO resolve child with function input that takes the parent screen enum resolution
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;//TODO resolve child with function input that takes the parent screen enum resolution
 
     clicked_plane.plane = get_plane(interaction_keys,ui_manager);
 
@@ -496,7 +499,7 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
     InteractionKeys interaction_keys;
     std::vector<ClickedPlane> clicked_planes;
     GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
-    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_box;//TODO resolve child with function input that takes the parent screen enum resolution
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;//TODO resolve child with function input that takes the parent screen enum resolution
 
     for(std::pair<const GameScreens, std::unordered_map<std::string, DialogBox>> dialog_map : dialog_manager.dialog_box){
         parent_screen = dialog_map.first;
@@ -519,10 +522,10 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager)
     
     if (top_clicked && top_clicked->button_index != -1) {
         InteractionKeys &interaction_keys = top_clicked->interaction_keys;
-        click_intent.key = interaction_keys.dialog_interaction_value.child_box;
+        click_intent.key = interaction_keys.dialog_interaction_value.child_dialog_box;
         auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
         if (dialog_map_iter != dialog_manager.dialog_box.end()) {
-            auto dialog_boxes_iter = dialog_map_iter->second.find(interaction_keys.dialog_interaction_value.child_box);
+            auto dialog_boxes_iter = dialog_map_iter->second.find(interaction_keys.dialog_interaction_value.child_dialog_box);
             if (dialog_boxes_iter != dialog_map_iter->second.end()) {
                 click_intent.target = &dialog_boxes_iter->second.buttons[top_clicked->button_index];
             }
