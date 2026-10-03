@@ -26,14 +26,15 @@ struct UiInteractable {
     std::function<void()> on_click = [](){};
 };
 
-struct DialogKeys{
+struct InteractionKeys{
     GameScreens parent_screen;
     std::string child_box;
 };
 
+
 struct ClickedPlane {
     ncplane *plane;
-    DialogKeys dialog_keys;
+    InteractionKeys interaction_keys;
     int button_index;
     bool hit = false;
 };
@@ -420,7 +421,8 @@ bool check_if_any_plots_selected(Garden &garden) {
     return false;
 }
 
-ncplane* get_plane(DialogKeys &dialog_keys, DialogManager dialog_manager){
+ncplane* get_plane(InteractionKeys &dialog_keys, UiManager &ui_manager){
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
     ncplane *plane = nullptr; 
     auto dialog_map_iter = dialog_manager.dialog_box.find(dialog_keys.parent_screen);
     if(dialog_map_iter != dialog_manager.dialog_box.end()){
@@ -432,19 +434,20 @@ ncplane* get_plane(DialogKeys &dialog_keys, DialogManager dialog_manager){
     return plane;
 }
 
-ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, DialogKeys dialog_keys, DialogManager &dialog_manager){
+ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys &dialog_keys, UiManager &ui_manager){
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
     CellPosition clicked_pos_copy = clicked_pos;
     ClickedPlane clicked_plane;
     int clicked_button_index = -1;
 
-    clicked_plane.plane = get_plane(dialog_keys,dialog_manager);
+    clicked_plane.plane = get_plane(dialog_keys,ui_manager);
     if(translate_abs(clicked_plane.plane, clicked_pos_copy)){
         auto dialog_map_iter = dialog_manager.dialog_box.find(dialog_keys.parent_screen);
         if(dialog_map_iter != dialog_manager.dialog_box.end()){
             auto dialog_boxes_iter = dialog_map_iter -> second.find(dialog_keys.child_box);
             if(dialog_boxes_iter != dialog_map_iter -> second.end() && dialog_boxes_iter -> second.open){
                 clicked_button_index = get_clicked_dialog_button_index(dialog_boxes_iter -> second, clicked_pos_copy);
-                clicked_plane.dialog_keys = dialog_keys;
+                clicked_plane.interaction_keys = dialog_keys;
                 clicked_plane.hit = true;
             }
         }
@@ -470,16 +473,17 @@ ClickedPlane* get_topmost_clicked_plane(std::vector<ClickedPlane> &clicked_plane
 
 }
 
-std::vector<ClickedPlane> get_overlapping_clicked_planes(DialogManager &dialog_manager, CellPosition const &clicked_pos){
+std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, CellPosition const &clicked_pos){
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
     ClickedPlane clicked_plane;
-    DialogKeys dialog_keys;
+    InteractionKeys dialog_keys;
     std::vector<ClickedPlane> clicked_planes;
     for(std::pair<const GameScreens, std::unordered_map<std::string, DialogBox>> dialog_map : dialog_manager.dialog_box){
         dialog_keys.parent_screen = dialog_map.first;
         auto &dialog_box = dialog_map.second;
         for(std::pair<const std::string, DialogBox> dialog_kv_pair : dialog_box){
             dialog_keys.child_box = dialog_kv_pair.first;
-            clicked_plane = get_clicked_plane(clicked_pos, dialog_keys, dialog_manager);
+            clicked_plane = get_clicked_plane(clicked_pos, dialog_keys, ui_manager);
             if(clicked_plane.hit){
                 clicked_planes.push_back(clicked_plane);
             }
@@ -491,7 +495,7 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(DialogManager &dialog_m
 ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_manager){
     ClickIntent click_intent;
     if (top_clicked && top_clicked->button_index != -1) {
-        DialogKeys &dialog_keys = top_clicked->dialog_keys;
+        InteractionKeys &dialog_keys = top_clicked->interaction_keys;
         click_intent.key = dialog_keys.child_box;
         auto dialog_map_iter = dialog_manager.dialog_box.find(dialog_keys.parent_screen);
         if (dialog_map_iter != dialog_manager.dialog_box.end()) {
@@ -504,11 +508,12 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, DialogManager &dialog_
     return click_intent;
 }
 
-ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, DialogManager &dialog_manager, UiManager &ui_manager) {
+ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager &ui_manager) {
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
     ClickIntent click_intent;
     ClickedPlane *top_clicked;
 
-    std::vector<ClickedPlane> clicked_planes = get_overlapping_clicked_planes(dialog_manager, clicked_pos);
+    std::vector<ClickedPlane> clicked_planes = get_overlapping_clicked_planes(ui_manager, clicked_pos);
     if(ui_manager.open_screen == GameScreens::garden){
         if (!clicked_planes.empty()) {
             top_clicked = get_topmost_clicked_plane(clicked_planes);
@@ -641,7 +646,7 @@ int main() {
             } else if (key == NCKEY_BUTTON1) {
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
                 clicked_pos = {input.y, input.x};
-                ClickIntent click_intent = detect_ui_click_intention(clicked_pos,ui_manager.dialog_manager,ui_manager);
+                ClickIntent click_intent = detect_ui_click_intention(clicked_pos, ui_manager);
                 
                 if(click_intent.target){
                     handle_intended_click(click_intent);
