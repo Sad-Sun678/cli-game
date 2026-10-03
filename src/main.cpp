@@ -204,22 +204,68 @@ void draw_garden_panel(Garden &garden) {
     }
 }
 
+Plot& get_plot_at(Garden &garden, CellPosition &cell_position){
+    return garden.plots[cell_position.y][cell_position.x];
+}
+
+void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
+    get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
+}
+
+std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
+    std::vector<UiInteractable> plot_button_vector;
+    UiInteractable plot_button;
+    plot_button.enabled = true;
+    plot_button.on_click = [&ui_manager](){set_plot_at_selected_true(ui_manager,ui_manager.garden_screen.pending_plot);};
+
+    Garden &garden = ui_manager.garden_screen.garden;
+
+    for(size_t i = 0; i < garden.plots.size(); i++){
+
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+
+            plot_button.position_in_panel = {static_cast<int>(i),static_cast<int>(j)};
+            plot_button_vector.push_back(plot_button);
+
+        }
+    }
+
+    return plot_button_vector;
+}
+
+void init_garden_interactables(UiManager &ui_manager){
+    Garden &garden = ui_manager.garden_screen.garden;
+
+    std::vector<UiInteractable> interactables = build_plot_interactables(ui_manager);
+
+    int vec_idx = 0;
+
+    for(size_t i = 0; i < garden.plots.size(); i++){
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+            garden.plots[i][j].plot_button = interactables[vec_idx];
+            vec_idx ++;
+        }
+    }
+}
+
 void init_garden_panel(ncplane *screen, Garden &garden) {
     int rows = static_cast<int>(garden.plots.size());
     int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
-    struct ncplane_options garden_plane_opts =
-        init_ncplane_options(garden.garden_rect.position.y, garden.garden_rect.position.x, rows, cols, "garden");
+    struct ncplane_options garden_plane_opts = init_ncplane_options(garden.garden_rect.position.y, garden.garden_rect.position.x, rows, cols, "garden");
     ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
     garden.panel = garden_plane;
     draw_garden_panel(garden);
 }
 
-Garden init_garden(CellPosition &garden_pos, Size garden_size, ncplane *screen){
+void init_garden(UiManager &ui_manager, ncplane *screen){
+    GardenRect &garden_rect = ui_manager.garden_screen.garden.garden_rect;
+    Size &garden_size = garden_rect.garden_size;
     Garden garden;
     fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
-    garden.garden_rect.position = garden_pos;
+    garden.garden_rect = garden_rect;
     init_garden_panel(screen,garden);
-    return garden;
+    ui_manager.garden_screen.garden = garden;
+    init_garden_interactables(ui_manager);
 }
 
 void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
@@ -512,6 +558,7 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys 
     }
     if(interaction_keys.interaction_type == InteractionType::garden_panel){
         if(translate_abs(clicked_plane.plane, clicked_pos_copy)){
+            ui_manager.garden_screen.pending_plot = clicked_pos_copy;
             clicked_plane.hit = true;
         }
     }
@@ -581,9 +628,8 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
     return clicked_planes;
 }
 
-Plot& get_plot_at(Garden &garden, CellPosition &cell_position){
-    return garden.plots[cell_position.y][cell_position.x];
-}
+
+
 ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager){
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     GameScreens &parent_screen = ui_manager.open_screen;
@@ -678,14 +724,14 @@ void put_to_ui_manager(GardenScreen &garden_screen, UiManager &ui_manager){
     ui_manager.garden_screen = garden_screen;
     garden_screen.assigned_to_manager = true;
 }
-void assign_and_ready_garden_screen(GardenScreen &garden_screen, UiManager &ui_manager){
-    Size &garden_plot_size = garden_screen.garden.garden_rect.garden_size;
-    CellPosition &garden_pos = garden_screen.garden.garden_rect.position;
+// void assign_and_ready_garden_screen(GardenScreen &garden_screen, UiManager &ui_manager){
+//     Size &garden_plot_size = garden_screen.garden.garden_rect.garden_size;
+//     CellPosition &garden_pos = garden_screen.garden.garden_rect.position;
 
-    garden_screen.garden = init_garden(garden_pos,garden_plot_size,ui_manager.main_screen);
-    put_to_ui_manager(garden_screen,ui_manager);
-    garden_screen.ready = true;
-}
+//     garden_screen.garden = init_garden(garden_pos,garden_plot_size,ui_manager.main_screen);
+//     put_to_ui_manager(garden_screen,ui_manager);
+//     garden_screen.ready = true;
+// }
 int main() {
 
     //TODO: HERE BE MONSTERS......
@@ -702,10 +748,10 @@ int main() {
 
         Player player = {"John Ouid", 0.0f, 0.0f, {}};
         GardenRect garden_rect = {.position {3, 20}, .garden_size = {10, 20}};
-        CellPosition garden_pos = {3, 30};
+        ui_manager.garden_screen.garden.garden_rect = garden_rect;
 
 
-        ui_manager.garden_screen.garden = init_garden(garden_pos,garden_rect.garden_size,ui_manager.main_screen);
+        init_garden(ui_manager,ui_manager.main_screen);
         ui_manager.garden_screen.ready = true;
 
         CellPosition clicked_pos;
@@ -763,10 +809,9 @@ int main() {
             } else if (key == NCKEY_BUTTON1) {
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
                 clicked_pos = {input.y, input.x};
-                pending_plot = clicked_pos;
 
                 ClickIntent click_intent = detect_ui_click_intention(clicked_pos, ui_manager);
-                
+
                 if(click_intent.target){
                     handle_intended_click(click_intent);
                 }
