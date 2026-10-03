@@ -240,6 +240,34 @@ void deselect_all_plots(Garden &garden) {
         }
     }
 }
+
+
+
+void handle_harvest_prompt_display(UiManager &ui_manager, Plot &selected_plot){
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+    GardenScreen &garden_screen = ui_manager.garden_screen; 
+
+    if(selected_plot.pot.plant.lifecycle == Lifecycle::harvest) {
+        dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open = true;
+    } else {
+        deselect_plot(garden_screen.garden, garden_screen.pending_plot);
+    }
+
+}
+
+void prompt_harvest_if_ready(UiManager &ui_manager, Plot &selected_plot){
+    DialogManager &dialog_manager = ui_manager.dialog_manager; 
+    if(selected_plot.occupied && !dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open){
+        handle_harvest_prompt_display(ui_manager, selected_plot);
+    }
+}
+
+void prompt_plant_if_allowed(DialogManager &dialog_manager){
+    if (!dialog_manager.dialog_box.at(GameScreens::garden).at("planting_prompt").open){
+        dialog_manager.dialog_box.at(GameScreens::garden).at("planting_prompt").open = true;
+    }
+}
+
 void handle_plot_button_click(UiManager &ui_manager){
     Garden &garden = ui_manager.garden_screen.garden;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
@@ -247,26 +275,11 @@ void handle_plot_button_click(UiManager &ui_manager){
     CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
 
 
-    if (!check_if_any_plots_selected(garden)){
-
+    if ( !check_if_any_plots_selected(garden)){
+        Plot &selected_plot = get_plot_at(garden, pending_plot);
         set_plot_at_selected_true(ui_manager,pending_plot);
-
-        if (get_plot_at(garden, pending_plot).occupied && !dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open){
-
-            Plot &plot_selected = get_plot_at(garden, pending_plot);
-
-            if(plot_selected.pot.plant.lifecycle == Lifecycle::harvest) {
-
-                dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open = true;
-
-            } else {
-
-                deselect_plot(garden, pending_plot);
-
-            }
-        } else if (!dialog_manager.dialog_box.at(GameScreens::garden).at("planting_prompt").open){
-            dialog_manager.dialog_box.at(GameScreens::garden).at("planting_prompt").open = true;
-        }
+        prompt_harvest_if_ready(ui_manager, selected_plot);
+        prompt_plant_if_allowed(dialog_manager);
     }
 }
 std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
