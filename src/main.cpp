@@ -459,7 +459,6 @@ ncplane* get_dialog_plane(UiManager &ui_manager, InteractionKeys interaction_key
 ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     ncplane *plane = nullptr; 
-    //TODO Change this to a nested lookup of enums. 
     GameScreens &parent_screen = ui_manager.open_screen; 
     std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;
 
@@ -526,9 +525,9 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
     ClickedPlane clicked_plane;
     InteractionKeys interaction_keys;
     std::vector<ClickedPlane> clicked_planes;
-    GameScreens &parent_screen = interaction_keys.dialog_interaction_value.parent_screen; //TODO change to select a enum of screens ENUM::Parent_Screen
-    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;//TODO resolve child with function input that takes the parent screen enum resolution
-
+    GameScreens &parent_screen = ui_manager.open_screen; 
+    std::string &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;
+    // TODO push dialog, and garden panels into the shared vector and see which one is on top. 
     for(std::pair<const GameScreens, std::unordered_map<std::string, DialogBox>> dialog_map : dialog_manager.dialog_box){
         parent_screen = dialog_map.first;
         auto &dialog_box = dialog_map.second;
