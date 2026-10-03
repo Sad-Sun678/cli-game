@@ -36,7 +36,8 @@ NC_CFLAGS := $(shell $(PKG_CONFIG) --cflags $(PKGS) 2>/dev/null)
 NC_LIBS   := $(shell $(PKG_CONFIG) --libs   $(PKGS) 2>/dev/null)
 
 # ---- source partitioning ------------------------------------------------
-SRCS        := $(shell find $(SRC_DIR) -name '*.cpp')
+# *.old.cpp files are reference copies of earlier versions, never compiled.
+SRCS        := $(shell find $(SRC_DIR) -name '*.cpp' ! -name '*.old.cpp')
 ENTRY_SRCS  := $(addprefix $(SRC_DIR)/,$(addsuffix .cpp,$(ENTRIES)))
 # Shared code: everything that is not an entry point. Linked into every binary.
 COMMON_SRCS := $(filter-out $(ENTRY_SRCS),$(SRCS))
@@ -56,7 +57,7 @@ $(foreach e,$(NC_ENTRIES),\
   $(eval $(OUT_DIR)/$(e).o: | deps))
 
 # ---- rules --------------------------------------------------------------
-.PHONY: all run clean distclean deps release debug compile_commands list $(ENTRIES)
+.PHONY: all old run clean distclean deps release debug compile_commands list $(ENTRIES)
 
 all: $(BINS)
 
@@ -77,6 +78,21 @@ run: run-$(DEFAULT_ENTRY)
 run-%: $(OUT_DIR)/%
 	@echo "--- running $* ---"
 	@$(OUT_DIR)/$*
+
+# `make old` builds and runs src/main.old.cpp, the reference copy of main.
+# Kept out of ENTRIES so plain `make` doesn't build it.
+OLD_BIN := $(OUT_DIR)/main.old
+$(OLD_BIN).o: CXXFLAGS += $(NC_CFLAGS)
+$(OLD_BIN).o: | deps
+$(OLD_BIN): LDLIBS += $(NC_LIBS)
+
+$(OLD_BIN): $(OLD_BIN).o $(COMMON_OBJS)
+	@mkdir -p $(@D)
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+old: $(OLD_BIN)
+	@echo "--- running main.old ---"
+	@$(OLD_BIN)
 
 list:
 	@echo "entries: $(ENTRIES)"
@@ -110,4 +126,4 @@ clean:
 distclean:
 	$(RM) -r $(BUILD_DIR) compile_commands.json
 
--include $(DEPS)
+-include $(DEPS) $(OLD_BIN).d
