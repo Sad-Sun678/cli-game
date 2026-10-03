@@ -243,16 +243,17 @@ void deselect_all_plots(Garden &garden) {
 void handle_plot_button_click(UiManager &ui_manager){
     Garden &garden = ui_manager.garden_screen.garden;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
-    CellPosition clicked_pos_copy = ui_manager.clicked_pos;
+    // Already translated to garden-panel coordinates by the hit-test in build_click_intent.
+    CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
 
 
-    if (translate_abs(garden.panel, clicked_pos_copy) && !check_if_any_plots_selected(garden)){
+    if (!check_if_any_plots_selected(garden)){
 
-        set_plot_at_selected_true(ui_manager,clicked_pos_copy);
+        set_plot_at_selected_true(ui_manager,pending_plot);
 
-        if (garden.plots[clicked_pos_copy.y][clicked_pos_copy.x].occupied && !dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open){
+        if (get_plot_at(garden, pending_plot).occupied && !dialog_manager.dialog_box.at(GameScreens::garden).at("harvest_prompt").open){
 
-            Plot &plot_selected = get_plot_at(garden, clicked_pos_copy);
+            Plot &plot_selected = get_plot_at(garden, pending_plot);
 
             if(plot_selected.pot.plant.lifecycle == Lifecycle::harvest) {
 
@@ -260,7 +261,7 @@ void handle_plot_button_click(UiManager &ui_manager){
 
             } else {
 
-                deselect_plot(garden, ui_manager.garden_screen.pending_plot);
+                deselect_plot(garden, pending_plot);
 
             }
         } else if (!dialog_manager.dialog_box.at(GameScreens::garden).at("planting_prompt").open){
