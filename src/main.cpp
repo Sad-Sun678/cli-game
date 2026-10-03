@@ -278,8 +278,11 @@ void handle_plot_button_click(UiManager &ui_manager){
     if ( !check_if_any_plots_selected(garden)){
         Plot &selected_plot = get_plot_at(garden, pending_plot);
         set_plot_at_selected_true(ui_manager,pending_plot);
-        prompt_harvest_if_ready(ui_manager, selected_plot);
-        prompt_plant_if_allowed(dialog_manager);
+        if(selected_plot.occupied){
+            prompt_harvest_if_ready(ui_manager, selected_plot);
+        } else {
+            prompt_plant_if_allowed(dialog_manager);
+        }
     }
 }
 std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
