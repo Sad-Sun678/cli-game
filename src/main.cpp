@@ -21,6 +21,12 @@ enum class InteractionType{
     none
 };
 
+enum class Manager{
+    ui_manager,
+    dialog_manager,
+    garden_screen
+};
+
 struct CellPosition {
     int y;
     int x;
@@ -112,10 +118,10 @@ struct GardenScreen{
 
 struct UiManager{
     GardenScreen garden_screen;
+    DialogManager dialog_manager;
     GameScreens open_screen;
     ncplane *main_screen;
     notcurses *terminal;
-    DialogManager dialog_manager;
     CellPosition clicked_pos;
     bool screens_ready;
 };
@@ -124,6 +130,12 @@ struct ClickIntent {
     std::string key;
     const UiInteractable *target = nullptr;
     InteractionType interaction_type = InteractionType::none;
+};
+
+struct ButtonBinding{
+    int index;
+    std::function<void()> function;
+    CellPosition garden_button_pos;
 };
 
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
@@ -273,7 +285,6 @@ void handle_plot_button_click(UiManager &ui_manager){
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     // Already translated to garden-panel coordinates by the hit-test in build_click_intent.
     CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
-
 
     if ( !check_if_any_plots_selected(garden)){
         Plot &selected_plot = get_plot_at(garden, pending_plot);
@@ -782,6 +793,16 @@ void put_to_ui_manager(GardenScreen &garden_screen, UiManager &ui_manager){
 //     put_to_ui_manager(garden_screen,ui_manager);
 //     garden_screen.ready = true;
 // }
+
+
+void register_lambda_to_button(GardenScreen &garden_screen, ButtonBinding &button_binding){
+    get_plot_at(garden_screen.garden,button_binding.garden_button_pos).plot_button.on_click = button_binding.function;
+};
+
+void register_lambda_to_button(DialogManager &dialog_manager, std::string &button_key, ButtonBinding &button_binding){
+    dialog_manager.dialog_box.at(GameScreens::garden).at(button_key).buttons[button_binding.index].on_click = button_binding.function;
+};
+
 int main() {
 
     //TODO: HERE BE MONSTERS......
@@ -844,15 +865,18 @@ int main() {
                 grow_garden_plants(ui_manager.garden_screen.garden);
             }
             notcurses_render(ui_manager.terminal);
+
             handle_input_timout(timepoint);
+
             uint32_t key = notcurses_get(ui_manager.terminal, &timepoint, &input);
-            // Most keys and clicks send a press and a release. Only act on the press.
+
             if (input.evtype == NCTYPE_RELEASE) {
                 continue;
             }
 
             if (key == 'q') {
                 running = false;
+
             } else if (key == NCKEY_BUTTON1) {
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
 
@@ -871,6 +895,7 @@ int main() {
                 handle_dialog_draws(ui_manager.dialog_manager);
             }
         }
+
         notcurses_stop(ui_manager.terminal);
         return EXIT_SUCCESS;
     } else {
