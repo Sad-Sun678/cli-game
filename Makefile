@@ -57,7 +57,7 @@ $(foreach e,$(NC_ENTRIES),\
   $(eval $(OUT_DIR)/$(e).o: | deps))
 
 # ---- rules --------------------------------------------------------------
-.PHONY: all old run clean distclean deps release debug compile_commands list $(ENTRIES)
+.PHONY: all old run clean distclean deps release debug compile_commands list docs $(ENTRIES)
 
 all: $(BINS)
 
@@ -119,6 +119,14 @@ compile_commands:
 	@command -v bear >/dev/null || { echo "install 'bear' first: sudo apt install bear"; exit 1; }
 	@$(MAKE) clean
 	bear -- $(MAKE)
+
+# `make docs` generates browsable HTML docs with call graphs into build/docs.
+# Config lives in Doxyfile.
+docs:
+	@command -v doxygen >/dev/null || { echo "install doxygen first: sudo apt install doxygen"; exit 1; }
+	@command -v dot >/dev/null || { echo "install graphviz first: sudo apt install graphviz"; exit 1; }
+	doxygen Doxyfile
+	@echo "file://$(abspath build/docs/html/index.html)"
 
 clean:
 	$(RM) -r $(OUT_DIR)

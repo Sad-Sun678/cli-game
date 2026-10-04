@@ -1,0 +1,41 @@
+# Doxygen config for cli-game. Only the settings that differ from doxygen's
+# defaults are listed; run `doxygen -x Doxyfile` to see the full expanded set.
+# Build with `make docs`, then open build/docs/html/index.html.
+
+PROJECT_NAME           = "cli-game"
+OUTPUT_DIRECTORY       = build/docs
+
+INPUT                  = src
+FILE_PATTERNS          = *.cpp *.h
+# Same exclusions as the Makefile: reference copies and the local scratch pad.
+EXCLUDE_PATTERNS       = *.old.cpp */dialog_test*
+
+# The code has almost no doc comments yet, so document everything anyway.
+# Without these, doxygen only lists symbols that carry a /** */ comment.
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+
+# Browsable source with cross-links: click a function call to jump to it.
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+# Graphs (needs graphviz's `dot`): call/caller graphs per function,
+# include graphs per file, and struct collaboration diagrams.
+HAVE_DOT               = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+DOT_GRAPH_MAX_NODES    = 100
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+
+# Undocumented-symbol warnings would be every symbol in the repo; keep real ones.
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
