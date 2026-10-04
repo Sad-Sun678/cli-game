@@ -133,6 +133,7 @@ struct ClickIntent {
 };
 
 struct ButtonBinding{
+    Manager parent_manager;
     int index = -1;
     std::string dialog_key;
     std::function<void()> function;
@@ -812,7 +813,7 @@ bool garden_button_pos_at_default(CellPosition garden_button_pos){
     }
     return false;
 }
-
+//Todo make an object to tag which branch the regester should execute on instead of running through all of them.
 void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding){
     GardenScreen &garden_screen = ui_manager.garden_screen;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
@@ -824,12 +825,74 @@ void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding
     }
 
 }
+void show_debug_message(ncplane* main_screen, const std::string &message){
+    CellPosition debug_location = {10,60};
+    ncplane_putstr_yx(main_screen, debug_location.y, debug_location.x, message.c_str());
+}
 
+void bind_button(ButtonBinding &binding, UiManager &ui_manager){
+
+        switch(binding.parent_manager){
+
+            case(Manager::dialog_manager) : {
+                register_lambda_to_button(ui_manager.dialog_manager, binding);
+                break;
+            }
+            
+            case(Manager::garden_screen) : {
+                register_lambda_to_button(ui_manager.garden_screen, binding);
+                break;
+            }
+            case(Manager::ui_manager) : {
+                break;
+            }
+            
+        }
+}
+
+
+
+
+void assign_planting_prompt_functions(DialogBox &dialog_box, GardenScreen &garden_screen, ButtonBinding &binding){
+    binding.dialog_key = dialog_box.key;
+
+    if(binding.index == 0){
+        binding.function = [&garden_screen, &dialog_box](){handle_planting_dialog_choice_yes(garden_screen.garden,garden_screen.pending_plot,dialog_box);};
+        
+    } else if (binding.index == 1){
+        binding.function = [&garden_screen, &dialog_box](){handle_planting_dialog_choice_no(garden_screen.garden,garden_screen.pending_plot,dialog_box);};
+    } else {
+        binding.function = [](){};
+    }
+    
+}
+
+std::vector<ButtonBinding> build_bindings(UiManager &ui_manager){
+    std::vector<ButtonBinding> binding_vec; 
+    GardenScreen &garden_screen = ui_manager.garden_screen;
+
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+    for(auto& [parent_screen_key, dialog_map] : dialog_manager.dialog_box){
+        for(auto& [dialog_box_key, dialog_box] : dialog_map){
+            for(size_t i = 0; i < dialog_box.buttons.size(); i++){
+                ButtonBinding binding;
+                binding.index = static_cast<int>(i);
+
+                if(dialog_box.key == "planting_prompt"){
+                    assign_planting_prompt_functions(dialog_box,garden_screen,binding);
+                    binding.parent_manager = Manager::dialog_manager;
+                    binding_vec.push_back(binding);
+                } 
+            }
+        }
+    }
+    return binding_vec;
+
+}
 
 int main() {
 
-    //TODO: HERE BE MONSTERS......
-    //EVERYTHING ABOVE THE LOOP IS LIKE FUCKING NO MANS LAND. CLEAN IT. SOON!
+
     UiManager ui_manager;
     // Start notcurses. It takes over the terminal until notcurses_stop().
     ui_manager.terminal = init_ncurses();
@@ -863,14 +926,12 @@ int main() {
 
         // assign planting buttons
         
+        std::vector<ButtonBinding> binding_vec = build_bindings(ui_manager);
+        for(ButtonBinding &binding : binding_vec){
+            bind_button(binding,ui_manager);
+        }
 
-        ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"].buttons[0].on_click = [&ui_manager]() {handle_planting_dialog_choice_yes(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"]);};
-        ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"].buttons[1].on_click = [&ui_manager]() {handle_planting_dialog_choice_no(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot, ui_manager.dialog_manager.dialog_box[GameScreens::garden]["planting_prompt"]);};
-
-        // TODO assign harvest buttons
-        // TODO handle garden panel interractions in handle_intent
-        
-
+        // TODO assign harvest buttons        
 
         bool running = true;
 
