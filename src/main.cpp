@@ -133,9 +133,10 @@ struct ClickIntent {
 };
 
 struct ButtonBinding{
-    int index;
+    int index = -1;
+    std::string dialog_key;
     std::function<void()> function;
-    CellPosition garden_button_pos;
+    CellPosition garden_button_pos = {-1, -1};
 };
 
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
@@ -794,14 +795,36 @@ void put_to_ui_manager(GardenScreen &garden_screen, UiManager &ui_manager){
 //     garden_screen.ready = true;
 // }
 
-
 void register_lambda_to_button(GardenScreen &garden_screen, ButtonBinding &button_binding){
     get_plot_at(garden_screen.garden,button_binding.garden_button_pos).plot_button.on_click = button_binding.function;
 };
 
-void register_lambda_to_button(DialogManager &dialog_manager, std::string &button_key, ButtonBinding &button_binding){
-    dialog_manager.dialog_box.at(GameScreens::garden).at(button_key).buttons[button_binding.index].on_click = button_binding.function;
+void register_lambda_to_button(DialogManager &dialog_manager, ButtonBinding &button_binding){
+    dialog_manager.dialog_box.at(GameScreens::garden).at(button_binding.dialog_key).buttons[button_binding.index].on_click = button_binding.function;
 };
+
+bool garden_button_pos_at_default(CellPosition garden_button_pos){
+    switch(garden_button_pos.x){
+        case(-1) : {return true;}
+    } 
+    switch(garden_button_pos.y){
+        case(-1) : {return true;}
+    }
+    return false;
+}
+
+void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding){
+    GardenScreen &garden_screen = ui_manager.garden_screen;
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+
+    if(!garden_button_pos_at_default(button_binding.garden_button_pos)){
+        register_lambda_to_button(garden_screen, button_binding);
+    } else if(button_binding.index != -1){
+        register_lambda_to_button(dialog_manager, button_binding);
+    }
+
+}
+
 
 int main() {
 
