@@ -157,7 +157,6 @@ DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, Cel
     dialog.text = text_map.second;
     dialog.size = {4, static_cast<int>(dialog.text.length()) + 4};
     dialog.position_on_screen = screen_pos;
-    init_dialog_buttons(dialog);
     return dialog;
 }
 
@@ -173,28 +172,36 @@ void handle_dialog_draws(DialogManager &dialog_manager) {
     }
 }
 
-DialogManager init_dialog_manager(std::vector<std::string> const &dialog_filenames) {
-    DialogManager dialog_manager;
-    //Todo refactor this into its own open file function
+void fill_manager_game_text(std::vector<std::string> const &dialog_filenames, DialogManager &dialog_manager ){
     for (size_t i = 0; i < dialog_filenames.size(); i++) {
         try {
             dialog_manager.game_text.push_back(init_text_storage(dialog_filenames[i]));
         } catch (const std::runtime_error &e) {
             std::cerr << "Error encountered: " << e.what() << "current-file:" << dialog_filenames[i] << std::endl;
         }
-    }
+    }    
+}
 
+void assign_dialog_boxes_to_manager(DialogManager &dialog_manager){
     for (size_t i = 0; i < dialog_manager.game_text.size(); i++) {
         for (auto &[screen_key, prompts] : dialog_manager.game_text[i].nested_text_map) {
             for (auto &[prompt_key, prompt_text] : prompts) {
                 // Hardcoded position for now.
-                //Todo resolve prompt key to enum and assign
                 std::pair<std::string, std::string> text_map = {prompt_key, prompt_text};
                 DialogBox dialog_box = init_dialog_box_obj(text_map, {10, 0});
+                init_dialog_buttons(dialog_box);
                 dialog_manager.dialog_box[screen_key][dialog_box.key] = dialog_box;
+
             }
         }
-    }
+    }    
+};
+
+DialogManager init_dialog_manager(std::vector<std::string> const &dialog_filenames) {
+    DialogManager dialog_manager;
+
+    fill_manager_game_text(dialog_filenames,dialog_manager);
+    assign_dialog_boxes_to_manager(dialog_manager);
 
     return dialog_manager;
 }
