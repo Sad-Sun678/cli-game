@@ -1,0 +1,173 @@
+#pragma once
+
+#include <ui_manager.h>
+#include <variant>
+
+enum class Manager{
+    ui_manager,
+    dialog_manager,
+    garden_screen
+};
+
+struct DialogComponents{
+    Manager parent_manager;
+    int index;
+    Prompt dialog_key;
+};
+
+struct GardenPlotComponents{
+    Manager parent_manager;
+    CellPosition button_pos;
+};
+
+struct ButtonBinding{
+    std::variant<DialogComponents, GardenPlotComponents> button_variant;
+    std::function<void()> function = [](){};
+};
+
+void register_lambda_to_button(GardenScreen &garden_screen, ButtonBinding &button_binding){
+    if(std::holds_alternative<GardenPlotComponents>(button_binding.button_variant)){
+        GardenPlotComponents &garden_components = std::get<GardenPlotComponents>(button_binding.button_variant);
+        get_plot_at(garden_screen.garden,garden_components.button_pos).plot_button.on_click = button_binding.function;
+    }
+};
+
+void register_lambda_to_button(DialogManager &dialog_manager, ButtonBinding &button_binding){
+    if(std::holds_alternative<DialogComponents>(button_binding.button_variant)){
+        DialogComponents &dialog_components = std::get<DialogComponents>(button_binding.button_variant);
+        dialog_manager.dialog_box.at(GameScreens::garden).at(dialog_components.dialog_key).buttons[dialog_components.index].on_click = button_binding.function;        
+    }
+    
+};
+
+bool garden_button_pos_at_default(CellPosition garden_button_pos){
+    switch(garden_button_pos.x){
+        case(-1) : {return true;}
+    } 
+    switch(garden_button_pos.y){
+        case(-1) : {return true;}
+    }
+    return false;
+}
+//Todo make an object to tag which branch the regester should execute on instead of running through all of them.
+void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding){
+    GardenScreen &garden_screen = ui_manager.garden_screen;
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+
+    if(std::holds_alternative<GardenPlotComponents>(button_binding.button_variant)){
+        register_lambda_to_button(garden_screen, button_binding);
+    } else if(std::holds_alternative<DialogComponents>(button_binding.button_variant)){
+        register_lambda_to_button(dialog_manager, button_binding);
+    }
+
+}
+void assign_planting_prompt_functions(DialogBox &dialog_box, GardenScreen &garden_screen, ButtonBinding &binding){
+    if(std::holds_alternative<DialogComponents>(binding.button_variant)){
+        DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
+
+        dialog_components.dialog_key = dialog_box.key;
+
+        if(dialog_components.index == 0){
+            binding.function = [&garden_screen, &dialog_box](){handle_planting_dialog_choice_yes(garden_screen.garden,garden_screen.pending_plot,dialog_box);};
+            
+        } else if (dialog_components.index == 1){
+            binding.function = [&garden_screen, &dialog_box](){handle_planting_dialog_choice_no(garden_screen.garden,garden_screen.pending_plot,dialog_box);};
+        } else {
+            binding.function = [](){};
+        }
+    }
+}
+
+DialogComponents build_dialog_components(const Manager &parent_manager, const Prompt &dialog_key, const int &index){
+
+    DialogComponents dialog_components = {
+        .parent_manager = parent_manager,
+        .index = index,
+        .dialog_key = dialog_key,
+    };
+
+    return dialog_components;
+}
+
+GardenPlotComponents build_garden_components(const Manager &parent_manager, CellPosition &button_pos){
+
+    GardenPlotComponents garden_plot_components = {
+        .parent_manager = parent_manager,
+        .button_pos = button_pos
+    };
+
+    return garden_plot_components;
+}
+
+ButtonBinding fill_dialog_button_binding(DialogComponents &dialog_components){
+
+    ButtonBinding binding = {
+        .button_variant = dialog_components
+    };
+    
+    return binding;
+}
+
+ButtonBinding fill_garden_plot_binding(GardenPlotComponents &garden_plot_components){
+    
+    ButtonBinding binding = {
+        .button_variant = garden_plot_components
+    };
+
+    return binding;
+}
+
+
+void assign_dialog_box_button(ButtonBinding &binding, DialogBox &dialog_box, GardenScreen &garden_screen){
+    if(std::holds_alternative<GardenPlotComponents>(binding.button_variant)){
+
+    }
+    if(std::holds_alternative<DialogComponents>(binding.button_variant)){
+        DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
+        if(dialog_components.dialog_key == Prompt::planting_prompt){
+            assign_planting_prompt_functions(dialog_box,garden_screen,binding);
+        } else {
+            // assign harvest functions 
+        }
+    }
+}
+
+std::vector<ButtonBinding> build_bindings(UiManager &ui_manager){
+    std::vector<ButtonBinding> binding_vec; 
+    GardenScreen &garden_screen = ui_manager.garden_screen;
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+
+    for(auto& [parent_screen_key, dialog_map] : dialog_manager.dialog_box){
+
+        for(auto& [dialog_box_key, dialog_box] : dialog_map){
+
+            std::vector<DialogComponents> dialog_component_vector;
+            std::vector<GardenPlotComponents> garden_component_vector;
+
+            for(size_t i = 0; i < dialog_box.buttons.size(); i++){
+                dialog_component_vector.push_back(build_dialog_components(Manager::dialog_manager,dialog_box_key,static_cast<int>(i))); 
+            }
+
+            for(DialogComponents dialog_component : dialog_component_vector){
+                ButtonBinding binding = fill_dialog_button_binding(dialog_component);
+                assign_dialog_box_button(binding, dialog_box, garden_screen);
+                binding_vec.push_back(binding);
+
+            }
+
+        }
+    }
+
+    return binding_vec;
+
+}
+
+// void bind_buttons(UiManager &ui_manager, ButtonBinding &binding){
+//     if(std::holds_alternative<DialogComponents>(binding.button_variant)){
+//         DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
+//         assign_dialog_box_button(
+//     }
+//     if(std::holds_alternative<GardenPlotComponents>(binding.button_variant)){
+
+//     }
+// }

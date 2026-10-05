@@ -60,6 +60,31 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 | `pending_plot` read in `handle_plot_button_click` | Agent, handed-off chore | 2026-10-03, at Jimmy's request. Removed the handler's own `clicked_pos_copy` + `translate_abs` call; it now takes a `CellPosition &pending_plot` reference to `garden_screen.pending_plot` (already panel-local, set by `build_click_intent` from the hit-test) and uses it for select, occupancy check, `get_plot_at` and deselect. One comment added. Rest of the function's logic unchanged. |
 | 3D -> 2D garden indexing in `fill_garden_with_plots` (was `init_garden` until 2026-10-01), `init_garden_panel`, `handle_planting_interaction` | Agent, handed-off chore | 2026-09-24, at Jimmy's request. Jimmy changed `Garden::plots` to 2D and `Plot::pot` to a by-value `Pot`; agent updated the call sites to match. Mechanical: `fill_garden_with_plots`'s row fill is `std::vector<Plot>(cols)` and the per-cell `resize(1)` is gone; the `k` level loop in `init_garden_panel` removed (body unchanged, dedented); `[0]` dropped everywhere. No logic changed. |
 
+### Header split, 2026-10-05
+
+Agent, handed-off chore, at Jimmy's request. **Mechanical move only**: every struct and function
+was cut from `main.cpp` and pasted unchanged into a header (checked line-for-line against the
+original afterwards). Authorship of every moved body is unchanged, and the entries above still
+apply; the symbols just live in other files now:
+
+- `ui_types.h`: `GameScreens`, `InteractionType`, `Prompt`, `string_to_prompt`, `CellPosition`,
+  `UiInteractable`, `Size`, `init_ncplane_options`, `translate_abs`
+- `garden.h`: `Plot`, `GardenRect`, `Garden`, `GardenScreen`, and the garden-only functions
+  (`fill_garden_with_plots`, `draw_garden_panel`, `get_plot_at`, `init_garden_panel`, `grow_garden_plants`, ...)
+- `dialog.h`: `DialogBox`, `TextStorage`, `DialogManager`, and the dialog functions
+  (`init_text_storage`, `init_dialog_manager`, `register_dialog_boxes`, ...)
+- `ui_manager.h`: `UiManager`, `init_garden`, `handle_plot_button_click` and its prompt helpers,
+  `handle_planting_dialog_choice_yes/no`, `put_to_ui_manager`
+- `click_input.h`: `InteractionKeys` and friends, `ClickedPlane`, `ClickIntent`, `get_clicked_plane`
+  through `handle_intended_click`, `handle_input_timout`
+- `button_bindings.h`: `Manager`, `DialogComponents`, `GardenPlotComponents`, `ButtonBinding`, and
+  everything from `register_lambda_to_button` to `build_bindings`
+
+The new files' agent-written parts are the `#pragma once` lines and the `#include` lists. In
+`main.cpp`, the agent replaced the includes the moved code no longer needs with the six new
+ones. In `plants.h`, the agent added `#pragma once` at the top. It had no include guard, and
+`garden.h` and `player.h` both include it now.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

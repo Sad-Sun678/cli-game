@@ -14,6 +14,10 @@ One entry point, `src/main.cpp` — the notcurses TUI (player, menu bar, render 
 - `src/plants.h` / `src/plants.cpp` — the plant growth simulation, shared code with no
   `main()`. Was a standalone stdout binary until 2026-09-22; now being wired into `main`.
 - `src/player.h` — player / inventory / wallet, in progress.
+- UI code split out of `main.cpp` 2026-10-05, header-only, in include order:
+  `ui_types.h` (shared enums, `CellPosition`, `Size`, `UiInteractable`) → `garden.h` →
+  `dialog.h` → `ui_manager.h` (`UiManager` + garden/dialog glue) → `click_input.h`
+  (hit-testing → `ClickIntent`) and `button_bindings.h` (`ButtonBinding` system).
 
 `~/Cpp/weed` is a **separate, unrelated project** — an SDL3 prototype that helped spawn
 this idea. Do not read it for reference, edit it, or try to reconcile the two.
