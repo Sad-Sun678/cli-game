@@ -61,8 +61,8 @@ void handle_plot_button_click(UiManager &ui_manager){
 std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
     std::vector<UiInteractable> plot_button_vector;
     UiInteractable plot_button;
-    plot_button.enabled = true;
 
+    plot_button.enabled = true;
     plot_button.on_click = [&ui_manager](){handle_plot_button_click(ui_manager);};
 
     Garden &garden = ui_manager.garden_screen.garden;
@@ -117,12 +117,3 @@ void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot,
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
 }
-
-// void assign_and_ready_garden_screen(GardenScreen &garden_screen, UiManager &ui_manager){
-//     Size &garden_plot_size = garden_screen.garden.garden_rect.garden_size;
-//     CellPosition &garden_pos = garden_screen.garden.garden_rect.position;
-
-//     garden_screen.garden = init_garden(garden_pos,garden_plot_size,ui_manager.main_screen);
-//     put_to_ui_manager(garden_screen,ui_manager);
-//     garden_screen.ready = true;
-// }
