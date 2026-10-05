@@ -1,0 +1,132 @@
+#pragma once
+
+#include <garden.h>
+#include <dialog.h>
+
+struct UiManager{
+    GardenScreen garden_screen;
+    DialogManager dialog_manager;
+    GameScreens open_screen;
+    ncplane *main_screen;
+    notcurses *terminal;
+    CellPosition clicked_pos;
+    bool screens_ready;
+};
+
+void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
+    get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
+}
+
+void handle_harvest_prompt_display(UiManager &ui_manager, Plot &selected_plot){
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+    GardenScreen &garden_screen = ui_manager.garden_screen; 
+
+    if(selected_plot.pot.plant.lifecycle == Lifecycle::harvest) {
+        dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::harvest_prompt).open = true;
+    } else {
+        deselect_plot(garden_screen.garden, garden_screen.pending_plot);
+    }
+
+}
+
+void prompt_harvest_if_ready(UiManager &ui_manager, Plot &selected_plot){
+    DialogManager &dialog_manager = ui_manager.dialog_manager; 
+    if(selected_plot.occupied && !dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::harvest_prompt).open){
+        handle_harvest_prompt_display(ui_manager, selected_plot);
+    }
+}
+
+void prompt_plant_if_allowed(DialogManager &dialog_manager){
+    if (!dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::planting_prompt).open){
+        dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::planting_prompt).open = true;
+    }
+}
+
+void handle_plot_button_click(UiManager &ui_manager){
+    Garden &garden = ui_manager.garden_screen.garden;
+    DialogManager &dialog_manager = ui_manager.dialog_manager;
+    // Already translated to garden-panel coordinates by the hit-test in build_click_intent.
+    CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
+
+    if ( !check_if_any_plots_selected(garden)){
+        Plot &selected_plot = get_plot_at(garden, pending_plot);
+        set_plot_at_selected_true(ui_manager,pending_plot);
+        if(selected_plot.occupied){
+            prompt_harvest_if_ready(ui_manager, selected_plot);
+        } else {
+            prompt_plant_if_allowed(dialog_manager);
+        }
+    }
+}
+std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
+    std::vector<UiInteractable> plot_button_vector;
+    UiInteractable plot_button;
+    plot_button.enabled = true;
+
+    plot_button.on_click = [&ui_manager](){handle_plot_button_click(ui_manager);};
+
+    Garden &garden = ui_manager.garden_screen.garden;
+
+    for(size_t i = 0; i < garden.plots.size(); i++){
+
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+
+            plot_button.position_in_panel = {static_cast<int>(i),static_cast<int>(j)};
+            plot_button_vector.push_back(plot_button);
+
+        }
+    }
+
+    return plot_button_vector;
+}
+
+void init_garden_interactables(UiManager &ui_manager){
+    Garden &garden = ui_manager.garden_screen.garden;
+
+    std::vector<UiInteractable> interactables = build_plot_interactables(ui_manager);
+
+    int vec_idx = 0;
+
+    for(size_t i = 0; i < garden.plots.size(); i++){
+        for(size_t j = 0; j < garden.plots[i].size(); j++){
+            garden.plots[i][j].plot_button = interactables[vec_idx];
+            vec_idx ++;
+        }
+    }
+}
+
+void init_garden(UiManager &ui_manager, ncplane *screen){
+    GardenRect &garden_rect = ui_manager.garden_screen.garden.garden_rect;
+    Size &garden_size = garden_rect.garden_size;
+    Garden garden;
+    fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
+    garden.garden_rect = garden_rect;
+    init_garden_panel(screen,garden);
+    ui_manager.garden_screen.garden = garden;
+    init_garden_interactables(ui_manager);
+}
+
+void handle_planting_dialog_choice_yes(Garden &garden, CellPosition pending_plot, DialogBox &dialog) {
+    garden.plots[pending_plot.y][pending_plot.x].occupied = true;
+    Pot debug_pot = init_debug_pot();
+    garden.plots[pending_plot.y][pending_plot.x].pot = debug_pot;
+    deselect_plot(garden, pending_plot);
+    hide_dialog_panel(dialog);
+}
+void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot, DialogBox &dialog) {
+    deselect_plot(garden, pending_plot);
+    hide_dialog_panel(dialog);
+}
+
+void put_to_ui_manager(GardenScreen &garden_screen, UiManager &ui_manager){
+    ui_manager.garden_screen = garden_screen;
+    garden_screen.assigned_to_manager = true;
+}
+// void assign_and_ready_garden_screen(GardenScreen &garden_screen, UiManager &ui_manager){
+//     Size &garden_plot_size = garden_screen.garden.garden_rect.garden_size;
+//     CellPosition &garden_pos = garden_screen.garden.garden_rect.position;
+
+//     garden_screen.garden = init_garden(garden_pos,garden_plot_size,ui_manager.main_screen);
+//     put_to_ui_manager(garden_screen,ui_manager);
+//     garden_screen.ready = true;
+// }
