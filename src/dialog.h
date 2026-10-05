@@ -76,7 +76,7 @@ GameScreens screen_from_name(const std::string &screen_name) {
     throw std::runtime_error("Unknown screen name in dialog file: " + screen_name);
 }
 
-TextParts parse_dialog_file_line(std::string line) {
+TextParts parse_dialog_file_line(std::string &line) {
     //dialog file schema is { screen_name|prompt_key=text_value }
     TextParts text_parts;
     
@@ -95,21 +95,26 @@ TextParts parse_dialog_file_line(std::string line) {
     return text_parts;
 }
 
-TextStorage init_text_storage(const std::string &filename) {
-    TextStorage text_storage;
+TextParts parse_file_into_text_parts(const std::string &filename){
     std::ifstream dialog_file(filename);
     std::string buffer;
-    if (dialog_file.is_open()) {
+    if(dialog_file.is_open()){
         while (std::getline(dialog_file, buffer)) {
             if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
-                TextParts text_parts = parse_dialog_file_line(buffer);
-                text_storage.nested_text_map[text_parts.screen_key][text_parts.prompt_key] = text_parts.prompt_value;
+                return parse_dialog_file_line(buffer);
             }
-        }
+
+        }  
+        throw std::runtime_error("Dialog text file empty or no text found in file");
     }
-    else {
-        throw std::runtime_error("Dialog text file failed to open.");
-    }
+    throw std::runtime_error("Dialog text file failed to open.");
+};
+
+TextStorage init_text_storage(const std::string &filename) {
+    TextStorage text_storage;
+    TextParts text_parts = parse_file_into_text_parts(filename);
+    text_storage.nested_text_map[text_parts.screen_key][text_parts.prompt_key] = text_parts.prompt_value;
+
     return text_storage;
 }
 
