@@ -95,25 +95,30 @@ TextParts parse_dialog_file_line(std::string &line) {
     return text_parts;
 }
 
-TextParts parse_file_into_text_parts(const std::string &filename){
+std::vector<TextParts> parse_file_into_text_parts(const std::string &filename){
     std::ifstream dialog_file(filename);
     std::string buffer;
     if(dialog_file.is_open()){
+        std::vector<TextParts> all_text_parts;
         while (std::getline(dialog_file, buffer)) {
             if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
-                return parse_dialog_file_line(buffer);
+                all_text_parts.push_back(parse_dialog_file_line(buffer));
             }
-
-        }  
-        throw std::runtime_error("Dialog text file empty or no text found in file");
+        }
+        if(all_text_parts.empty()){
+            throw std::runtime_error("Dialog text file empty or no text found in file");
+        }
+        return all_text_parts;
     }
     throw std::runtime_error("Dialog text file failed to open.");
 };
 
 TextStorage init_text_storage(const std::string &filename) {
     TextStorage text_storage;
-    TextParts text_parts = parse_file_into_text_parts(filename);
-    text_storage.nested_text_map[text_parts.screen_key][text_parts.prompt_key] = text_parts.prompt_value;
+    std::vector<TextParts> all_text_parts = parse_file_into_text_parts(filename);
+    for (const TextParts &text_parts : all_text_parts) {
+        text_storage.nested_text_map[text_parts.screen_key][text_parts.prompt_key] = text_parts.prompt_value;
+    }
 
     return text_storage;
 }

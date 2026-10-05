@@ -90,6 +90,14 @@ ones. In `plants.h`, the agent added `#pragma once` at the top. It had no includ
 `deselect_all_plots` (`garden.h`) and `generate_rand_int` (`plants.h`). Whole-function
 deletions only; nothing else touched.
 
+2026-10-05, at Jimmy's request: in `dialog.h`, agent changed `parse_file_into_text_parts` to
+return a `std::vector<TextParts>`. The structure, the delimiter check and both error messages
+are Jimmy's. Agent-written: the loop `push_back`s every valid line instead of returning the
+first one; the "no text found" throw now fires when the vector is empty after the loop; and
+`init_text_storage` loops over the vector to fill `nested_text_map` (the insert line inside
+that loop is unchanged). This restores loading every line in the file, which the refactor in
+`ffe3c9b` had cut down to the first line only.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |
