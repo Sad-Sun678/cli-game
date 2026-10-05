@@ -1,0 +1,185 @@
+#pragma once
+
+#include <ui_types.h>
+#include <fstream>
+#include <iostream>
+#include <unordered_map>
+#include <vector>
+
+struct DialogBox {
+    std::string text;
+    Size size;
+    CellPosition position_on_screen;
+    std::vector<UiInteractable> buttons;
+    ncplane *panel;
+    bool open = false;
+    Prompt key;
+};
+
+struct TextStorage {
+    std::unordered_map<GameScreens, std::unordered_map<std::string,std::string>> nested_text_map;
+};
+
+struct DialogManager {
+    std::unordered_map<GameScreens, std::unordered_map<Prompt, DialogBox>> dialog_box;
+    std::vector<TextStorage> game_text;
+};
+
+bool validate_dialog_key(std::string &key_string, TextStorage &text_storage){
+    for(auto& nested_map : text_storage.nested_text_map){
+        for(auto& dialog_map : nested_map.second){
+            if(dialog_map.first == key_string){
+                return true;
+            }
+        }
+    }
+    return false; 
+}
+
+void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
+    struct ncplane_options dialog_plane_opts =
+        init_ncplane_options(dialog.position_on_screen.y, dialog.position_on_screen.x,
+                             dialog.size.rows, dialog.size.cols, "");
+    ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
+    dialog.panel = dialog_plane;
+}
+
+void draw_dialog_panel(DialogBox &dialog) {
+    uint64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    ncplane_set_base(dialog.panel, " ", 0, panel_color);
+    ncplane_putstr_yx(dialog.panel, 0, 2, dialog.text.c_str());
+    for (size_t i = 0; i < dialog.buttons.size(); i++) {
+        const auto &button = dialog.buttons[i];
+        ncplane_putstr_yx(dialog.panel, button.position_in_panel.y, button.position_in_panel.x,
+                          button.label.c_str());
+    }
+    ncplane_move_top(dialog.panel);
+}
+
+// Turns the screen name at the start of a dialog file line into its GameScreens value.
+GameScreens screen_from_name(const std::string &screen_name) {
+    if (screen_name == "garden") {
+        return GameScreens::garden;
+    }
+    throw std::runtime_error("Unknown screen name in dialog file: " + screen_name);
+}
+
+TextStorage init_text_storage(const std::string &filename) {
+    TextStorage text_storage;
+    std::ifstream dialog_file(filename);
+    std::string buffer;
+    if (dialog_file.is_open()) {
+        while (std::getline(dialog_file, buffer)) {
+            if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
+                //dialog file schema is { screen_name|prompt_key=text_value } substringing matches this. it looks fugly. may refactor OCT 1 2026
+                size_t first_delim_pos = buffer.find('|');
+                size_t second_delim_pos = buffer.find('=');
+                GameScreens screen_key = screen_from_name(buffer.substr(0, first_delim_pos));
+                size_t prompt_key_start = first_delim_pos + 1;
+                size_t prompt_key_length = second_delim_pos - prompt_key_start;
+                std::string prompt_key = buffer.substr(prompt_key_start, prompt_key_length);
+                std::string prompt_value = buffer.substr(second_delim_pos + 1);
+                text_storage.nested_text_map[screen_key][prompt_key] = prompt_value;
+            }
+        }
+    }
+    else {
+        throw std::runtime_error("Dialog text file failed to open.");
+    }
+
+    return text_storage;
+}
+
+void init_dialog_buttons(DialogBox &dialog) {
+    CellPosition yes_pos;
+    CellPosition no_pos;
+    yes_pos.x = dialog.size.cols / 4;
+    yes_pos.y = 2;
+
+    no_pos.x = dialog.size.cols / 4 * 3;
+    no_pos.y = 2;
+
+    UiInteractable yes_button = {yes_pos, "Y", true};
+    UiInteractable no_button = {no_pos, "N", true};
+
+    dialog.buttons.push_back(yes_button);
+    dialog.buttons.push_back(no_button);
+}
+
+void hide_dialog_panel(DialogBox &dialog) {
+    ncplane_move_bottom(dialog.panel);
+    ncplane_erase(dialog.panel);
+    dialog.open = false;
+}
+
+int get_clicked_dialog_button_index(DialogBox &dialog, CellPosition clicked_pos) {
+    int index_clicked = -1;
+    for (size_t i = 0; i < dialog.buttons.size(); i++) {
+        if (dialog.buttons[i].enabled) {
+            const UiInteractable &button = dialog.buttons[i];
+            if (clicked_pos.x == button.position_in_panel.x &&
+                clicked_pos.y == button.position_in_panel.y) {
+                index_clicked = static_cast<int>(i);
+            }
+        }
+    }
+    return index_clicked;
+};
+
+
+
+DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, CellPosition screen_pos) {
+    DialogBox dialog;
+    dialog.key = string_to_prompt(text_map.first);
+    dialog.text = text_map.second;
+    dialog.size = {4, static_cast<int>(dialog.text.length()) + 4};
+    dialog.position_on_screen = screen_pos;
+    init_dialog_buttons(dialog);
+    return dialog;
+}
+
+void handle_dialog_draws(DialogManager &dialog_manager) {
+    for(std::pair<const GameScreens, std::unordered_map<Prompt, DialogBox>> &dialog_map : dialog_manager.dialog_box){
+        for (std::pair<const Prompt, DialogBox> &kv_pair : dialog_map.second) {
+            if (kv_pair.second.open) {
+                draw_dialog_panel(kv_pair.second);
+            } else {
+                ncplane_move_bottom(kv_pair.second.panel);
+            }
+        }
+    }
+}
+
+DialogManager init_dialog_manager(std::vector<std::string> const &dialog_filenames) {
+    DialogManager dialog_manager;
+    //Todo refactor this into its own open file function
+    for (size_t i = 0; i < dialog_filenames.size(); i++) {
+        try {
+            dialog_manager.game_text.push_back(init_text_storage(dialog_filenames[i]));
+        } catch (const std::runtime_error &e) {
+            std::cerr << "Error encountered: " << e.what() << "current-file:" << dialog_filenames[i] << std::endl;
+        }
+    }
+
+    for (size_t i = 0; i < dialog_manager.game_text.size(); i++) {
+        for (auto &[screen_key, prompts] : dialog_manager.game_text[i].nested_text_map) {
+            for (auto &[prompt_key, prompt_text] : prompts) {
+                // Hardcoded position for now.
+                //Todo resolve prompt key to enum and assign
+                std::pair<std::string, std::string> text_map = {prompt_key, prompt_text};
+                DialogBox dialog_box = init_dialog_box_obj(text_map, {10, 0});
+                dialog_manager.dialog_box[screen_key][dialog_box.key] = dialog_box;
+            }
+        }
+    }
+
+    return dialog_manager;
+}
+
+void register_dialog_boxes(ncplane *screen, DialogManager &dialog_manager){
+    for (auto &[screen_key, dialog_boxes] : dialog_manager.dialog_box) {
+        for (auto &[dialog_key, dialog] : dialog_boxes) {
+            init_dialog_panel(screen, dialog);
+        }
+    }
+}
