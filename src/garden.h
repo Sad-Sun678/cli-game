@@ -56,11 +56,11 @@ void draw_plant_icons(Garden &garden) {
             int row = static_cast<int>(i);
             int col = static_cast<int>(j);
 
-            const char *icon = ".";
+            const char *farm_plot_icon = ".";
             if (plot.occupied) {
-                icon = icon_for_lifecycle(plot.pot.plant.lifecycle);
+                farm_plot_icon = icon_for_lifecycle(plot.pot.plant.lifecycle);
             }
-            ncplane_putstr_yx(garden.panel, row, col, icon);
+            ncplane_putstr_yx(garden.panel, row, col, farm_plot_icon);
         }
     }
 }
