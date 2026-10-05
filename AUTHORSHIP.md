@@ -98,6 +98,14 @@ first one; the "no text found" throw now fires when the vector is empty after th
 that loop is unchanged). This restores loading every line in the file, which the refactor in
 `ffe3c9b` had cut down to the first line only.
 
+2026-10-05, at Jimmy's request: in `garden.h`, agent rewrote `resolve_plant_icons` as
+`draw_plant_icons` plus a new helper `icon_for_lifecycle`. The helper's `switch` returns the
+letter for each `Lifecycle` stage (same letters as before), with `"?"` after the switch
+instead of a `default:` case. `draw_plant_icons` keeps the same nested loop, renames
+`_y`/`_x` to `row`/`col`, picks `"."` for an empty plot or the helper's letter for an
+occupied one, and makes a single `ncplane_putstr_yx` call per cell. The call in
+`draw_garden_panel` was updated to the new name. What gets drawn is unchanged.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

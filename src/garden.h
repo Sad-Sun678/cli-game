@@ -32,38 +32,35 @@ struct GardenScreen{
 };
 
 
-void resolve_plant_icons(Garden &garden) {
+// The letter drawn on a plot for each growth stage.
+const char *icon_for_lifecycle(Lifecycle lifecycle) {
+    switch (lifecycle) {
+    case Lifecycle::seedling:
+        return "S";
+    case Lifecycle::vegitative:
+        return "V";
+    case Lifecycle::preflower:
+        return "P";
+    case Lifecycle::flowering:
+        return "F";
+    case Lifecycle::harvest:
+        return "H";
+    }
+    return "?";
+}
+
+void draw_plant_icons(Garden &garden) {
     for (size_t i = 0; i < garden.plots.size(); i++) {
         for (size_t j = 0; j < garden.plots[i].size(); j++) {
-            const auto &plot = garden.plots[i][j];
-            int _y = static_cast<int>(i);
-            int _x = static_cast<int>(j);
+            const Plot &plot = garden.plots[i][j];
+            int row = static_cast<int>(i);
+            int col = static_cast<int>(j);
+
+            const char *icon = ".";
             if (plot.occupied) {
-
-                switch (plot.pot.plant.lifecycle) {
-
-                case Lifecycle::seedling:
-                    ncplane_putstr_yx(garden.panel, _y, _x, "S");
-                    break;
-                case Lifecycle::vegitative:
-                    ncplane_putstr_yx(garden.panel, _y, _x, "V");
-                    break;
-                case Lifecycle::preflower:
-                    ncplane_putstr_yx(garden.panel, _y, _x, "P");
-                    break;
-                case Lifecycle::flowering:
-                    ncplane_putstr_yx(garden.panel, _y, _x, "F");
-                    break;
-                case Lifecycle::harvest:
-                    ncplane_putstr_yx(garden.panel, _y, _x, "H");
-                    break;
-                default:
-                    ncplane_putstr_yx(garden.panel, _y, _x, "?");
-                    break;
-                }
-            } else {
-                ncplane_putstr_yx(garden.panel, _y, _x, ".");
+                icon = icon_for_lifecycle(plot.pot.plant.lifecycle);
             }
+            ncplane_putstr_yx(garden.panel, row, col, icon);
         }
     }
 }
@@ -95,7 +92,7 @@ void draw_garden_panel(Garden &garden) {
     ncplane_erase(garden.panel);
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
     ncplane_set_base(garden.panel, ".", 0, panel_color);
-    resolve_plant_icons(garden);
+    draw_plant_icons(garden);
     draw_x_at_selected_plot(garden);
 }
 
