@@ -11,53 +11,14 @@
 #include <variant>
 #include<stdexcept>
 
+#include <ui_types.h>
+
 using namespace std::chrono;
-
-enum class GameScreens{
-    garden
-};
-
-enum class InteractionType{
-    garden_panel,
-    dialog_panel,
-    none
-};
 
 enum class Manager{
     ui_manager,
     dialog_manager,
     garden_screen
-};
-
-enum class Prompt{
-    planting_prompt,
-    harvest_prompt,
-    none
-};
-
-Prompt string_to_prompt(std::string &string){
-        if(string == "planting_prompt"){
-            return Prompt::planting_prompt;
-        }
-        if(string == "harvest_prompt"){
-            return Prompt::harvest_prompt;
-        }
-        else{
-            std::string bad_key = string;
-            throw std::runtime_error ("Unknown prompt key in dialog file: " + bad_key);
-        }
-}
-
-struct CellPosition {
-    int y;
-    int x;
-};
-
-struct UiInteractable {
-    CellPosition position_in_panel;
-    std::string label;
-    bool enabled;
-    std::function<void()> on_click = [](){};
 };
 
 struct GardenInteractionValues{
@@ -82,11 +43,6 @@ struct ClickedPlane {
     int button_index = -1;
     bool hit = false;
     CellPosition clicked_pos;
-};
-
-struct Size {
-    int rows;
-    int cols;
 };
 
 struct DialogBox {
@@ -167,20 +123,6 @@ struct ButtonBinding{
     std::variant<DialogComponents, GardenPlotComponents> button_variant;
     std::function<void()> function = [](){};
 };
-
-struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
-    struct ncplane_options opts = {.y = y,
-                                   .x = x,
-                                   .rows = static_cast<unsigned>(rows),
-                                   .cols = static_cast<unsigned>(cols),
-                                   .userptr = nullptr,
-                                   .name = name,
-                                   .resizecb = nullptr,
-                                   .flags = 0,
-                                   .margin_b = 0,
-                                   .margin_r = 0};
-    return opts;
-}
 
 
 void resolve_plant_icons(Garden &garden) {
@@ -267,10 +209,6 @@ void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_positio
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
 }
 
-bool translate_abs(ncplane *plane, CellPosition &position) {
-    return ncplane_translate_abs(plane, &position.y, &position.x);
-}
-
 void deselect_plot(Garden &garden, CellPosition selected_plot) {
     garden.plots[selected_plot.y][selected_plot.x].selected = false;
 }
@@ -282,7 +220,6 @@ void deselect_all_plots(Garden &garden) {
         }
     }
 }
-
 
 
 void handle_harvest_prompt_display(UiManager &ui_manager, Plot &selected_plot){
@@ -506,7 +443,6 @@ int get_clicked_dialog_button_index(DialogBox &dialog, CellPosition clicked_pos)
 };
 
 
-
 void handle_planting_dialog_choice_yes(Garden &garden, CellPosition pending_plot, DialogBox &dialog) {
     garden.plots[pending_plot.y][pending_plot.x].occupied = true;
     Pot debug_pot = init_debug_pot();
@@ -728,7 +664,6 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
     
     return clicked_planes;
 }
-
 
 
 ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager){
