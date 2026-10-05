@@ -94,7 +94,6 @@ void draw_x_at_selected_plot(Garden &garden){
 void draw_garden_panel(Garden &garden) {
     ncplane_erase(garden.panel);
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
-    // TODO Move set base to init v2
     ncplane_set_base(garden.panel, ".", 0, panel_color);
     resolve_plant_icons(garden);
     draw_x_at_selected_plot(garden);
@@ -119,9 +118,6 @@ void deselect_plot(Garden &garden, CellPosition selected_plot) {
     garden.plots[selected_plot.y][selected_plot.x].selected = false;
 }
 
-
-
-
 void init_garden_panel(ncplane *screen, Garden &garden) {
     int rows = static_cast<int>(garden.plots.size());
     int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
@@ -131,13 +127,16 @@ void init_garden_panel(ncplane *screen, Garden &garden) {
     draw_garden_panel(garden);
 }
 
+void grow_plant_if_occupied(Plot &plot){
+    if (plot.occupied) {
+        grow_plant(plot.pot.plant);
+    }
+}
+
 void grow_garden_plants(Garden &garden) {
     for (size_t i = 0; i < garden.plots.size(); ++i) {
         for (size_t j = 0; j < garden.plots[i].size(); ++j) {
-            Plot &plot = garden.plots[i][j];
-            if (plot.occupied) {
-                grow_plant(plot.pot.plant);
-            }
+            grow_plant_if_occupied(garden.plots[i][j]);
         }
     }
 };
