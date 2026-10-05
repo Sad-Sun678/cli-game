@@ -25,6 +25,20 @@ struct DialogManager {
     std::vector<TextStorage> game_text;
 };
 
+struct TextParts{
+    GameScreens screen_key;
+    std::string prompt_key;
+    std::string prompt_value;
+};
+
+
+void check_malformed_line(size_t &first_delim_pos, size_t &second_delim_pos, std::string &line){
+    if (first_delim_pos == std::string::npos || second_delim_pos == std::string::npos ||
+        second_delim_pos < first_delim_pos) {
+        throw std::runtime_error("Malformed dialog line: " + line);
+    }    
+}
+
 bool validate_dialog_key(std::string &key_string, TextStorage &text_storage){
     for(auto& nested_map : text_storage.nested_text_map){
         for(auto& dialog_map : nested_map.second){
@@ -37,9 +51,7 @@ bool validate_dialog_key(std::string &key_string, TextStorage &text_storage){
 }
 
 void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
-    struct ncplane_options dialog_plane_opts =
-        init_ncplane_options(dialog.position_on_screen.y, dialog.position_on_screen.x,
-                             dialog.size.rows, dialog.size.cols, "");
+    struct ncplane_options dialog_plane_opts = init_ncplane_options(dialog.position_on_screen.y, dialog.position_on_screen.x, dialog.size.rows, dialog.size.cols, "");
     ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
     dialog.panel = dialog_plane;
 }
@@ -64,6 +76,25 @@ GameScreens screen_from_name(const std::string &screen_name) {
     throw std::runtime_error("Unknown screen name in dialog file: " + screen_name);
 }
 
+TextParts parse_dialog_file_line(std::string line) {
+    //dialog file schema is { screen_name|prompt_key=text_value }
+    TextParts text_parts;
+    
+    size_t first_delim_pos = line.find('|');
+    size_t second_delim_pos = line.find('=');
+
+    check_malformed_line(first_delim_pos,second_delim_pos,line);
+
+    size_t prompt_key_start = first_delim_pos + 1;
+    size_t prompt_key_length = second_delim_pos - prompt_key_start;
+
+    text_parts.screen_key = screen_from_name(line.substr(0, first_delim_pos));
+    text_parts.prompt_key = line.substr(prompt_key_start, prompt_key_length);
+    text_parts.prompt_value = line.substr(second_delim_pos + 1);
+
+    return text_parts;
+}
+
 TextStorage init_text_storage(const std::string &filename) {
     TextStorage text_storage;
     std::ifstream dialog_file(filename);
@@ -71,22 +102,14 @@ TextStorage init_text_storage(const std::string &filename) {
     if (dialog_file.is_open()) {
         while (std::getline(dialog_file, buffer)) {
             if(buffer.find('|') != std::string::npos && buffer.find('=') != std::string::npos){
-                //dialog file schema is { screen_name|prompt_key=text_value } substringing matches this. it looks fugly. may refactor OCT 1 2026
-                size_t first_delim_pos = buffer.find('|');
-                size_t second_delim_pos = buffer.find('=');
-                GameScreens screen_key = screen_from_name(buffer.substr(0, first_delim_pos));
-                size_t prompt_key_start = first_delim_pos + 1;
-                size_t prompt_key_length = second_delim_pos - prompt_key_start;
-                std::string prompt_key = buffer.substr(prompt_key_start, prompt_key_length);
-                std::string prompt_value = buffer.substr(second_delim_pos + 1);
-                text_storage.nested_text_map[screen_key][prompt_key] = prompt_value;
+                TextParts text_parts = parse_dialog_file_line(buffer);
+                text_storage.nested_text_map[text_parts.screen_key][text_parts.prompt_key] = text_parts.prompt_value;
             }
         }
     }
     else {
         throw std::runtime_error("Dialog text file failed to open.");
     }
-
     return text_storage;
 }
 
