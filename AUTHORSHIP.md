@@ -74,7 +74,7 @@ apply; the symbols just live in other files now:
 - `dialog.h`: `DialogBox`, `TextStorage`, `DialogManager`, and the dialog functions
   (`init_text_storage`, `init_dialog_manager`, `register_dialog_boxes`, ...)
 - `ui_manager.h`: `UiManager`, `init_garden`, `handle_plot_button_click` and its prompt helpers,
-  `handle_planting_dialog_choice_yes/no`, `put_to_ui_manager`
+  `handle_planting_dialog_choice_yes/no`
 - `click_input.h`: `InteractionKeys` and friends, `ClickedPlane`, `ClickIntent`, `get_clicked_plane`
   through `handle_intended_click`, `handle_input_timout`
 - `button_bindings.h`: `Manager`, `DialogComponents`, `GardenPlotComponents`, `ButtonBinding`, and
@@ -84,6 +84,11 @@ The new files' agent-written parts are the `#pragma once` lines and the `#includ
 `main.cpp`, the agent replaced the includes the moved code no longer needs with the six new
 ones. In `plants.h`, the agent added `#pragma once` at the top. It had no include guard, and
 `garden.h` and `player.h` both include it now.
+
+2026-10-05, at Jimmy's request: agent deleted four functions that nothing called —
+`put_to_ui_manager` (`ui_manager.h`), `garden_button_pos_at_default` (`button_bindings.h`),
+`deselect_all_plots` (`garden.h`) and `generate_rand_int` (`plants.h`). Whole-function
+deletions only; nothing else touched.
 
 ## src/dialog_test.cpp
 

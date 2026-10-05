@@ -116,13 +116,6 @@ void deselect_plot(Garden &garden, CellPosition selected_plot) {
     garden.plots[selected_plot.y][selected_plot.x].selected = false;
 }
 
-void deselect_all_plots(Garden &garden) {
-    for (size_t i = 0; i < garden.plots.size(); i++) {
-        for (size_t j = 0; j < garden.plots[i].size(); j++) {
-            deselect_plot(garden, {static_cast<int>(i), static_cast<int>(j)});
-        }
-    }
-}
 
 
 

@@ -141,13 +141,6 @@ float generate_rand_float(const FloatRange &range){
     return num;
 }
 
-int generate_rand_int(const IntRange &range){
-    std::mt19937* genPtr = get_random_gen_ptr();
-    std::uniform_int_distribution<int> distrib(range.min, range.max);
-    int num = distrib(*genPtr);
-    return num;
-}
-
 float roll_gender_value(const Genetics &genetics){
     float calculated_gender_value = generate_rand_float({0,1}) * genetics.gender_mult;
     return calculated_gender_value;

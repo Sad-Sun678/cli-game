@@ -118,10 +118,6 @@ void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot,
     hide_dialog_panel(dialog);
 }
 
-void put_to_ui_manager(GardenScreen &garden_screen, UiManager &ui_manager){
-    ui_manager.garden_screen = garden_screen;
-    garden_screen.assigned_to_manager = true;
-}
 // void assign_and_ready_garden_screen(GardenScreen &garden_screen, UiManager &ui_manager){
 //     Size &garden_plot_size = garden_screen.garden.garden_rect.garden_size;
 //     CellPosition &garden_pos = garden_screen.garden.garden_rect.position;

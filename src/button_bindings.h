@@ -40,15 +40,6 @@ void register_lambda_to_button(DialogManager &dialog_manager, ButtonBinding &but
     
 };
 
-bool garden_button_pos_at_default(CellPosition garden_button_pos){
-    switch(garden_button_pos.x){
-        case(-1) : {return true;}
-    } 
-    switch(garden_button_pos.y){
-        case(-1) : {return true;}
-    }
-    return false;
-}
 //Todo make an object to tag which branch the regester should execute on instead of running through all of them.
 void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding){
     GardenScreen &garden_screen = ui_manager.garden_screen;
