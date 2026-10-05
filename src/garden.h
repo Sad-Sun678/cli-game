@@ -79,13 +79,7 @@ void fill_garden_with_plots(int rows, int cols, Garden &garden) {
         }
     }
 }
-
-void draw_garden_panel(Garden &garden) {
-    ncplane_erase(garden.panel);
-    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
-    // TODO Move set base to init v2
-    ncplane_set_base(garden.panel, ".", 0, panel_color);
-    resolve_plant_icons(garden);
+void draw_x_at_selected_plot(Garden &garden){
     for (size_t i = 0; i < garden.plots.size(); i++) {
         for (size_t j = 0; j < garden.plots[i].size(); j++) {
             auto &plot = garden.plots[i][j];
@@ -95,6 +89,15 @@ void draw_garden_panel(Garden &garden) {
             }
         }
     }
+}
+
+void draw_garden_panel(Garden &garden) {
+    ncplane_erase(garden.panel);
+    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    // TODO Move set base to init v2
+    ncplane_set_base(garden.panel, ".", 0, panel_color);
+    resolve_plant_icons(garden);
+    draw_x_at_selected_plot(garden);
 }
 
 Plot& get_plot_at(Garden &garden, const CellPosition &cell_position){
