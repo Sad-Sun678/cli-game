@@ -88,38 +88,62 @@ ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
 
     return plane;
 }
-
-ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys &interaction_keys, UiManager &ui_manager){
+void mark_button_index_if_hit(UiManager &ui_manager, InteractionKeys &interaction_keys, CellPosition &clicked_pos_copy, ClickedPlane &clicked_plane){
+    //Todo cut down signature somehow 
 
     DialogManager &dialog_manager = ui_manager.dialog_manager;
-    CellPosition clicked_pos_copy = clicked_pos;
-    ClickedPlane clicked_plane;
-    GameScreens &parent_screen = ui_manager.open_screen; 
+    GameScreens &parent_screen = ui_manager.open_screen;
     Prompt &child_dialog_box = interaction_keys.dialog_interaction_value.child_dialog_box;
 
-    clicked_plane.plane = get_plane(interaction_keys,ui_manager);
-    clicked_plane.interaction_keys = interaction_keys;
-    // dont do this if interaction_key interaction type == plant
-    if(interaction_keys.interaction_type == InteractionType::dialog_panel){
-        if(translate_abs(clicked_plane.plane, clicked_pos_copy)){
-        auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
-            if(dialog_map_iter != dialog_manager.dialog_box.end()){
-                auto dialog_boxes_iter = dialog_map_iter -> second.find(child_dialog_box);
-                if(dialog_boxes_iter != dialog_map_iter -> second.end() && dialog_boxes_iter -> second.open){
-                    clicked_plane.button_index = get_clicked_dialog_button_index(dialog_boxes_iter -> second, clicked_pos_copy); 
-                    clicked_plane.hit = true;
-                }
+    auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
+    if(dialog_map_iter != dialog_manager.dialog_box.end()){
+        auto dialog_boxes_iter = dialog_map_iter -> second.find(child_dialog_box);
+        if(dialog_boxes_iter != dialog_map_iter -> second.end() && dialog_boxes_iter -> second.open){
+            if(translate_abs(get_plane(interaction_keys,ui_manager), clicked_pos_copy)){
+                clicked_plane.button_index = get_clicked_dialog_button_index(dialog_boxes_iter -> second, clicked_pos_copy); 
+                clicked_plane.hit = true;
             }
         }
     }
-    if(interaction_keys.interaction_type == InteractionType::garden_panel){
-        if(translate_abs(clicked_plane.plane, clicked_pos_copy)){
-            clicked_plane.hit = true;
-            clicked_plane.clicked_pos = clicked_pos_copy;
-        }
-    }
-    
+}
+void mark_clicked_pos_if_hit(UiManager &ui_manager, InteractionKeys &interaction_keys, CellPosition &clicked_pos_copy, ClickedPlane &clicked_plane){
+    //TODO cut down this sig too 
+    if(translate_abs(get_plane(interaction_keys,ui_manager), clicked_pos_copy)){
+        clicked_plane.hit = true;
+        clicked_plane.clicked_pos = clicked_pos_copy;
+    }    
+}
+
+ClickedPlane init_dialog_clicked_plane(UiManager &ui_manager, InteractionKeys &interaction_keys, CellPosition &clicked_pos_copy){
+    ClickedPlane clicked_plane;
+    clicked_plane.plane = get_plane(interaction_keys,ui_manager);
+    clicked_plane.interaction_keys = interaction_keys;
+    mark_button_index_if_hit(ui_manager, interaction_keys, clicked_pos_copy, clicked_plane);
     return clicked_plane;
+}
+
+ClickedPlane init_garden_screen_clicked_plane(UiManager &ui_manager ,InteractionKeys &interaction_keys ,CellPosition &clicked_pos_copy){
+    ClickedPlane clicked_plane;
+    clicked_plane.plane = get_plane(interaction_keys,ui_manager);
+    clicked_plane.interaction_keys = interaction_keys;
+    mark_clicked_pos_if_hit(ui_manager,interaction_keys,clicked_pos_copy,clicked_plane);
+    return clicked_plane;
+}
+
+ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys &interaction_keys, UiManager &ui_manager){
+
+    CellPosition clicked_pos_copy = clicked_pos;
+    ClickedPlane clicked_plane;
+
+    if(interaction_keys.interaction_type == InteractionType::dialog_panel){
+        clicked_plane = init_dialog_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+    } else if(interaction_keys.interaction_type == InteractionType::garden_panel){
+        clicked_plane = init_garden_screen_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+    } else if(interaction_keys.interaction_type == InteractionType::none){
+        clicked_plane.plane = get_plane(interaction_keys, ui_manager);
+    }
+    return clicked_plane;
+    
 }
 
 ClickedPlane* get_topmost_clicked_plane(std::vector<ClickedPlane> &clicked_planes){
@@ -152,8 +176,6 @@ std::vector<DialogInteractionValues> build_interaction_values(DialogManager &dia
     return dialog_interaction_vector;
 
 }
-
-
 
 InteractionKeys build_dialog_interaction_keys(InteractionType &interaction_type, DialogInteractionValues &dialog_interaction_value){
     InteractionKeys interaction_keys;
