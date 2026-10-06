@@ -12,15 +12,10 @@ struct Plot {
     UiInteractable plot_button;
 };
 
-struct GardenRect{
-    CellPosition position;
-    Size garden_size;
-};
-
 struct Garden {
     std::vector<std::vector<Plot>> plots;
     ncplane *panel;
-    GardenRect garden_rect;
+    Rect garden_rect;
 };
 
 struct GardenScreen{

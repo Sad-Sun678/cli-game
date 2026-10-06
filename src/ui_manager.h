@@ -96,8 +96,8 @@ void init_garden_interactables(UiManager &ui_manager){
 }
 
 void init_garden(UiManager &ui_manager, ncplane *screen){
-    GardenRect &garden_rect = ui_manager.garden_screen.garden.garden_rect;
-    Size &garden_size = garden_rect.garden_size;
+    Rect &garden_rect = ui_manager.garden_screen.garden.garden_rect;
+    Size &garden_size = garden_rect.size;
     Garden garden;
     fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
     garden.garden_rect = garden_rect;

@@ -51,6 +51,11 @@ struct Size {
     int cols;
 };
 
+struct Rect{
+    CellPosition position;
+    Size size;
+};
+
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
     struct ncplane_options opts = {.y = y,
                                    .x = x,

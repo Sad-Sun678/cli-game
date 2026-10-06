@@ -106,6 +106,10 @@ instead of a `default:` case. `draw_plant_icons` keeps the same nested loop, ren
 occupied one, and makes a single `ncplane_putstr_yx` call per cell. The call in
 `draw_garden_panel` was updated to the new name. What gets drawn is unchanged.
 
+2026-10-05, at Jimmy's request: agent moved `Rect` (Jimmy's rename of `GardenRect`) from
+`garden.h` to `ui_types.h`, just below `Size`, so `dialog.h` can use it too. Mechanical move;
+the struct is unchanged.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

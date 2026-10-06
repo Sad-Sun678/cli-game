@@ -73,7 +73,7 @@ int main() {
         ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
 
         Player player = {"John Ouid", 0.0f, 0.0f, {}};
-        GardenRect garden_rect = {.position {3, 20}, .garden_size = {10, 20}};
+        Rect garden_rect = {.position {3, 20}, .size = {10, 20}};
         ui_manager.garden_screen.garden.garden_rect = garden_rect;
 
 
