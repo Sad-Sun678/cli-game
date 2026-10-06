@@ -56,7 +56,7 @@ void assign_planting_prompt_functions(DialogBox &dialog_box, GardenScreen &garde
     if(std::holds_alternative<DialogComponents>(binding.button_variant)){
         DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
 
-        dialog_components.dialog_key = dialog_box.key;
+        dialog_components.dialog_key = dialog_box.question.key;
 
         if(dialog_components.index == 0){
             binding.function = [&garden_screen, &dialog_box](){handle_planting_dialog_choice_yes(garden_screen.garden,garden_screen.pending_plot,dialog_box);};

@@ -5,15 +5,17 @@
 #include <iostream>
 #include <unordered_map>
 #include <vector>
-
-struct DialogBox {
+struct Question {
+    Prompt key;
     std::string text;
-    Size size;
-    CellPosition position_on_screen;
+};
+struct DialogBox {
+    GameScreens screen_key;
+    Question question;
+    Rect rect;
     std::vector<UiInteractable> buttons;
     ncplane *panel;
     bool open = false;
-    Prompt key;
 };
 
 struct TextStorage {
@@ -51,7 +53,7 @@ bool validate_dialog_key(std::string &key_string, TextStorage &text_storage){
 }
 
 void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
-    struct ncplane_options dialog_plane_opts = init_ncplane_options(dialog.position_on_screen.y, dialog.position_on_screen.x, dialog.size.rows, dialog.size.cols, "");
+    struct ncplane_options dialog_plane_opts = init_ncplane_options(dialog.rect.position.y, dialog.rect.position.x, dialog.rect.size.rows, dialog.rect.size.cols, "");
     ncplane *dialog_plane = ncplane_create(screen, &dialog_plane_opts);
     dialog.panel = dialog_plane;
 }
@@ -59,7 +61,7 @@ void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
 void draw_dialog_panel(DialogBox &dialog) {
     uint64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
     ncplane_set_base(dialog.panel, " ", 0, panel_color);
-    ncplane_putstr_yx(dialog.panel, 0, 2, dialog.text.c_str());
+    ncplane_putstr_yx(dialog.panel, 0, 2, dialog.question.text.c_str());
     for (size_t i = 0; i < dialog.buttons.size(); i++) {
         const auto &button = dialog.buttons[i];
         ncplane_putstr_yx(dialog.panel, button.position_in_panel.y, button.position_in_panel.x,
@@ -126,10 +128,10 @@ TextStorage init_text_storage(const std::string &filename) {
 void init_dialog_buttons(DialogBox &dialog) {
     CellPosition yes_pos;
     CellPosition no_pos;
-    yes_pos.x = dialog.size.cols / 4;
+    yes_pos.x = dialog.rect.size.cols / 4;
     yes_pos.y = 2;
 
-    no_pos.x = dialog.size.cols / 4 * 3;
+    no_pos.x = dialog.rect.size.cols / 4 * 3;
     no_pos.y = 2;
 
     UiInteractable yes_button = {yes_pos, "Y", true};
@@ -159,14 +161,20 @@ int get_clicked_dialog_button_index(DialogBox &dialog, CellPosition clicked_pos)
     return index_clicked;
 };
 
+Question init_question_obj(Prompt key, std::string text){
+    Question question = {
+        .key = key,
+        .text = text
+    };
+    return question;
+}
 
 
 DialogBox init_dialog_box_obj(std::pair<std::string, std::string> &text_map, CellPosition screen_pos) {
     DialogBox dialog;
-    dialog.key = string_to_prompt(text_map.first);
-    dialog.text = text_map.second;
-    dialog.size = {4, static_cast<int>(dialog.text.length()) + 4};
-    dialog.position_on_screen = screen_pos;
+    dialog.question = init_question_obj(string_to_prompt(text_map.first), text_map.second);
+    dialog.rect.size = {4, static_cast<int>(dialog.question.text.length()) + 4};
+    dialog.rect.position = screen_pos;
     return dialog;
 }
 
@@ -199,8 +207,9 @@ void assign_dialog_boxes_to_manager(DialogManager &dialog_manager){
                 // Hardcoded position for now.
                 std::pair<std::string, std::string> text_map = {prompt_key, prompt_text};
                 DialogBox dialog_box = init_dialog_box_obj(text_map, {10, 0});
+                dialog_box.screen_key = screen_key;
                 init_dialog_buttons(dialog_box);
-                dialog_manager.dialog_box[screen_key][dialog_box.key] = dialog_box;
+                dialog_manager.dialog_box[screen_key][dialog_box.question.key] = dialog_box;
 
             }
         }
