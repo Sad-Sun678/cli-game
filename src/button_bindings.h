@@ -40,7 +40,6 @@ void register_lambda_to_button(DialogManager &dialog_manager, ButtonBinding &but
     
 };
 
-//Todo make an object to tag which branch the regester should execute on instead of running through all of them.
 void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding){
     GardenScreen &garden_screen = ui_manager.garden_screen;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
@@ -52,6 +51,7 @@ void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding
     }
 
 }
+
 void assign_planting_prompt_functions(DialogBox &dialog_box, GardenScreen &garden_screen, ButtonBinding &binding){
     if(std::holds_alternative<DialogComponents>(binding.button_variant)){
         DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
@@ -131,7 +131,6 @@ std::vector<DialogComponents> build_child_button_components(DialogBox &dialog_bo
     }
     return child_button_components;
 }
-
 
 std::vector<ButtonBinding> build_bindings(UiManager &ui_manager){
     std::vector<ButtonBinding> binding_vec; 
