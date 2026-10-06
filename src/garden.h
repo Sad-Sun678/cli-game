@@ -116,7 +116,6 @@ void init_garden_panel(ncplane *screen, Garden &garden) {
     struct ncplane_options garden_plane_opts = init_ncplane_options(garden.garden_rect.position.y, garden.garden_rect.position.x, rows, cols, "garden");
     ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
     garden.panel = garden_plane;
-    draw_garden_panel(garden);
 }
 
 void grow_plant_if_occupied(Plot &plot){
