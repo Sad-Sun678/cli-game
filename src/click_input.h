@@ -114,7 +114,7 @@ void mark_clicked_pos_if_hit(UiManager &ui_manager, InteractionKeys &interaction
     }    
 }
 
-ClickedPlane init_dialog_clicked_plane(UiManager &ui_manager, InteractionKeys &interaction_keys, CellPosition &clicked_pos_copy){
+ClickedPlane resolve_dialog_clicked_plane(UiManager &ui_manager, InteractionKeys &interaction_keys, CellPosition &clicked_pos_copy){
     ClickedPlane clicked_plane;
     clicked_plane.plane = get_plane(interaction_keys,ui_manager);
     clicked_plane.interaction_keys = interaction_keys;
@@ -122,7 +122,7 @@ ClickedPlane init_dialog_clicked_plane(UiManager &ui_manager, InteractionKeys &i
     return clicked_plane;
 }
 
-ClickedPlane init_garden_screen_clicked_plane(UiManager &ui_manager ,InteractionKeys &interaction_keys ,CellPosition &clicked_pos_copy){
+ClickedPlane resolve_garden_screen_clicked_plane(UiManager &ui_manager ,InteractionKeys &interaction_keys ,CellPosition &clicked_pos_copy){
     ClickedPlane clicked_plane;
     clicked_plane.plane = get_plane(interaction_keys,ui_manager);
     clicked_plane.interaction_keys = interaction_keys;
@@ -136,9 +136,9 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys 
     ClickedPlane clicked_plane;
 
     if(interaction_keys.interaction_type == InteractionType::dialog_panel){
-        clicked_plane = init_dialog_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+        clicked_plane = resolve_dialog_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
     } else if(interaction_keys.interaction_type == InteractionType::garden_panel){
-        clicked_plane = init_garden_screen_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+        clicked_plane = resolve_garden_screen_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
     } else if(interaction_keys.interaction_type == InteractionType::none){
         clicked_plane.plane = get_plane(interaction_keys, ui_manager);
     }
