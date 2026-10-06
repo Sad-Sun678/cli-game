@@ -109,7 +109,7 @@ ButtonBinding fill_garden_plot_binding(GardenPlotComponents &garden_plot_compone
 }
 
 
-void assign_dialog_box_button(ButtonBinding &binding, DialogBox &dialog_box, GardenScreen &garden_screen){
+void assign_dialog_box_button_action(ButtonBinding &binding, DialogBox &dialog_box, GardenScreen &garden_screen){
     if(std::holds_alternative<GardenPlotComponents>(binding.button_variant)){
 
     }
@@ -123,6 +123,16 @@ void assign_dialog_box_button(ButtonBinding &binding, DialogBox &dialog_box, Gar
     }
 }
 
+std::vector<DialogComponents> build_child_button_components(DialogBox &dialog_box, const Prompt &dialog_box_key){
+    std::vector<DialogComponents> child_button_components;
+    
+    for(size_t i = 0; i < dialog_box.buttons.size(); i++){
+        child_button_components.push_back(build_dialog_components(Manager::dialog_manager,dialog_box_key,static_cast<int>(i))); 
+    }
+    return child_button_components;
+}
+
+
 std::vector<ButtonBinding> build_bindings(UiManager &ui_manager){
     std::vector<ButtonBinding> binding_vec; 
     GardenScreen &garden_screen = ui_manager.garden_screen;
@@ -131,34 +141,16 @@ std::vector<ButtonBinding> build_bindings(UiManager &ui_manager){
     for(auto& [parent_screen_key, dialog_map] : dialog_manager.dialog_box){
 
         for(auto& [dialog_box_key, dialog_box] : dialog_map){
-
-            std::vector<DialogComponents> dialog_component_vector;
-            std::vector<GardenPlotComponents> garden_component_vector;
-
-            for(size_t i = 0; i < dialog_box.buttons.size(); i++){
-                dialog_component_vector.push_back(build_dialog_components(Manager::dialog_manager,dialog_box_key,static_cast<int>(i))); 
-            }
-
+            // std::vector<GardenPlotComponents> garden_component_vector; add later if garden screen gets more buttons
+            std::vector<DialogComponents> dialog_component_vector = build_child_button_components(dialog_box,dialog_box_key);
             for(DialogComponents dialog_component : dialog_component_vector){
                 ButtonBinding binding = fill_dialog_button_binding(dialog_component);
-                assign_dialog_box_button(binding, dialog_box, garden_screen);
+                assign_dialog_box_button_action(binding,dialog_box,garden_screen);
                 binding_vec.push_back(binding);
-
             }
-
         }
     }
 
     return binding_vec;
 
 }
-
-// void bind_buttons(UiManager &ui_manager, ButtonBinding &binding){
-//     if(std::holds_alternative<DialogComponents>(binding.button_variant)){
-//         DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
-//         assign_dialog_box_button(
-//     }
-//     if(std::holds_alternative<GardenPlotComponents>(binding.button_variant)){
-
-//     }
-// }
