@@ -22,7 +22,7 @@ struct InteractionKeys{
 struct ClickedPlane {
     ncplane *plane;
     InteractionKeys interaction_keys;
-    int button_index = -1;
+    int button_index;
     bool hit = false;
     CellPosition clicked_pos;
 };
@@ -106,7 +106,7 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys 
             if(dialog_map_iter != dialog_manager.dialog_box.end()){
                 auto dialog_boxes_iter = dialog_map_iter -> second.find(child_dialog_box);
                 if(dialog_boxes_iter != dialog_map_iter -> second.end() && dialog_boxes_iter -> second.open){
-                    clicked_plane.button_index = get_clicked_dialog_button_index(dialog_boxes_iter -> second, clicked_pos_copy); //init to -1 so assignment on function find failure is redundant.
+                    clicked_plane.button_index = get_clicked_dialog_button_index(dialog_boxes_iter -> second, clicked_pos_copy); 
                     clicked_plane.hit = true;
                 }
             }
@@ -184,52 +184,61 @@ std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, 
     return clicked_planes;
 }
 
+ClickIntent build_dialog_panel_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager){
+    ClickIntent click_intent;
+    if(top_clicked->button_index != -1){
+
+        InteractionKeys &interaction_keys = top_clicked->interaction_keys;
+
+        click_intent.key = interaction_keys.dialog_interaction_value.child_dialog_box;
+
+        auto dialog_map_iter = ui_manager.dialog_manager.dialog_box.find(ui_manager.open_screen);
+
+        if (dialog_map_iter != ui_manager.dialog_manager.dialog_box.end()) {
+
+            auto dialog_boxes_iter = dialog_map_iter->second.find(interaction_keys.dialog_interaction_value.child_dialog_box);
+
+            if (dialog_boxes_iter != dialog_map_iter->second.end()) {
+
+                click_intent.target = &dialog_boxes_iter->second.buttons[top_clicked->button_index];
+                click_intent.interaction_type = interaction_keys.interaction_type;
+
+            }
+        }
+    }   
+    return click_intent;
+}
+
+ClickIntent build_garden_panel_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager){
+    ClickIntent click_intent;
+    InteractionKeys &interaction_keys = top_clicked->interaction_keys;
 
 
+    if(!check_if_any_plots_selected(ui_manager.garden_screen.garden)){
+        ui_manager.garden_screen.pending_plot = top_clicked->clicked_pos;
+    }
+
+
+    Plot const &selected_plot = get_plot_at(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot);
+
+    click_intent.interaction_type = interaction_keys.interaction_type;
+    click_intent.target = &selected_plot.plot_button;
+
+    return click_intent;
+}
 ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager){
-    DialogManager &dialog_manager = ui_manager.dialog_manager;
-    GameScreens &parent_screen = ui_manager.open_screen;
+
     ClickIntent click_intent;
     if(top_clicked){
         if (top_clicked->interaction_keys.interaction_type == InteractionType::dialog_panel) {
-            if(top_clicked->button_index != -1){
-                InteractionKeys &interaction_keys = top_clicked->interaction_keys;
-
-                click_intent.key = interaction_keys.dialog_interaction_value.child_dialog_box;
-                auto dialog_map_iter = dialog_manager.dialog_box.find(parent_screen);
-
-                if (dialog_map_iter != dialog_manager.dialog_box.end()) {
-
-                    auto dialog_boxes_iter = dialog_map_iter->second.find(interaction_keys.dialog_interaction_value.child_dialog_box);
-
-                    if (dialog_boxes_iter != dialog_map_iter->second.end()) {
-
-                        click_intent.target = &dialog_boxes_iter->second.buttons[top_clicked->button_index];
-                        click_intent.interaction_type = interaction_keys.interaction_type;
-
-                    }
-                }
-            }
-
+            click_intent = build_dialog_panel_click_intent(top_clicked,ui_manager);
         }
 
         if (top_clicked->interaction_keys.interaction_type == InteractionType::garden_panel){
-            if(!check_if_any_plots_selected(ui_manager.garden_screen.garden)){
-                ui_manager.garden_screen.pending_plot = top_clicked->clicked_pos;
-            }
-
-
-            InteractionKeys &interaction_keys = top_clicked->interaction_keys;
-
-            click_intent.interaction_type = interaction_keys.interaction_type;
-
-            Plot const &selected_plot = get_plot_at(ui_manager.garden_screen.garden, ui_manager.garden_screen.pending_plot);
-
-            click_intent.target = &selected_plot.plot_button;
+            click_intent = build_garden_panel_click_intent(top_clicked,ui_manager);
         }
     }
     
-
     return click_intent;
 }
 
