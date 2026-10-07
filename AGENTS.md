@@ -16,7 +16,8 @@ One entry point, `src/main.cpp` — the notcurses TUI (player, menu bar, render 
 - `src/player.h` — player / inventory / wallet, in progress.
 - UI code split out of `main.cpp` 2026-10-05, header-only, in include order:
   `ui_types.h` (shared enums, `CellPosition`, `Size`, `UiInteractable`) → `garden.h` →
-  `dialog.h` → `ui_manager.h` (`UiManager` + garden/dialog glue) → `click_input.h`
+  `dialog.h` → `ui_manager.h` (`UiManager` + garden/dialog glue) → `game_manager.h`
+  (`GameManager`: `UiManager` + `Player`) → `click_input.h`
   (hit-testing → `ClickIntent`) and `button_bindings.h` (`ButtonBinding` system).
 
 `~/Cpp/weed` is a **separate, unrelated project** — an SDL3 prototype that helped spawn
@@ -39,6 +40,23 @@ describe it instead.
 
 Chores are the exception and are fair game on request: TODO.md upkeep, Makefile,
 build/warning triage, running things, reading and summarizing.
+
+### Tests: Jimmy picks the cases, agents type them
+
+`tests/` is Jimmy's notebook for sketching what a function should do. The learning is in
+choosing the cases, not typing them, so the work splits like this (agreed 2026-10-06):
+
+- **Jimmy decides** which cases exist and what the correct outcome is for each, e.g. a
+  one-line list like "unselected plot → nothing changes, no harvest". An expected outcome is
+  a design decision about the function, so it is his.
+- **Agents type** the `TEST_CASE` bodies from that list, plus fixture plumbing.
+- **A case he didn't list** gets raised as a question ("what should happen if…?"). Don't
+  write it until he answers. Never pick an expected outcome yourself.
+
+This exemption covers test bodies only. Game logic sketched in `tests/` (e.g. a function
+under test written there before it moves) is ordinary code: once it moves into `src/`, it is
+logged in `AUTHORSHIP.md` as usual. Commits containing agent-typed tests still carry the
+`Co-Authored-By:` trailer.
 
 ### Don't assume authorship
 
@@ -63,6 +81,7 @@ per-function history, and commits containing agent-written code should carry a
 ```
 make                 # build everything
 make run             # build + run the notcurses game (main)
+make test            # build + run the doctest suite in tests/ (plain make skips it)
 ```
 
 - Default build is `BUILD=debug`: `-Og -g3` with **ASan + UBSan**. `make release` for `-O2`.
@@ -71,6 +90,9 @@ make run             # build + run the notcurses game (main)
   source or `make clean` when you need to see the full warning set again.
 - Adding a new scratch binary: add its name (no `.cpp`) to `ENTRIES` in the Makefile, and
   to `NC_ENTRIES` as well only if it needs notcurses linked.
+- Tests: doctest (vendored in `tests/third_party/`), all in `tests/tests.cpp` for now. A second
+  test `.cpp` would hit "multiple definition" link errors until the `src/` headers' functions are
+  `inline` (TODO.md, Build / repo).
 - notcurses comes from pkg-config; `make deps` gives a real error if it's missing.
 
 ## Standing rules

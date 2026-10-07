@@ -29,7 +29,8 @@ enum class Lifecycle{
     vegitative,
     preflower,
     flowering,
-    harvest
+    harvest,
+    harvested
 };
 
 struct Genetics{
@@ -61,8 +62,8 @@ struct Seed {
 
 struct Flower {
     float size; 
-    float quality; 
-    float growth_progress; 
+    float quality; // 0/100
+    float growth_progress; // 0/100
     int tier = 3; 
     int quantity = 0;
 };
@@ -77,6 +78,7 @@ struct SoilComposition{
     float N = 0; // Nitrogen 
     float P = 0; // Phosphorus
     float K = 0; // Potassium
+    bool in_pot = true; // TODO WIRE THIS UP TO THE PLANTS OR POTS INIT LOGIC 
 
 };
 struct GrowthConditions{
@@ -138,6 +140,13 @@ float generate_rand_float(const FloatRange &range){
     std::mt19937* genPtr = get_random_gen_ptr();
     std::uniform_real_distribution<float> distrib(range.min, range.max);
     float num = distrib(*genPtr);
+    return num;
+}
+
+int generate_rand_int(const IntRange &range){
+    std::mt19937* genPtr = get_random_gen_ptr();
+    std::uniform_int_distribution<int> distrib(range.min, range.max);
+    int num = distrib(*genPtr);
     return num;
 }
 
@@ -275,6 +284,7 @@ std::string get_lifecycle_stage(const Plant &plant){
         case(Lifecycle::preflower): return "Pre-Flower";
         case(Lifecycle::flowering): return "Flowering";
         case(Lifecycle::harvest): return "Harvest";
+        case(Lifecycle::harvested): return "Harvested";
 
     }
     return "Error_Unknown_Stage";
@@ -321,6 +331,10 @@ void grow_plant(Plant &plant){
             case(Lifecycle::flowering) : grow_all_branches(plant); grow_flower(plant); break;
 
             case(Lifecycle::harvest) : break;
+            
+            // ideally this case should never be hit. In practice I dont want this wired up
+            // and ticking growth if we dont have an active plant in the pot
+            case(Lifecycle::harvested) : break;
         }
     }
     set_lifecycle_enum(plant);
@@ -405,6 +419,7 @@ Harvest harvest_plant(Plant &plant){
     push_sorted_flowers_to_average(sorted_flower_vectors,averaged_harvest);
     push_averaged_flowers_to_harvest(averaged_harvest, harvest);
     harvest.genetics = plant.genetics;
+    plant.lifecycle = Lifecycle::harvested;
     plant.harvested = true;
     return harvest;
 

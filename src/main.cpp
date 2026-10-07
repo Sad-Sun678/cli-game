@@ -9,6 +9,7 @@
 #include <garden.h>
 #include <dialog.h>
 #include <ui_manager.h>
+#include <game_manager.h>
 #include <click_input.h>
 #include <button_bindings.h>
 
@@ -24,15 +25,16 @@ std::string float_to_string(float value, int precision = 2) {
 ncplane *init_player_stat_panel(ncplane *screen, const Player &player) {
     struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
     ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
-    std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);
-    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
-
-    ncplane_putstr_yx(player_plane, 0, 0, player.name.c_str());
-    ncplane_putstr_yx(player_plane, 1, 0, weed_amount_str.c_str());
-    ncplane_putstr_yx(player_plane, 2, 0, ("Money: $" + float_to_string(player.money, 2)).c_str());
-
-    ncplane_set_base(player_plane, " ", 0, panel_color);
+    
     return player_plane;
+}
+void draw_player_stat_panel(ncplane *player_stat_panel, const Player &player){
+    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);    
+    ncplane_putstr_yx(player_stat_panel, 0, 0, player.name.c_str());
+    ncplane_putstr_yx(player_stat_panel, 1, 0, weed_amount_str.c_str());
+    ncplane_putstr_yx(player_stat_panel, 2, 0, ("Money: $" + float_to_string(player.money, 2)).c_str());
+    ncplane_set_base(player_stat_panel, " ", 0, panel_color);    
 }
 
 notcurses* init_ncurses(){
@@ -62,7 +64,12 @@ void show_debug_message(ncplane* main_screen, const std::string &message){
 int main() {
 
 
-    UiManager ui_manager;
+    GameManager game_manager = {
+        .ui_manager = {},
+        .player = {"John Ouid", 0.0f, 0.0f, {}, {}}
+    };
+    UiManager &ui_manager = game_manager.ui_manager;
+    Player &player = game_manager.player;
     // Start notcurses. It takes over the terminal until notcurses_stop().
     ui_manager.terminal = init_ncurses();
 
@@ -72,7 +79,6 @@ int main() {
         // The standard plane covers the whole terminal. Everything is drawn onto planes.
         ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
 
-        Player player = {"John Ouid", 0.0f, 0.0f, {}};
         Rect garden_rect = {.position {3, 20}, .size = {10, 20}};
         ui_manager.garden_screen.garden.garden_rect = garden_rect;
 
@@ -83,6 +89,7 @@ int main() {
         struct timespec timepoint = {};
 
         ncplane *stat_panel = init_player_stat_panel(ui_manager.main_screen, player);
+        
 
         ncplane_putstr_yx(ui_manager.main_screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
         notcurses_render(ui_manager.terminal);
@@ -95,9 +102,9 @@ int main() {
 
         // assign planting buttons
         
-        std::vector<ButtonBinding> binding_vec = build_bindings(ui_manager);
+        std::vector<ButtonBinding> binding_vec = build_bindings(game_manager);
         for(ButtonBinding &binding : binding_vec){
-            assign_button_function(ui_manager, binding);
+            register_button_binding(ui_manager, binding);
         }
 
         // TODO assign harvest buttons        
@@ -115,6 +122,7 @@ int main() {
             if (now - last_game_event_time >= milliseconds(120)) {
                 last_game_event_time = now;
                 draw_garden_panel(ui_manager.garden_screen.garden);
+                draw_player_stat_panel(stat_panel,player);
                 grow_garden_plants(ui_manager.garden_screen.garden);
             }
             notcurses_render(ui_manager.terminal);

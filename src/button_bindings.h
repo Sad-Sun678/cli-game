@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ui_manager.h>
+#include <game_manager.h>
 #include <variant>
 
 enum class Manager{
@@ -32,7 +32,7 @@ void register_lambda_to_button(GardenScreen &garden_screen, ButtonBinding &butto
     }
 };
 
-void register_lambda_to_button(DialogManager &dialog_manager, ButtonBinding &button_binding){
+void register_garden_action_to_button(DialogManager &dialog_manager, ButtonBinding &button_binding){
     if(std::holds_alternative<DialogComponents>(button_binding.button_variant)){
         DialogComponents &dialog_components = std::get<DialogComponents>(button_binding.button_variant);
         dialog_manager.dialog_box.at(GameScreens::garden).at(dialog_components.dialog_key).buttons[dialog_components.index].on_click = button_binding.function;        
@@ -40,16 +40,36 @@ void register_lambda_to_button(DialogManager &dialog_manager, ButtonBinding &but
     
 };
 
-void assign_button_function(UiManager &ui_manager, ButtonBinding &button_binding){
+void register_button_binding(UiManager &ui_manager, ButtonBinding &button_binding){
     GardenScreen &garden_screen = ui_manager.garden_screen;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
 
     if(std::holds_alternative<GardenPlotComponents>(button_binding.button_variant)){
         register_lambda_to_button(garden_screen, button_binding);
     } else if(std::holds_alternative<DialogComponents>(button_binding.button_variant)){
-        register_lambda_to_button(dialog_manager, button_binding);
+        DialogComponents &dialog_components = std::get<DialogComponents>(button_binding.button_variant);
+        register_garden_action_to_button(dialog_manager, button_binding);
     }
 
+}
+
+void assign_harvest_prompt_function(DialogBox &dialog_box, GameManager &game_manager, ButtonBinding &binding){
+    GardenScreen &garden_screen = game_manager.ui_manager.garden_screen;
+    Player &player = game_manager.player;
+
+    if(std::holds_alternative<DialogComponents>(binding.button_variant)){
+        DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
+
+        dialog_components.dialog_key = dialog_box.question.key;
+
+        if(dialog_components.index == 0){
+            binding.function = [&garden_screen,&player,&dialog_box](){handle_harvest_dialog_choice_yes(garden_screen,player,dialog_box);};
+        } else if (dialog_components.index == 1){
+            binding.function = [&garden_screen, &dialog_box](){handle_harvest_dialog_choice_no(garden_screen,dialog_box);};
+        } else {
+            binding.function = [](){};
+        }
+    }
 }
 
 void assign_planting_prompt_functions(DialogBox &dialog_box, GardenScreen &garden_screen, ButtonBinding &binding){
@@ -109,7 +129,9 @@ ButtonBinding fill_garden_plot_binding(GardenPlotComponents &garden_plot_compone
 }
 
 
-void assign_dialog_box_button_action(ButtonBinding &binding, DialogBox &dialog_box, GardenScreen &garden_screen){
+void assign_dialog_box_button_action(ButtonBinding &binding, DialogBox &dialog_box, GameManager &game_manager){
+    GardenScreen &garden_screen = game_manager.ui_manager.garden_screen;
+
     if(std::holds_alternative<GardenPlotComponents>(binding.button_variant)){
 
     }
@@ -117,8 +139,8 @@ void assign_dialog_box_button_action(ButtonBinding &binding, DialogBox &dialog_b
         DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
         if(dialog_components.dialog_key == Prompt::planting_prompt){
             assign_planting_prompt_functions(dialog_box,garden_screen,binding);
-        } else {
-            // assign harvest functions 
+        } else if(dialog_components.dialog_key == Prompt::harvest_prompt) {
+            assign_harvest_prompt_function(dialog_box,game_manager,binding);
         }
     }
 }
@@ -132,10 +154,9 @@ std::vector<DialogComponents> build_child_button_components(DialogBox &dialog_bo
     return child_button_components;
 }
 
-std::vector<ButtonBinding> build_bindings(UiManager &ui_manager){
+std::vector<ButtonBinding> build_bindings(GameManager &game_manager){
     std::vector<ButtonBinding> binding_vec; 
-    GardenScreen &garden_screen = ui_manager.garden_screen;
-    DialogManager &dialog_manager = ui_manager.dialog_manager;
+    DialogManager &dialog_manager = game_manager.ui_manager.dialog_manager;
 
     for(auto& [parent_screen_key, dialog_map] : dialog_manager.dialog_box){
 
@@ -144,7 +165,7 @@ std::vector<ButtonBinding> build_bindings(UiManager &ui_manager){
             std::vector<DialogComponents> dialog_component_vector = build_child_button_components(dialog_box,dialog_box_key);
             for(DialogComponents dialog_component : dialog_component_vector){
                 ButtonBinding binding = fill_dialog_button_binding(dialog_component);
-                assign_dialog_box_button_action(binding,dialog_box,garden_screen);
+                assign_dialog_box_button_action(binding,dialog_box,game_manager);
                 binding_vec.push_back(binding);
             }
         }

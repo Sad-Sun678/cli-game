@@ -110,6 +110,27 @@ occupied one, and makes a single `ncplane_putstr_yx` call per cell. The call in
 `garden.h` to `ui_types.h`, just below `Size`, so `dialog.h` can use it too. Mechanical move;
 the struct is unchanged.
 
+### GameManager, 2026-10-07
+
+Agent, handed-off chore, at Jimmy's request (his idea: bundle `UiManager` + `Player` so the
+harvest button can reach the player without 4-parameter signatures).
+
+- `game_manager.h` is new: the `GameManager` struct (`ui_manager`, `player`) plus a comment
+  that it must never be copied or reassigned, since button lambdas hold references into it.
+- `GameManager &` is passed **only** down the button-binding path: `build_bindings`,
+  `assign_dialog_box_button_action`, `assign_harvest_prompt_function`. Each one pulls out the
+  parts it needs at the top. `assign_harvest_prompt_function` dropped its `GardenScreen &` and
+  `Player &` parameters (and Jimmy's TODO about the 4-param signature); its body is unchanged.
+  The unfinished harvest call in `assign_dialog_box_button_action` was completed.
+- Everything else still takes `UiManager &`, on purpose, so each signature keeps saying what it touches.
+- `main`: `GameManager game_manager` built at the top with the player filled in at creation
+  (`Player::name` is `const`, so it can't be assigned later), then `ui_manager` and `player`
+  are references into it, so the rest of `main` is unchanged. `build_bindings` gets `game_manager`.
+- `ui_manager.h` now includes `player.h` (the harvest handlers use `Player`; it only worked
+  before because `main.cpp` happened to include `player.h` first).
+- `player.h`: `update_player_weed_amount_counter` moved above `put_harvest_in_player_inventory`,
+  which calls it. Order change only; it was a compile error.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |
@@ -123,5 +144,8 @@ the struct is unchanged.
 | `TODO.md` | Jimmy's plan, agent-formatted | Content and ordering are his. Agent restructured and re-annotated it 2026-09-15. |
 | `AGENTS.md` | Agent, from Jimmy's answers | Written 2026-09-15 to his direction. |
 | `AUTHORSHIP.md` | Agent | This file. |
-| `Makefile` | Not audited | 2026-09-22 agent edit at Jimmy's request: `plants` removed from `ENTRIES` (plant sim is now shared code, not its own binary); two comments updated to match. 2026-09-28 agent edit at Jimmy's request: `dialog_test` added to `ENTRIES` (not `NC_ENTRIES`). 2026-10-02 agent edit at Jimmy's request: `SRCS`'s `find` now skips `*.old.cpp` (`! -name '*.old.cpp'`), plus a one-line comment, so reference copies like `src/main.old.cpp` aren't linked in as shared code. Same day: `make old` target added (builds `src/main.old.cpp` with notcurses into `build/<BUILD>/main.old` and runs it; not in `ENTRIES`, so plain `make` skips it; its `.d` file added to the `-include` line). 2026-10-04 agent edit at Jimmy's request: the `docs` target's last line now echoes a full `file://` URL built with `$(abspath build/docs/html/index.html)` instead of a relative `$(BUILD_DIR)` path. |
+| `Makefile` | Not audited | 2026-09-22 agent edit at Jimmy's request: `plants` removed from `ENTRIES` (plant sim is now shared code, not its own binary); two comments updated to match. 2026-09-28 agent edit at Jimmy's request: `dialog_test` added to `ENTRIES` (not `NC_ENTRIES`). 2026-10-02 agent edit at Jimmy's request: `SRCS`'s `find` now skips `*.old.cpp` (`! -name '*.old.cpp'`), plus a one-line comment, so reference copies like `src/main.old.cpp` aren't linked in as shared code. Same day: `make old` target added (builds `src/main.old.cpp` with notcurses into `build/<BUILD>/main.old` and runs it; not in `ENTRIES`, so plain `make` skips it; its `.d` file added to the `-include` line). 2026-10-04 agent edit at Jimmy's request: the `docs` target's last line now echoes a full `file://` URL built with `$(abspath build/docs/html/index.html)` instead of a relative `$(BUILD_DIR)` path. 2026-10-05 agent edit at Jimmy's request: new `# ---- tests ----` section and `make test` target. Builds every `tests/*.cpp` into `build/<BUILD>/tests/run_tests` with the notcurses flags and `-isystem tests/third_party` (so doctest's own code doesn't trip our warnings), links `COMMON_OBJS`, and runs it. `test` added to `.PHONY`; test `.d` files added to the `-include` line. Plain `make` doesn't build tests. |
+| `tests/tests.cpp` | Agent, at Jimmy's request | 2026-10-05. Skeleton only: header comment, `DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN` + doctest include, and includes for every game header. No tests. Every test Jimmy writes into it is his. Exception: the first test case, "parse_dialog_file_line splits a valid line into its three parts", was written by the agent 2026-10-05 at Jimmy's request, as a worked example of what a test looks like. **Standing rule from 2026-10-06:** test bodies may be agent-typed from Jimmy's case list, and they get no per-test entries here. The cases and expected outcomes are always his (see AGENTS.md, "Tests: Jimmy picks the cases, agents type them"). This covers test bodies only. Game logic drafted here gets logged normally once it moves to `src/`. |
+| `tests/third_party/doctest/` | Third-party | doctest 2.4.11 (`doctest.h` + `LICENSE.txt`, MIT), downloaded unmodified from the doctest GitHub release tag 2026-10-05. |
+| `.vscode/c_cpp_properties.json`, `.vscode/tasks.json` | Not audited | 2026-10-05 agent edit at Jimmy's request: `tests/third_party` added to IntelliSense's `includePath`; a `make test` task added. |
 | `.gitignore` | Agent, at Jimmy's direction | Added 2026-09-17. Keeps `TODO.md` (local working notes) out of version control. 2026-09-29: `src/dialog_test.cpp` and its stray binary `src/dialog_test` added, at Jimmy's request. 2026-10-02: `src/*.old.cpp` added, at Jimmy's request — local reference copies of earlier versions (first one: `src/main.old.cpp`, which holds Jimmy's uncommitted 2026-10-02 click-intent refactor of `main.cpp`. He chose to restart `main.cpp` from commit `7eb49a6` and pull pieces of the refactor across by hand; agent swapped the two files at his request. No code changed in the swap). `AGENTS.md` and `AUTHORSHIP.md` are deliberately **tracked** — a `Co-Authored-By: Claude` trailer without this ledger beside it misreads as the whole thing being agent-written. |

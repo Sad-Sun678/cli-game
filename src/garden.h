@@ -40,7 +40,10 @@ const char *icon_for_lifecycle(Lifecycle lifecycle) {
         return "F";
     case Lifecycle::harvest:
         return "H";
+    case Lifecycle::harvested:
+        return "#";
     }
+    
     return "?";
 }
 
@@ -131,3 +134,30 @@ void grow_garden_plants(Garden &garden) {
         }
     }
 };
+
+void assign_data_to_plot(Plot &plot, Plant &plant, GrowthConditions &growth_conditions){
+    plot.pot.plant = plant;
+    // put soil in pot set true
+    growth_conditions.soil_comp.in_pot = true;    
+    plot.pot.conditions = growth_conditions;
+}
+
+Harvest harvest_plot(Plot &plot){
+    Plant &plant = plot.pot.plant;
+    Harvest harvest;
+    harvest = harvest_plant(plant);
+    plot.pot.conditions.soil_comp.in_pot = false;
+    
+    return harvest;
+}
+
+bool is_plot_harvestable (const Plot &plot){
+   const Plant &plant = plot.pot.plant;
+    if(plant.lifecycle == Lifecycle::harvest){
+        if(plot.occupied && plot.pot.conditions.soil_comp.in_pot){
+            return true;            
+        }
+
+    }
+    return false;
+}

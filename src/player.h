@@ -11,6 +11,21 @@ struct Player {
     float weed_amount;
     float money;
     std::vector<Seed> seed_pouch;
+    std::vector<Harvest> harvest_vector;
 };
+
+void update_player_weed_amount_counter(Player &player){
+    float weed_amount = 0.0f;
+    for(size_t i = 0; i < player.harvest_vector.size(); i++){
+        for(size_t j = 0; j < player.harvest_vector[i].flowers.size(); j++){
+            weed_amount += player.harvest_vector[i].flowers[j].size;
+        }
+    }
+    player.weed_amount = weed_amount;
+}
+void put_harvest_in_player_inventory(Harvest &harvest, Player &player){
+    player.harvest_vector.push_back(harvest);
+    update_player_weed_amount_counter(player);
+}
 
 #endif // PLAYER_H

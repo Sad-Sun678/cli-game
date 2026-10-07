@@ -2,6 +2,7 @@
 
 #include <garden.h>
 #include <dialog.h>
+#include <player.h>
 
 struct UiManager{
     GardenScreen garden_screen;
@@ -106,14 +107,28 @@ void init_garden(UiManager &ui_manager, ncplane *screen){
     init_garden_interactables(ui_manager);
 }
 
-void handle_planting_dialog_choice_yes(Garden &garden, CellPosition pending_plot, DialogBox &dialog) {
+void handle_harvest_dialog_choice_yes(GardenScreen &garden_screen, Player &player, DialogBox &dialog){
+    Garden &garden = garden_screen.garden;
+    Harvest harvest = harvest_plot(garden.plots[garden_screen.pending_plot.y][garden_screen.pending_plot.x]);
+    put_harvest_in_player_inventory(harvest, player);
+    deselect_plot(garden, garden_screen.pending_plot);
+    hide_dialog_panel(dialog);
+}
+
+void handle_harvest_dialog_choice_no(GardenScreen &garden_screen, DialogBox &dialog){
+    Garden &garden = garden_screen.garden;
+    deselect_plot(garden, garden_screen.pending_plot);
+    hide_dialog_panel(dialog);
+}
+
+void handle_planting_dialog_choice_yes(Garden &garden, CellPosition &pending_plot, DialogBox &dialog) {
     garden.plots[pending_plot.y][pending_plot.x].occupied = true;
     Pot debug_pot = init_debug_pot();
     garden.plots[pending_plot.y][pending_plot.x].pot = debug_pot;
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
 }
-void handle_planting_dialog_choice_no(Garden &garden, CellPosition pending_plot, DialogBox &dialog) {
+void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot, DialogBox &dialog) {
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
 }
