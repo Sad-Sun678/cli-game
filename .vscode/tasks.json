@@ -29,6 +29,15 @@
             "detail": "Release build (-O2 -DNDEBUG, no sanitizers)"
         },
         {
+            "label": "make test",
+            "type": "shell",
+            "command": "make test",
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "test",
+            "problemMatcher": ["$gcc"],
+            "detail": "Build and run the doctest suite in tests/"
+        },
+        {
             "label": "make clean",
             "type": "shell",
             "command": "make clean",

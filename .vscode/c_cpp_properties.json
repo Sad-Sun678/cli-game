@@ -10,6 +10,7 @@
             "intelliSenseMode": "linux-gcc-x64",
             "includePath": [
                 "${workspaceFolder}/src",
+                "${workspaceFolder}/tests/third_party",
                 "/usr/include"
             ],
             "defines": [

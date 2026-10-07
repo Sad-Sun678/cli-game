@@ -56,8 +56,34 @@ $(foreach e,$(NC_ENTRIES),\
   $(eval $(OUT_DIR)/$(e): LDLIBS += $(NC_LIBS))\
   $(eval $(OUT_DIR)/$(e).o: | deps))
 
+# ---- tests --------------------------------------------------------------
+# Tests live in tests/, outside src/, so they never get linked into the game.
+# doctest is included with -isystem so its own code doesn't trip our warnings.
+TEST_DIR  := tests
+TEST_SRCS := $(wildcard $(TEST_DIR)/*.cpp)
+TEST_OBJS := $(TEST_SRCS:$(TEST_DIR)/%.cpp=$(OUT_DIR)/$(TEST_DIR)/%.o)
+TEST_BIN  := $(OUT_DIR)/$(TEST_DIR)/run_tests
+
+# The game headers pull in notcurses, so the tests need its flags too.
+$(TEST_OBJS): CXXFLAGS += $(NC_CFLAGS) -isystem $(TEST_DIR)/third_party
+$(TEST_OBJS): | deps
+$(TEST_BIN): LDLIBS += $(NC_LIBS)
+
+$(OUT_DIR)/$(TEST_DIR)/%.o: $(TEST_DIR)/%.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(TEST_BIN): $(TEST_OBJS) $(COMMON_OBJS)
+	@mkdir -p $(@D)
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+# `make test` builds the tests and runs them. Plain `make` skips them.
+test: $(TEST_BIN)
+	@echo "--- running tests ---"
+	@$(TEST_BIN)
+
 # ---- rules --------------------------------------------------------------
-.PHONY: all old run clean distclean deps release debug compile_commands list docs $(ENTRIES)
+.PHONY: all old run clean distclean deps release debug compile_commands list docs test $(ENTRIES)
 
 all: $(BINS)
 
@@ -134,4 +160,4 @@ clean:
 distclean:
 	$(RM) -r $(BUILD_DIR) compile_commands.json
 
--include $(DEPS) $(OLD_BIN).d
+-include $(DEPS) $(OLD_BIN).d $(TEST_OBJS:.o=.d)
