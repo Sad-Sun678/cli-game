@@ -47,7 +47,6 @@ void register_button_binding(UiManager &ui_manager, ButtonBinding &button_bindin
     if(std::holds_alternative<GardenPlotComponents>(button_binding.button_variant)){
         register_lambda_to_button(garden_screen, button_binding);
     } else if(std::holds_alternative<DialogComponents>(button_binding.button_variant)){
-        DialogComponents &dialog_components = std::get<DialogComponents>(button_binding.button_variant);
         register_garden_action_to_button(dialog_manager, button_binding);
     }
 

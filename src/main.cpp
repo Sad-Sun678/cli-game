@@ -22,7 +22,7 @@ std::string float_to_string(float value, int precision = 2) {
     return std::string(buffer);
 }
 
-ncplane *init_player_stat_panel(ncplane *screen, const Player &player) {
+ncplane *init_player_stat_panel(ncplane *screen) {
     struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
     ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
     
@@ -88,7 +88,7 @@ int main() {
 
         struct timespec timepoint = {};
 
-        ncplane *stat_panel = init_player_stat_panel(ui_manager.main_screen, player);
+        ncplane *stat_panel = init_player_stat_panel(ui_manager.main_screen);
         
 
         ncplane_putstr_yx(ui_manager.main_screen, 0, 0, "cli-game. Click anywhere, press q to quit.");

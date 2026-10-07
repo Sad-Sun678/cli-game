@@ -130,6 +130,9 @@ harvest button can reach the player without 4-parameter signatures).
   before because `main.cpp` happened to include `player.h` first).
 - `player.h`: `update_player_weed_amount_counter` moved above `put_harvest_in_player_inventory`,
   which calls it. Order change only; it was a compile error.
+- Warning cleanup, at Jimmy's request: removed the unused `dialog_components` local in
+  `register_button_binding`, and the unused `player` parameter from `init_player_stat_panel`
+  (`main.cpp`) plus its call site. Deletions only.
 
 ## src/dialog_test.cpp
 
