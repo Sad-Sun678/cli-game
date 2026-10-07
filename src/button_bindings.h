@@ -127,6 +127,15 @@ ButtonBinding fill_garden_plot_binding(GardenPlotComponents &garden_plot_compone
     return binding;
 }
 
+void assign_functions_for_dialog_components(DialogComponents &dialog_components, DialogBox &dialog_box, GameManager &game_manager, ButtonBinding &binding){
+    //todo see if you can cut the sig down a bit.
+    GardenScreen &garden_screen = game_manager.ui_manager.garden_screen;
+    if(dialog_components.dialog_key == Prompt::planting_prompt){
+        assign_planting_prompt_functions(dialog_box,garden_screen,binding);
+    } else if(dialog_components.dialog_key == Prompt::harvest_prompt) {
+        assign_harvest_prompt_function(dialog_box,game_manager,binding);
+    }    
+}
 
 void assign_dialog_box_button_action(ButtonBinding &binding, DialogBox &dialog_box, GameManager &game_manager){
     GardenScreen &garden_screen = game_manager.ui_manager.garden_screen;
@@ -136,11 +145,7 @@ void assign_dialog_box_button_action(ButtonBinding &binding, DialogBox &dialog_b
     }
     if(std::holds_alternative<DialogComponents>(binding.button_variant)){
         DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
-        if(dialog_components.dialog_key == Prompt::planting_prompt){
-            assign_planting_prompt_functions(dialog_box,garden_screen,binding);
-        } else if(dialog_components.dialog_key == Prompt::harvest_prompt) {
-            assign_harvest_prompt_function(dialog_box,game_manager,binding);
-        }
+        assign_functions_for_dialog_components(dialog_components,dialog_box,game_manager,binding);
     }
 }
 
