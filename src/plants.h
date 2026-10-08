@@ -8,7 +8,11 @@
 
 using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
-
+enum class FlowerType {
+    bud,
+    pollen,
+    unknown
+};
 enum class Brand {
     MiracleDirt, 
     Vigora,
@@ -66,6 +70,7 @@ struct Flower {
     float growth_progress; // 0/100
     int tier = 3; 
     int quantity = 0;
+    FlowerType flower_type;
 };
 struct Harvest {
     Genetics genetics;
@@ -165,6 +170,22 @@ Gender determine_plant_gender_based_on_value(float gender_value){
     return gender;
 }
 
+bool flower_type_determination_success(Flower &flower){
+    if(flower.flower_type == FlowerType::unknown){
+        throw std::runtime_error("Flower type set to unknown. Plant gender may be unassigned");
+    }
+    return true;
+}
+
+FlowerType set_flower_type_based_on_gender(Plant &plant){
+    if(plant.gender == Gender::male){
+        return FlowerType::pollen;
+    } else if (plant.gender == Gender::female){
+        return FlowerType::bud;
+    } 
+    return FlowerType::unknown;
+}
+
 Plant init_plant(const Genetics &genetics){
     Plant plant;
     plant.max_branches = genetics.branch_mult * plant.max_branches;
@@ -182,8 +203,23 @@ void add_branch_to_plant(Plant &plant, int depth, int parent_index){
     plant.branch_count ++; 
 }
 void add_flower_to_plant(Plant &plant){
-    plant.flowers.push_back(Flower{0,0,0});
-    plant.flower_count ++;
+    FlowerType flower_type = set_flower_type_based_on_gender(plant);
+    Flower new_flower{
+    .size = 0.0f,
+    .quality = 0,
+    .growth_progress = 0.0f,
+    .tier = 0,
+    .quantity = 1,
+    .flower_type = flower_type
+    };
+    try{
+        if(flower_type_determination_success(new_flower)){
+            plant.flowers.push_back(new_flower);
+            plant.flower_count ++;
+        }
+    } catch (const std::runtime_error& error){
+        std::cout << "Error: " << error.what() << std::endl;
+    }        
 }
 
 void sow_seed(const Seed &seed, Pot &pot){

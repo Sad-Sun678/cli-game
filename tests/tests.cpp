@@ -17,6 +17,7 @@
 #include <click_input.h>
 #include <button_bindings.h>
 #include <player.h>
+#include <economy.h>
 
 // TEST_CASE("parse_dialog_file_line splits a valid line into its three parts") {
 //     // Arrange: one line in the dialog file's format, screen|prompt_key=text
@@ -90,7 +91,8 @@ Plot init_harvest_plot_test_case_data(){
         .quality = 100.0f,
         .growth_progress = 100.0f,
         .tier = generate_rand_int({1, 3}),
-        .quantity = 1
+        .quantity = 1,
+        .flower_type = FlowerType::bud
     };
 
     SoilComposition soil_comp = {
@@ -270,4 +272,34 @@ TEST_CASE("is_plot_harvestable is true for a plant at the harvest stage with zer
     plot.pot.plant.flower_count = 0;
 
     CHECK(is_plot_harvestable(plot) == true);
+}
+TEST_CASE("calculate_total_drug_value returns non zero float with a 2.0 gram female flower"){
+    Plot plot = init_harvest_plot_test_case_data();
+    WeedPriceData weed_price_data = {
+        .street_price = 16.0f,
+        .grams_sold_during_moving_period = 0.0f,
+        .oversupply_price_discount = 0.0f
+    };
+    plot.pot.plant.gender = Gender::female;
+    CHECK(calculate_single_flower_value(plot.pot.plant.flowers[0], weed_price_data) >= 0.1f);
+}
+
+TEST_CASE("calculate_total_drug_value returns a zero float with a 2 gram male flower"){
+    Flower new_flower{
+    .size = 0.0f,
+    .quality = 0,
+    .growth_progress = 0.0f,
+    .tier = 0,
+    .quantity = 1,
+    .flower_type = FlowerType::pollen
+    };
+
+    WeedPriceData weed_price_data {
+        .street_price = 16.0f,
+        .grams_sold_during_moving_period = 0.0f,
+        .oversupply_price_discount = 0.0f
+    };
+    
+    CHECK(calculate_single_flower_value(new_flower, weed_price_data) == 0.0f);
+    
 }

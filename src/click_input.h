@@ -18,7 +18,6 @@ struct InteractionKeys{
     InteractionType interaction_type;
 };
 
-
 struct ClickedPlane {
     ncplane *plane;
     InteractionKeys interaction_keys;
@@ -77,17 +76,14 @@ ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
             plane = get_dialog_plane(ui_manager, interaction_keys);
             break;
         }
-
         case(InteractionType::none):{
             plane = nullptr;
             break;
         }
-
     }
-
-
     return plane;
 }
+
 void mark_button_index_if_hit(UiManager &ui_manager, InteractionKeys &interaction_keys, CellPosition &clicked_pos_copy, ClickedPlane &clicked_plane){
     //Todo cut down signature somehow 
 
@@ -106,6 +102,7 @@ void mark_button_index_if_hit(UiManager &ui_manager, InteractionKeys &interactio
         }
     }
 }
+
 void mark_clicked_pos_if_hit(UiManager &ui_manager, InteractionKeys &interaction_keys, CellPosition &clicked_pos_copy, ClickedPlane &clicked_plane){
     //TODO cut down this sig too 
     if(translate_abs(get_plane(interaction_keys,ui_manager), clicked_pos_copy)){
@@ -158,7 +155,6 @@ ClickedPlane* get_topmost_clicked_plane(std::vector<ClickedPlane> &clicked_plane
         }
     }
     return top_clicked;
-
 }
 
 std::vector<DialogInteractionValues> build_interaction_values(DialogManager &dialog_manager, GameScreens &open_screen){
@@ -211,7 +207,6 @@ void push_dialog_interaction_on_hit(UiManager &ui_manager, CellPosition const &c
     }
 }
 
-
 void push_garden_interaction_on_hit(UiManager &ui_manager, CellPosition const &clicked_pos, std::vector<ClickedPlane> *clicked_planes){
     ClickedPlane clicked_plane;
     InteractionType interaction_type = InteractionType::garden_panel;
@@ -221,8 +216,6 @@ void push_garden_interaction_on_hit(UiManager &ui_manager, CellPosition const &c
     GardenInteractionValues garden_interaction_values;
     garden_interaction_values.parent_screen = open_screen;
     garden_interaction_values.child_box = Prompt::none;
-
-
     interaction_keys = build_garden_interaction_keys(interaction_type, garden_interaction_values);
 
 
@@ -277,6 +270,7 @@ ClickIntent build_garden_panel_click_intent(ClickedPlane *top_clicked, UiManager
 
     return click_intent;
 }
+
 ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager){
 
     ClickIntent click_intent;
