@@ -138,7 +138,6 @@ void assign_functions_for_dialog_components(DialogComponents &dialog_components,
 }
 
 void assign_dialog_box_button_action(ButtonBinding &binding, DialogBox &dialog_box, GameManager &game_manager){
-    GardenScreen &garden_screen = game_manager.ui_manager.garden_screen;
 
     if(std::holds_alternative<GardenPlotComponents>(binding.button_variant)){
 
