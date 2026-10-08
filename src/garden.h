@@ -122,7 +122,7 @@ void init_garden_panel(ncplane *screen, Garden &garden) {
 }
 
 void grow_plant_if_occupied(Plot &plot){
-    if (plot.occupied) {
+    if (plot.occupied && plot.pot.plant.lifecycle != Lifecycle::harvested) {
         grow_plant(plot.pot.plant);
     }
 }
@@ -150,7 +150,12 @@ Harvest harvest_plot(Plot &plot){
     
     return harvest;
 }
-
+bool is_plot_harvested(Plot &plot){
+    if(plot.pot.plant.lifecycle == Lifecycle::harvested){
+        return true;
+    }
+    return false;
+}
 bool is_plot_harvestable (const Plot &plot){
    const Plant &plant = plot.pot.plant;
     if(plant.lifecycle == Lifecycle::harvest){

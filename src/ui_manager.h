@@ -37,7 +37,7 @@ void prompt_harvest_if_ready(UiManager &ui_manager, Plot &selected_plot){
     }
 }
 
-void prompt_plant_if_allowed(DialogManager &dialog_manager){
+void display_planting_prompt_if_dialog_not_open(DialogManager &dialog_manager){
     if (!dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::planting_prompt).open){
         dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::planting_prompt).open = true;
     }
@@ -53,9 +53,18 @@ void handle_plot_button_click(UiManager &ui_manager){
         Plot &selected_plot = get_plot_at(garden, pending_plot);
         set_plot_at_selected_true(ui_manager,pending_plot);
         if(selected_plot.occupied){
-            prompt_harvest_if_ready(ui_manager, selected_plot);
+            //maybe rig up is harvestable here? 
+            if(is_plot_harvestable(ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x])){
+                prompt_harvest_if_ready(ui_manager, selected_plot);
+            }
+            if(is_plot_harvested(garden.plots[pending_plot.y][pending_plot.x])){
+                // TODO:
+                //more logic needs to be added reguarding the fact that a pot is left behind and a replant inits a debug pot. should keep old pot.
+                //check could potentially be rigged here or in the actual planting function itself checking if plot.pot = whatever I decide means its still there type check
+                display_planting_prompt_if_dialog_not_open(dialog_manager);
+            }
         } else {
-            prompt_plant_if_allowed(dialog_manager);
+            display_planting_prompt_if_dialog_not_open(dialog_manager);
         }
     }
 }
