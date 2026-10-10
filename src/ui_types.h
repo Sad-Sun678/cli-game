@@ -6,7 +6,12 @@
 #include <string>
 
 enum class GameScreens{
-    garden
+    garden,
+    none
+};
+enum class PanelName{
+    garden_panel,
+    dialog_panel,
 };
 
 enum class InteractionType{
@@ -55,7 +60,9 @@ struct Rect{
     CellPosition position;
     Size size;
 };
-
+struct UiPanel {
+    Rect rect;
+    };
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
     struct ncplane_options opts = {.y = y,
                                    .x = x,
@@ -69,6 +76,15 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
                                    .margin_r = 0};
     return opts;
 }
+struct PanelPositionData{
+    GameScreens game_screen;
+    PanelName panel_name;
+    UiPanel panel_data;
+};
+
+struct PositionManager{
+    std::unordered_map<GameScreens, std::unordered_map<PanelName, UiPanel>> panel_pos_map;
+};
 
 bool translate_abs(ncplane *plane, CellPosition &position) {
     return ncplane_translate_abs(plane, &position.y, &position.x);

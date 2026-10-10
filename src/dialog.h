@@ -33,7 +33,6 @@ struct TextParts{
     std::string prompt_value;
 };
 
-
 void check_malformed_line(size_t &first_delim_pos, size_t &second_delim_pos, std::string &line){
     if (first_delim_pos == std::string::npos || second_delim_pos == std::string::npos ||
         second_delim_pos < first_delim_pos) {
@@ -64,8 +63,7 @@ void draw_dialog_panel(DialogBox &dialog) {
     ncplane_putstr_yx(dialog.panel, 0, 2, dialog.question.text.c_str());
     for (size_t i = 0; i < dialog.buttons.size(); i++) {
         const auto &button = dialog.buttons[i];
-        ncplane_putstr_yx(dialog.panel, button.position_in_panel.y, button.position_in_panel.x,
-                          button.label.c_str());
+        ncplane_putstr_yx(dialog.panel, button.position_in_panel.y, button.position_in_panel.x, button.label.c_str());
     }
     ncplane_move_top(dialog.panel);
 }

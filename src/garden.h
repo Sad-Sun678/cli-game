@@ -162,7 +162,6 @@ bool is_plot_harvestable (const Plot &plot){
         if(plot.occupied && plot.pot.conditions.soil_comp.in_pot){
             return true;            
         }
-
     }
     return false;
 }

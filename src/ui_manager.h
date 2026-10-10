@@ -3,16 +3,38 @@
 #include <garden.h>
 #include <dialog.h>
 #include <player.h>
+#include <ui_types.h>
 
 struct UiManager{
     GardenScreen garden_screen;
     DialogManager dialog_manager;
     GameScreens open_screen;
+    PositionManager position_manager;
+    
     ncplane *main_screen;
     notcurses *terminal;
     CellPosition clicked_pos;
     bool screens_ready;
 };
+
+PositionManager init_empty_position_manager(){
+    PositionManager manager; 
+    int gamescreen_sentenel = static_cast<int>(GameScreens::none);
+    for(int i = 0; i < gamescreen_sentenel; i++){
+        manager.panel_pos_map.try_emplace(static_cast<GameScreens>(i));
+    }
+    return manager;
+}
+void register_panel_to_position_manager(PositionManager &position_manager, PanelPositionData &panel_position_data){
+    std::pair<PanelName, UiPanel> panel_pair;
+    panel_pair.first = panel_position_data.panel_name;
+    panel_pair.second = panel_position_data.panel_data;
+
+    auto iter = position_manager.panel_pos_map.find(panel_position_data.game_screen);
+    if(iter != position_manager.panel_pos_map.end()){
+        iter -> second.insert(panel_pair);
+    }
+}
 
 void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
@@ -53,7 +75,6 @@ void handle_plot_button_click(UiManager &ui_manager){
         Plot &selected_plot = get_plot_at(garden, pending_plot);
         set_plot_at_selected_true(ui_manager,pending_plot);
         if(selected_plot.occupied){
-            //maybe rig up is harvestable here? 
             if(is_plot_harvestable(ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x])){
                 prompt_harvest_if_ready(ui_manager, selected_plot);
             }

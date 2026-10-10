@@ -21,6 +21,12 @@ std::string float_to_string(float value, int precision = 2) {
     std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
     return std::string(buffer);
 }
+ncplane *init_shop_button_panel(ncplane *screen) {
+    struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "shop_button");
+    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
+    
+    return player_plane;
+}
 
 ncplane *init_player_stat_panel(ncplane *screen) {
     struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
@@ -28,6 +34,7 @@ ncplane *init_player_stat_panel(ncplane *screen) {
     
     return player_plane;
 }
+
 void draw_player_stat_panel(ncplane *player_stat_panel, const Player &player){
     u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
     std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);    
@@ -69,6 +76,7 @@ int main() {
         .player = {"John Ouid", 0.0f, 0.0f, {}, {}}
     };
     UiManager &ui_manager = game_manager.ui_manager;
+    ui_manager.position_manager = init_empty_position_manager();
     Player &player = game_manager.player;
     // Start notcurses. It takes over the terminal until notcurses_stop().
     ui_manager.terminal = init_ncurses();
@@ -81,7 +89,13 @@ int main() {
 
         Rect garden_rect = {.position {3, 20}, .size = {10, 20}};
         ui_manager.garden_screen.garden.garden_rect = garden_rect;
+        PanelPositionData garden_panel_pos_data = {
+            .game_screen = GameScreens::garden,
+            .panel_name = PanelName::garden_panel,
+            .panel_data = {.rect = garden_rect}
+        };
 
+        register_panel_to_position_manager(ui_manager.position_manager,garden_panel_pos_data);
 
         init_garden(ui_manager,ui_manager.main_screen);
         ui_manager.garden_screen.ready = true;
@@ -118,11 +132,13 @@ int main() {
             static auto last_game_event_time = now;
 
             ncinput input{};
-            // game events
+            //run game tick. 
             if (now - last_game_event_time >= milliseconds(120)) {
                 last_game_event_time = now;
+                //Draw
                 draw_garden_panel(ui_manager.garden_screen.garden);
                 draw_player_stat_panel(stat_panel,player);
+                //Tick Logic
                 grow_garden_plants(ui_manager.garden_screen.garden);
             }
             notcurses_render(ui_manager.terminal);
@@ -137,22 +153,16 @@ int main() {
 
             if (key == 'q') {
                 running = false;
-
             } else if (key == NCKEY_BUTTON1) {
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
-
                 ui_manager.clicked_pos = {input.y, input.x};
-
                 ClickIntent click_intent = detect_ui_click_intention(ui_manager.clicked_pos, ui_manager);
-
                 if(click_intent.target){
                     handle_intended_click(click_intent);
                 }
-
                 if (translate_abs(stat_panel, ui_manager.clicked_pos) == true) {
                     ncplane_putstr_yx(ui_manager.main_screen, 10, 0, "Clicked on player stat panel!");
                 }
-
                 handle_dialog_draws(ui_manager.dialog_manager);
             }
         }
