@@ -35,6 +35,22 @@ void register_panel_to_position_manager(PositionManager &position_manager, Panel
         iter -> second.insert(panel_pair);
     }
 }
+bool panel_passes_lookup_with_data(PositionManager &position_manager, PanelPositionData &panel_position_data){
+    auto panel_iter = position_manager.panel_pos_map.find(panel_position_data.game_screen);
+    if(panel_iter != position_manager.panel_pos_map.end()){
+        auto rect_iter = panel_iter ->second.find(panel_position_data.panel_name);
+        if(rect_iter != panel_iter -> second.end()){
+            return true;
+        }
+    }    
+    return false;
+}
+Rect& get_rect_from_position_manager(PositionManager &position_manager, PanelPositionData &panel_position_data){ 
+    if(panel_passes_lookup_with_data(position_manager, panel_position_data)){
+        return position_manager.panel_pos_map.at(panel_position_data.game_screen).at(panel_position_data.panel_name).rect;
+    }
+    throw std::runtime_error("unable to get rect with the provided panel data");
+}  
 
 void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
