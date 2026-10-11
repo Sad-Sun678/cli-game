@@ -4,6 +4,7 @@
 #include <dialog.h>
 #include <player.h>
 #include <ui_types.h>
+#include <notcurses/notcurses.h>
 
 struct UiManager{
     GardenScreen garden_screen;
@@ -16,6 +17,21 @@ struct UiManager{
     CellPosition clicked_pos;
     bool screens_ready;
 };
+notcurses* init_ncurses(){
+    notcurses_options options{};
+    options.flags = NCOPTION_SUPPRESS_BANNERS;
+    notcurses *terminal = notcurses_init(&options, nullptr);
+    return terminal;
+}
+int handle_ncurses_fail_open(notcurses* terminal){
+    if(terminal == nullptr){
+        std::fprintf(stderr, "notcurses_init failed\n");
+        return EXIT_FAILURE;
+    } 
+    else {
+        return EXIT_SUCCESS;
+    }
+}
 
 PositionManager init_empty_position_manager(){
     PositionManager manager; 
@@ -141,16 +157,30 @@ void init_garden_interactables(UiManager &ui_manager){
         }
     }
 }
+PanelPositionData build_panel_pos_data(const GameScreens &game_screen, const PanelName &panel_name, Rect &panel_rect){
+    PanelPositionData panel_pos_data;
+    panel_pos_data.game_screen = game_screen;
+    panel_pos_data.panel_name = panel_name;
+    panel_pos_data.panel_data.rect = panel_rect;
+    return panel_pos_data;
+}
 
-void init_garden(UiManager &ui_manager, ncplane *screen){
-    Rect &garden_rect = ui_manager.garden_screen.garden.garden_rect;
-    Size &garden_size = garden_rect.size;
+void push_panel_data_to_init_vector(PanelPositionData &panel_pos_data, UiManager &ui_manager){
+    ui_manager.position_manager.panel_data_initialization_vector.push_back(panel_pos_data);
+}
+
+Garden init_garden(ncplane *screen, Rect &garden_rect){
     Garden garden;
-    fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
+    Size &garden_size = garden_rect.size;
     garden.garden_rect = garden_rect;
+    fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
+    
+    // PanelPositionData garden_pos_data = build_panel_pos_data(GameScreens::garden, PanelName::garden_panel, garden_rect);
+    // push_panel_data_to_init_vector(garden_pos_data, ui_manager);
     init_garden_panel(screen,garden);
-    ui_manager.garden_screen.garden = garden;
-    init_garden_interactables(ui_manager);
+    // ui_manager.garden_screen.garden = garden;
+    // init_garden_interactables(ui_manager);
+    return garden;
 }
 
 void handle_harvest_dialog_choice_yes(GardenScreen &garden_screen, Player &player, DialogBox &dialog){
@@ -177,4 +207,51 @@ void handle_planting_dialog_choice_yes(Garden &garden, CellPosition &pending_plo
 void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot, DialogBox &dialog) {
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
+}
+void assign_garden_data_to_ui_manager(UiManager &ui_manager, Rect garden_rect){
+    PanelPositionData garden_pos_data = build_panel_pos_data(GameScreens::garden, PanelName::garden_panel, garden_rect);
+    push_panel_data_to_init_vector(garden_pos_data, ui_manager);
+}
+
+void init_garden_screen_for_ui_manager(UiManager &ui_manager, Rect &garden_rect){
+    ui_manager.garden_screen.garden = init_garden(ui_manager.main_screen, garden_rect);
+    assign_garden_data_to_ui_manager(ui_manager,garden_rect);
+    init_garden_interactables(ui_manager);
+    ui_manager.garden_screen.ready = true;
+}
+
+void register_all_panel_positions(UiManager &ui_manager){
+    for(size_t i = 0; i < ui_manager.position_manager.panel_data_initialization_vector.size(); i++){
+        register_panel_to_position_manager(ui_manager.position_manager, ui_manager.position_manager.panel_data_initialization_vector[i]);
+    }
+}
+void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
+        std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
+        ui_manager.dialog_manager = init_dialog_manager(dialog_filenames);
+        register_dialog_boxes(ui_manager.main_screen,ui_manager.dialog_manager);
+};
+UiManager init_ui_manager(){
+    UiManager ui_manager;
+    //init ncurses 
+    ui_manager.terminal = init_ncurses();
+
+    if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
+        notcurses_mice_enable(ui_manager.terminal, NCMICE_BUTTON_EVENT);
+        ui_manager.position_manager = init_empty_position_manager();    
+        ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
+        //default for ui man is garden screen open
+        ui_manager.open_screen = GameScreens::garden;
+
+        Rect garden_rect = {.position {3, 20}, .size = {10, 20}};
+        init_garden_screen_for_ui_manager(ui_manager, garden_rect);
+
+        init_dialog_boxes_for_ui_manager(ui_manager);
+
+        register_all_panel_positions(ui_manager);
+
+    } else {
+        throw std::runtime_error("not curses failed to open! you're cooked! :(");
+    }
+
+    return ui_manager;
 }

@@ -44,74 +44,49 @@ void draw_player_stat_panel(ncplane *player_stat_panel, const Player &player){
     ncplane_set_base(player_stat_panel, " ", 0, panel_color);    
 }
 
-notcurses* init_ncurses(){
-    notcurses_options options{};
-    options.flags = NCOPTION_SUPPRESS_BANNERS;
-    notcurses *terminal = notcurses_init(&options, nullptr);
-    return terminal;
 
-}
 
-int handle_ncurses_fail_open(notcurses* terminal){
-    if(terminal == nullptr){
-        std::fprintf(stderr, "notcurses_init failed\n");
-        return EXIT_FAILURE;
-    } 
-    else {
-        return EXIT_SUCCESS;
-    }
-}
+
 
 void show_debug_message(ncplane* main_screen, const std::string &message){
     CellPosition debug_location = {10,60};
     ncplane_putstr_yx(main_screen, debug_location.y, debug_location.x, message.c_str());
 }
 
+void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono::_V2::steady_clock::time_point &last_event_time, GameManager &game_manager, ncplane* stat_panel){
+    //TODO 
+    //REMOVE STAT PANEL FROM SIG AND HAVE UI MANAGER TRACK IT FROM THE GARDENSCREEN MANAGER
+    UiManager &ui_manager = game_manager.ui_manager;
+    Player &player = game_manager.player;
+
+    if (now - last_event_time >= milliseconds(120)) {
+        last_event_time = now;
+        //Draw
+        draw_garden_panel(ui_manager.garden_screen.garden);
+        draw_player_stat_panel(stat_panel,player);
+        //Tick Logic
+        grow_garden_plants(ui_manager.garden_screen.garden);
+    }
+}
 
 int main() {
 
 
     GameManager game_manager = {
-        .ui_manager = {},
-        .player = {"John Ouid", 0.0f, 0.0f, {}, {}}
+        .ui_manager = init_ui_manager(),
+        .player = {"John Ouid", 0.0f, 0.0f, {}, {}},
+        .economy = {}
     };
     UiManager &ui_manager = game_manager.ui_manager;
-    ui_manager.position_manager = init_empty_position_manager();
-    Player &player = game_manager.player;
-    // Start notcurses. It takes over the terminal until notcurses_stop().
-    ui_manager.terminal = init_ncurses();
 
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
-        notcurses_mice_enable(ui_manager.terminal, NCMICE_BUTTON_EVENT);
-
-        // The standard plane covers the whole terminal. Everything is drawn onto planes.
-        ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
-
-        Rect garden_rect = {.position {3, 20}, .size = {10, 20}};
-        ui_manager.garden_screen.garden.garden_rect = garden_rect;
-        PanelPositionData garden_panel_pos_data = {
-            .game_screen = GameScreens::garden,
-            .panel_name = PanelName::garden_panel,
-            .panel_data = {.rect = garden_rect}
-        };
-
-        register_panel_to_position_manager(ui_manager.position_manager,garden_panel_pos_data);
-
-        init_garden(ui_manager,ui_manager.main_screen);
-        ui_manager.garden_screen.ready = true;
-
         struct timespec timepoint = {};
 
         ncplane *stat_panel = init_player_stat_panel(ui_manager.main_screen);
         
-
-        ncplane_putstr_yx(ui_manager.main_screen, 0, 0, "cli-game. Click anywhere, press q to quit.");
+        ncplane_putstr_yx(ui_manager.main_screen, 0, 50,"cli-game. Click anywhere, press q to quit.");
         notcurses_render(ui_manager.terminal);
 
-
-        std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
-        ui_manager.dialog_manager = init_dialog_manager(dialog_filenames);
-        register_dialog_boxes(ui_manager.main_screen,ui_manager.dialog_manager);
         // TODO split button assignments into a handler function I call once
 
         // assign planting buttons
@@ -121,11 +96,7 @@ int main() {
             register_button_binding(ui_manager, binding);
         }
 
-        // TODO assign harvest buttons        
-
         bool running = true;
-
-        ui_manager.open_screen = GameScreens::garden;
 
         while (running) {
             auto now = Clock::now();
@@ -133,14 +104,8 @@ int main() {
 
             ncinput input{};
             //run game tick. 
-            if (now - last_game_event_time >= milliseconds(120)) {
-                last_game_event_time = now;
-                //Draw
-                draw_garden_panel(ui_manager.garden_screen.garden);
-                draw_player_stat_panel(stat_panel,player);
-                //Tick Logic
-                grow_garden_plants(ui_manager.garden_screen.garden);
-            }
+            run_game_tick(now, last_game_event_time, game_manager, stat_panel);
+
             notcurses_render(ui_manager.terminal);
 
             handle_input_timout(timepoint);

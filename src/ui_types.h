@@ -84,6 +84,7 @@ struct PanelPositionData{
 
 struct PositionManager{
     std::unordered_map<GameScreens, std::unordered_map<PanelName, UiPanel>> panel_pos_map;
+    std::vector<PanelPositionData> panel_data_initialization_vector;
 };
 
 bool translate_abs(ncplane *plane, CellPosition &position) {
