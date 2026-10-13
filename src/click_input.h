@@ -76,6 +76,11 @@ ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
             plane = get_dialog_plane(ui_manager, interaction_keys);
             break;
         }
+        case(InteractionType::nav_panel):{
+            //TODO DONT FORGET TO CHANGE ME FROM NULL POINTER TO ACTUALLY GET MY PANEL/
+            plane = nullptr;
+            break;
+        }
         case(InteractionType::none):{
             plane = nullptr;
             break;

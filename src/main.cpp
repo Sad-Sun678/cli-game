@@ -21,12 +21,6 @@ std::string float_to_string(float value, int precision = 2) {
     std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
     return std::string(buffer);
 }
-ncplane *init_shop_button_panel(ncplane *screen) {
-    struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "shop_button");
-    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
-    
-    return player_plane;
-}
 
 ncplane *init_player_stat_panel(ncplane *screen) {
     struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
@@ -45,7 +39,13 @@ void draw_player_stat_panel(ncplane *player_stat_panel, const Player &player){
 }
 
 
-
+void draw_nav_cluster(UiManager &ui_manager){
+    for(auto i = ui_manager.nav_cluster.nav_planes.begin(); i != ui_manager.nav_cluster.nav_planes.end(); i ++ ){
+        NavOption &nav_option = i -> second;
+        ncplane_putstr_yx(nav_option.plane, 0, 1, nav_option.label.c_str());    
+        ncplane_set_base(nav_option.plane, " ", 0, nav_option.background_color);
+    }
+};
 
 
 void show_debug_message(ncplane* main_screen, const std::string &message){
@@ -64,10 +64,13 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
         //Draw
         draw_garden_panel(ui_manager.garden_screen.garden);
         draw_player_stat_panel(stat_panel,player);
+        // draw_shop_button(shop_button_panel);
+        draw_nav_cluster(ui_manager);
         //Tick Logic
         grow_garden_plants(ui_manager.garden_screen.garden);
     }
 }
+
 
 int main() {
 
@@ -83,7 +86,8 @@ int main() {
         struct timespec timepoint = {};
 
         ncplane *stat_panel = init_player_stat_panel(ui_manager.main_screen);
-        
+        // ncplane *shop_button_panel = init_shop_button_panel(ui_manager.main_screen);
+
         ncplane_putstr_yx(ui_manager.main_screen, 0, 50,"cli-game. Click anywhere, press q to quit.");
         notcurses_render(ui_manager.terminal);
 

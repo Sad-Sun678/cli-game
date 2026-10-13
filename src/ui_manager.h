@@ -6,17 +6,31 @@
 #include <ui_types.h>
 #include <notcurses/notcurses.h>
 
+struct NavOption{
+    ncplane* plane;
+    Rect rect;
+    u_int64_t background_color;
+    std::string label;
+    NavId nav_id;
+
+};
+
+struct NavCluster{
+    std::unordered_map<NavId, NavOption> nav_planes;
+};
+
 struct UiManager{
     GardenScreen garden_screen;
     DialogManager dialog_manager;
     GameScreens open_screen;
     PositionManager position_manager;
-    
+    NavCluster nav_cluster;
     ncplane *main_screen;
     notcurses *terminal;
     CellPosition clicked_pos;
     bool screens_ready;
 };
+
 notcurses* init_ncurses(){
     notcurses_options options{};
     options.flags = NCOPTION_SUPPRESS_BANNERS;
@@ -230,6 +244,64 @@ void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
         ui_manager.dialog_manager = init_dialog_manager(dialog_filenames);
         register_dialog_boxes(ui_manager.main_screen,ui_manager.dialog_manager);
 };
+
+ncplane* init_nav_option_plane(ncplane *screen){
+    //currently hardcoded, logic would branch when more buttons get added 
+    struct ncplane_options player_plane_opts = init_ncplane_options(0, 20, 1, 6, "shop_button");
+    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
+    
+    return player_plane;
+};
+
+void position_nav_cluster_option(int &x_offset, int &y_offset, Rect &option_rect){
+        option_rect.position.y = 0 + y_offset;
+        option_rect.position.x = 20 + x_offset;
+        option_rect.size.rows = 1;
+        option_rect.size.cols = 6;
+}
+
+std::string return_string_from_enum_index(int enum_index){
+    //Todo replace hacked in error handling
+    switch(static_cast<NavId>(enum_index)){
+        case NavId::shop : return "Shop"; break; 
+        case NavId::none : return "Error"; break;
+    }
+    return "Error";
+}
+
+NavOption build_nav_option(ncplane *plane, Rect &rect, u_int64_t &background_color, std::string &label, NavId &nav_id){
+    NavOption option;
+    option.plane = plane;
+    option.rect = rect;
+    option.background_color = background_color;
+    option.label = label;
+    option.nav_id = nav_id;
+    return option;
+}
+
+
+
+void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
+    std::vector<NavOption> options;
+    for(int i = 0; i < static_cast<int>(NavId::none); i++){
+        int x_offset = 0;
+        int y_offset = 0;
+        Rect option_rect;
+
+        
+        u_int64_t background_color NCCHANNELS_INITIALIZER(255,255,255, 217, 0, 255);
+        std::string button_label = return_string_from_enum_index(i); 
+        ncplane *plane = init_nav_option_plane(ui_manager.main_screen);
+        NavId nav_id = static_cast<NavId>(i);
+
+        position_nav_cluster_option(x_offset, y_offset, option_rect);
+        options.push_back(build_nav_option(plane, option_rect, background_color, button_label, nav_id));
+
+        NavId key = options[i].nav_id;
+        NavOption &option = options[i];
+        ui_manager.nav_cluster.nav_planes[key] = option;
+    }
+}
 UiManager init_ui_manager(){
     UiManager ui_manager;
     //init ncurses 
@@ -246,6 +318,8 @@ UiManager init_ui_manager(){
         init_garden_screen_for_ui_manager(ui_manager, garden_rect);
 
         init_dialog_boxes_for_ui_manager(ui_manager);
+
+        init_nav_cluster_for_ui_manager(ui_manager);
 
         register_all_panel_positions(ui_manager);
 

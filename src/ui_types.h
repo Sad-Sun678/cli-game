@@ -9,14 +9,22 @@ enum class GameScreens{
     garden,
     none
 };
+
+enum class NavId{
+    shop,
+    none
+};
+
 enum class PanelName{
     garden_panel,
     dialog_panel,
+    nav_cluster
 };
 
 enum class InteractionType{
     garden_panel,
     dialog_panel,
+    nav_panel,
     none
 };
 
