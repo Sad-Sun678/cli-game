@@ -60,6 +60,18 @@ Jimmy cleared the old TUI shell 2026-09-22. Current file:
 | `pending_plot` read in `handle_plot_button_click` | Agent, handed-off chore | 2026-10-03, at Jimmy's request. Removed the handler's own `clicked_pos_copy` + `translate_abs` call; it now takes a `CellPosition &pending_plot` reference to `garden_screen.pending_plot` (already panel-local, set by `build_click_intent` from the hit-test) and uses it for select, occupancy check, `get_plot_at` and deselect. One comment added. Rest of the function's logic unchanged. |
 | 3D -> 2D garden indexing in `fill_garden_with_plots` (was `init_garden` until 2026-10-01), `init_garden_panel`, `handle_planting_interaction` | Agent, handed-off chore | 2026-09-24, at Jimmy's request. Jimmy changed `Garden::plots` to 2D and `Plot::pot` to a by-value `Pot`; agent updated the call sites to match. Mechanical: `fill_garden_with_plots`'s row fill is `std::vector<Plot>(cols)` and the per-cell `resize(1)` is gone; the `k` level loop in `init_garden_panel` removed (body unchanged, dedented); `[0]` dropped everywhere. No logic changed. |
 
+### `PositionManager` removal, 2026-10-13
+
+Agent, handed-off chore, at Jimmy's request: his decision to drop the registry (reasoning in
+TODO.md). **Deletion only, no new logic.** Removed from `ui_types.h`: `PositionManager`,
+`PanelPositionData`, `UiPanel`, `PanelName`. Removed from `ui_manager.h`:
+`init_empty_position_manager`, `register_panel_to_position_manager`,
+`panel_passes_lookup_with_data`, `get_rect_from_position_manager`, `build_panel_pos_data`,
+`push_panel_data_to_init_vector`, `assign_garden_data_to_ui_manager`,
+`register_all_panel_positions`, the `UiManager::position_manager` member, their call sites in
+`init_ui_manager` / `init_garden_screen_for_ui_manager`, and two commented-out registration
+lines in `init_garden`. Everything that remains is unchanged.
+
 ### Header split, 2026-10-05
 
 Agent, handed-off chore, at Jimmy's request. **Mechanical move only**: every struct and function

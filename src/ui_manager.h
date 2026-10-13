@@ -23,7 +23,6 @@ struct UiManager{
     GardenScreen garden_screen;
     DialogManager dialog_manager;
     GameScreens open_screen;
-    PositionManager position_manager;
     NavCluster nav_cluster;
     ncplane *main_screen;
     notcurses *terminal;
@@ -46,41 +45,6 @@ int handle_ncurses_fail_open(notcurses* terminal){
         return EXIT_SUCCESS;
     }
 }
-
-PositionManager init_empty_position_manager(){
-    PositionManager manager; 
-    int gamescreen_sentenel = static_cast<int>(GameScreens::none);
-    for(int i = 0; i < gamescreen_sentenel; i++){
-        manager.panel_pos_map.try_emplace(static_cast<GameScreens>(i));
-    }
-    return manager;
-}
-void register_panel_to_position_manager(PositionManager &position_manager, PanelPositionData &panel_position_data){
-    std::pair<PanelName, UiPanel> panel_pair;
-    panel_pair.first = panel_position_data.panel_name;
-    panel_pair.second = panel_position_data.panel_data;
-
-    auto iter = position_manager.panel_pos_map.find(panel_position_data.game_screen);
-    if(iter != position_manager.panel_pos_map.end()){
-        iter -> second.insert(panel_pair);
-    }
-}
-bool panel_passes_lookup_with_data(PositionManager &position_manager, PanelPositionData &panel_position_data){
-    auto panel_iter = position_manager.panel_pos_map.find(panel_position_data.game_screen);
-    if(panel_iter != position_manager.panel_pos_map.end()){
-        auto rect_iter = panel_iter ->second.find(panel_position_data.panel_name);
-        if(rect_iter != panel_iter -> second.end()){
-            return true;
-        }
-    }    
-    return false;
-}
-Rect& get_rect_from_position_manager(PositionManager &position_manager, PanelPositionData &panel_position_data){ 
-    if(panel_passes_lookup_with_data(position_manager, panel_position_data)){
-        return position_manager.panel_pos_map.at(panel_position_data.game_screen).at(panel_position_data.panel_name).rect;
-    }
-    throw std::runtime_error("unable to get rect with the provided panel data");
-}  
 
 void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
@@ -171,26 +135,12 @@ void init_garden_interactables(UiManager &ui_manager){
         }
     }
 }
-PanelPositionData build_panel_pos_data(const GameScreens &game_screen, const PanelName &panel_name, Rect &panel_rect){
-    PanelPositionData panel_pos_data;
-    panel_pos_data.game_screen = game_screen;
-    panel_pos_data.panel_name = panel_name;
-    panel_pos_data.panel_data.rect = panel_rect;
-    return panel_pos_data;
-}
-
-void push_panel_data_to_init_vector(PanelPositionData &panel_pos_data, UiManager &ui_manager){
-    ui_manager.position_manager.panel_data_initialization_vector.push_back(panel_pos_data);
-}
-
 Garden init_garden(ncplane *screen, Rect &garden_rect){
     Garden garden;
     Size &garden_size = garden_rect.size;
     garden.garden_rect = garden_rect;
     fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
     
-    // PanelPositionData garden_pos_data = build_panel_pos_data(GameScreens::garden, PanelName::garden_panel, garden_rect);
-    // push_panel_data_to_init_vector(garden_pos_data, ui_manager);
     init_garden_panel(screen,garden);
     // ui_manager.garden_screen.garden = garden;
     // init_garden_interactables(ui_manager);
@@ -222,23 +172,12 @@ void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
 }
-void assign_garden_data_to_ui_manager(UiManager &ui_manager, Rect garden_rect){
-    PanelPositionData garden_pos_data = build_panel_pos_data(GameScreens::garden, PanelName::garden_panel, garden_rect);
-    push_panel_data_to_init_vector(garden_pos_data, ui_manager);
-}
-
 void init_garden_screen_for_ui_manager(UiManager &ui_manager, Rect &garden_rect){
     ui_manager.garden_screen.garden = init_garden(ui_manager.main_screen, garden_rect);
-    assign_garden_data_to_ui_manager(ui_manager,garden_rect);
     init_garden_interactables(ui_manager);
     ui_manager.garden_screen.ready = true;
 }
 
-void register_all_panel_positions(UiManager &ui_manager){
-    for(size_t i = 0; i < ui_manager.position_manager.panel_data_initialization_vector.size(); i++){
-        register_panel_to_position_manager(ui_manager.position_manager, ui_manager.position_manager.panel_data_initialization_vector[i]);
-    }
-}
 void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
         std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
         ui_manager.dialog_manager = init_dialog_manager(dialog_filenames);
@@ -309,7 +248,6 @@ UiManager init_ui_manager(){
 
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
         notcurses_mice_enable(ui_manager.terminal, NCMICE_BUTTON_EVENT);
-        ui_manager.position_manager = init_empty_position_manager();    
         ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
         //default for ui man is garden screen open
         ui_manager.open_screen = GameScreens::garden;
@@ -320,8 +258,6 @@ UiManager init_ui_manager(){
         init_dialog_boxes_for_ui_manager(ui_manager);
 
         init_nav_cluster_for_ui_manager(ui_manager);
-
-        register_all_panel_positions(ui_manager);
 
     } else {
         throw std::runtime_error("not curses failed to open! you're cooked! :(");

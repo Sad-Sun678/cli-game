@@ -15,12 +15,6 @@ enum class NavId{
     none
 };
 
-enum class PanelName{
-    garden_panel,
-    dialog_panel,
-    nav_cluster
-};
-
 enum class InteractionType{
     garden_panel,
     dialog_panel,
@@ -68,9 +62,6 @@ struct Rect{
     CellPosition position;
     Size size;
 };
-struct UiPanel {
-    Rect rect;
-    };
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
     struct ncplane_options opts = {.y = y,
                                    .x = x,
@@ -84,17 +75,6 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
                                    .margin_r = 0};
     return opts;
 }
-struct PanelPositionData{
-    GameScreens game_screen;
-    PanelName panel_name;
-    UiPanel panel_data;
-};
-
-struct PositionManager{
-    std::unordered_map<GameScreens, std::unordered_map<PanelName, UiPanel>> panel_pos_map;
-    std::vector<PanelPositionData> panel_data_initialization_vector;
-};
-
 bool translate_abs(ncplane *plane, CellPosition &position) {
     return ncplane_translate_abs(plane, &position.y, &position.x);
 }
