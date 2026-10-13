@@ -216,7 +216,6 @@ void push_garden_interaction_on_hit(UiManager &ui_manager, CellPosition const &c
     ClickedPlane clicked_plane;
     InteractionType interaction_type = InteractionType::garden_panel;
     InteractionKeys interaction_keys;
-    // NOTHING FOR NOW
     GameScreens &open_screen = ui_manager.open_screen;
     GardenInteractionValues garden_interaction_values;
     garden_interaction_values.parent_screen = open_screen;
