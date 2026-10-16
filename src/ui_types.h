@@ -13,6 +13,7 @@ enum class GameScreens{
 
 enum class NavId{
     shop,
+    garden,
     none
 };
 

@@ -65,6 +65,15 @@ void handle_harvest_prompt_display(UiManager &ui_manager, Plot &selected_plot){
     }
 
 }
+std::string return_string_from_enum_index(int enum_index){
+    //Todo replace hacked in error handling
+    switch(static_cast<NavId>(enum_index)){
+        case NavId::shop : return "Shop"; break; 
+        case NavId::garden : return "Garden"; break;
+        case NavId::none : return "Error"; break;
+    }
+    return "Error";
+}
 
 void prompt_harvest_if_ready(UiManager &ui_manager, Plot &selected_plot){
     DialogManager &dialog_manager = ui_manager.dialog_manager; 
@@ -188,9 +197,9 @@ void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
         register_dialog_boxes(ui_manager.main_screen,ui_manager.dialog_manager);
 };
 
-ncplane* init_nav_option_plane(ncplane *screen){
-    //currently hardcoded, logic would branch when more buttons get added 
-    struct ncplane_options player_plane_opts = init_ncplane_options(0, 20, 1, 6, "shop_button");
+ncplane* init_nav_option_plane(ncplane *screen, Rect &rect,std::string &button_label){
+    
+    struct ncplane_options player_plane_opts = init_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols,button_label.c_str()); // 0, 20 , 1 , 6 first position
     ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
     
     return player_plane;
@@ -205,21 +214,18 @@ void position_nav_cluster_option(int &x_offset, int &y_offset, Rect &option_rect
 void open_shop_screen(UiManager *ui_manager){
     ui_manager -> open_screen = GameScreens::shop;
 }
-
-std::string return_string_from_enum_index(int enum_index){
-    //Todo replace hacked in error handling
-    switch(static_cast<NavId>(enum_index)){
-        case NavId::shop : return "Shop"; break; 
-        case NavId::none : return "Error"; break;
-    }
-    return "Error";
+void open_garden_screen(UiManager *ui_manager){
+    ui_manager -> open_screen = GameScreens::garden;
 }
+
 UiInteractable build_interactable_for_nav_option(NavId &nav_id){
     UiInteractable nav_button;
     nav_button.position_in_panel = {-1,-1}; // default garbage pending hitbox rect switchover in UiInteractable struct
     if(nav_id == NavId::shop){
         nav_button.label = "shop"; // dont read this value truth is in the NavId
-        // nav_button.on_click = [](){open_shop_screen();};
+        nav_button.enabled = true;
+    } else if(nav_id == NavId::garden){
+        nav_button.label = "garden";
         nav_button.enabled = true;
     } else {
         nav_button.label = "none";
@@ -245,6 +251,9 @@ std::function<void()> determine_nav_option_lambda(NavOption &nav_option, UiManag
         case(NavId::shop):{
             return [&ui_manager](){open_shop_screen(&ui_manager);};
         }
+        case(NavId::garden):{
+            return [&ui_manager](){open_garden_screen(&ui_manager);};
+        }
         case(NavId::none):{
             return [](){};
         }
@@ -255,17 +264,21 @@ std::function<void()> determine_nav_option_lambda(NavOption &nav_option, UiManag
 
 void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
     std::vector<NavOption> options;
+    int x_offset = 0;
+    int y_offset = 0;
+
     for(int i = 0; i < static_cast<int>(NavId::none); i++){
-        int x_offset = 0;
-        int y_offset = 0;
+
         Rect option_rect;
+        position_nav_cluster_option(x_offset, y_offset, option_rect);
+        y_offset += 1; 
+
 
         u_int64_t background_color NCCHANNELS_INITIALIZER(255,255,255, 217, 0, 255);
         std::string button_label = return_string_from_enum_index(i); 
-        ncplane *plane = init_nav_option_plane(ui_manager.main_screen);
+        ncplane *plane = init_nav_option_plane(ui_manager.main_screen,option_rect, button_label);
         NavId nav_id = static_cast<NavId>(i);
 
-        position_nav_cluster_option(x_offset, y_offset, option_rect);
         options.push_back(build_nav_option(plane, option_rect, background_color, button_label, nav_id));
         
         NavId key = options[i].nav_id;
