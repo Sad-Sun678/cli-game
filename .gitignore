@@ -11,3 +11,6 @@ src/dialog_test
 
 # Reference copies of earlier versions — local only, excluded from the build
 src/*.old.cpp
+
+# Sanitizer / stderr log written by make run
+asan.log

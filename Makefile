@@ -101,9 +101,29 @@ $(OUT_DIR)/%.o: $(SRC_DIR)/%.cpp
 # `make run` runs the game; `make run-<entry>` runs any entry.
 run: run-$(DEFAULT_ENTRY)
 
+# stderr (where ASan/UBSan report) goes to RUN_LOG while the program runs, then
+# gets printed once it exits. Printing it live doesn't work: notcurses draws on
+# the terminal's alternate screen, which gets wiped when the program leaves it.
+# A crash also skips notcurses_stop, leaving mouse tracking on, so after a
+# non-zero exit we switch that back off before printing anything.
+RUN_LOG := asan.log
+TERMINAL_RESTORE := '\033[?1000l\033[?1002l\033[?1003l\033[?1006l\033[?1049l\033[?25h'
+
 run-%: $(OUT_DIR)/%
 	@echo "--- running $* ---"
-	@$(OUT_DIR)/$*
+	@$(OUT_DIR)/$* 2> $(RUN_LOG); exit_status=$$?; \
+	if [ $$exit_status -ne 0 ]; then \
+	  printf $(TERMINAL_RESTORE); \
+	  stty sane 2>/dev/null || true; \
+	fi; \
+	if [ -s $(RUN_LOG) ]; then \
+	  cat $(RUN_LOG) >&2; \
+	  echo "--- stderr also saved to $(RUN_LOG) ---"; \
+	fi; \
+	if [ $$exit_status -ne 0 ]; then \
+	  echo "--- $* exited with status $$exit_status ---"; \
+	fi; \
+	exit $$exit_status
 
 # `make old` builds and runs src/main.old.cpp, the reference copy of main.
 # Kept out of ENTRIES so plain `make` doesn't build it.
