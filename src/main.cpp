@@ -62,8 +62,23 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
     if (now - last_event_time >= milliseconds(120)) {
         last_event_time = now;
         //Draw
-        draw_garden_panel(ui_manager.garden_screen.garden);
-        draw_player_stat_panel(stat_panel,player);
+        wipe_plane(ui_manager.garden_screen.garden.panel);
+
+        switch(ui_manager.open_screen){
+            case(GameScreens::garden):{
+                draw_garden_panel(ui_manager.garden_screen.garden);
+                draw_player_stat_panel(stat_panel,player);
+                break;
+            }
+            case(GameScreens::shop):{
+                draw_player_stat_panel(stat_panel,player);
+                break;
+            }
+            case(GameScreens::none):{
+                break;
+            }
+        }
+
         // draw_shop_button(shop_button_panel);
         draw_nav_cluster(ui_manager);
         //Tick Logic

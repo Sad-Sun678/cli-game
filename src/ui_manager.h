@@ -12,6 +12,7 @@ struct NavOption{
     u_int64_t background_color;
     std::string label;
     NavId nav_id;
+    UiInteractable button;
 
 };
 
@@ -45,7 +46,10 @@ int handle_ncurses_fail_open(notcurses* terminal){
         return EXIT_SUCCESS;
     }
 }
-
+void wipe_plane(ncplane *plane){
+    ncplane_erase(plane);
+    ncplane_set_base(plane," ", 0 ,NCCHANNELS_INITIALIZER(255,255,255,0,0,0) );
+};
 void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
 }
@@ -198,6 +202,9 @@ void position_nav_cluster_option(int &x_offset, int &y_offset, Rect &option_rect
         option_rect.size.rows = 1;
         option_rect.size.cols = 6;
 }
+void open_shop_screen(UiManager *ui_manager){
+    ui_manager -> open_screen = GameScreens::shop;
+}
 
 std::string return_string_from_enum_index(int enum_index){
     //Todo replace hacked in error handling
@@ -207,6 +214,20 @@ std::string return_string_from_enum_index(int enum_index){
     }
     return "Error";
 }
+UiInteractable build_interactable_for_nav_option(NavId &nav_id){
+    UiInteractable nav_button;
+    nav_button.position_in_panel = {-1,-1}; // default garbage pending hitbox rect switchover in UiInteractable struct
+    if(nav_id == NavId::shop){
+        nav_button.label = "shop"; // dont read this value truth is in the NavId
+        // nav_button.on_click = [](){open_shop_screen();};
+        nav_button.enabled = true;
+    } else {
+        nav_button.label = "none";
+        // nav_button.on_click = [](){};
+        nav_button.enabled = false;
+    }
+    return nav_button;
+}
 
 NavOption build_nav_option(ncplane *plane, Rect &rect, u_int64_t &background_color, std::string &label, NavId &nav_id){
     NavOption option;
@@ -215,9 +236,21 @@ NavOption build_nav_option(ncplane *plane, Rect &rect, u_int64_t &background_col
     option.background_color = background_color;
     option.label = label;
     option.nav_id = nav_id;
+    option.button = build_interactable_for_nav_option(nav_id);
     return option;
 }
 
+std::function<void()> determine_nav_option_lambda(NavOption &nav_option, UiManager &ui_manager){
+    switch(nav_option.nav_id){
+        case(NavId::shop):{
+            return [&ui_manager](){open_shop_screen(&ui_manager);};
+        }
+        case(NavId::none):{
+            return [](){};
+        }
+    }
+    return [](){};
+};
 
 
 void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
@@ -227,7 +260,6 @@ void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
         int y_offset = 0;
         Rect option_rect;
 
-        
         u_int64_t background_color NCCHANNELS_INITIALIZER(255,255,255, 217, 0, 255);
         std::string button_label = return_string_from_enum_index(i); 
         ncplane *plane = init_nav_option_plane(ui_manager.main_screen);
@@ -235,9 +267,10 @@ void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
 
         position_nav_cluster_option(x_offset, y_offset, option_rect);
         options.push_back(build_nav_option(plane, option_rect, background_color, button_label, nav_id));
-
+        
         NavId key = options[i].nav_id;
         NavOption &option = options[i];
+        options[i].button.on_click = determine_nav_option_lambda(option, ui_manager);
         ui_manager.nav_cluster.nav_planes[key] = option;
     }
 }

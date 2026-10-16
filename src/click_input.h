@@ -11,10 +11,13 @@ struct DialogInteractionValues{
     GameScreens parent_screen;
     Prompt child_dialog_box;
 };
-
+struct NavInteractionValues{
+    NavId nav_id;
+};
 struct InteractionKeys{
     DialogInteractionValues dialog_interaction_value;
     GardenInteractionValues garden_interaction_value;
+    NavInteractionValues nav_interaction_value;
     InteractionType interaction_type;
 };
 
@@ -62,6 +65,7 @@ ncplane* get_dialog_plane(UiManager &ui_manager, InteractionKeys interaction_key
     return plane;
 }
 
+
 ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
     ncplane *plane = nullptr; 
 
@@ -77,8 +81,10 @@ ncplane* get_plane(InteractionKeys &interaction_keys, UiManager &ui_manager){
             break;
         }
         case(InteractionType::nav_panel):{
-            //TODO DONT FORGET TO CHANGE ME FROM NULL POINTER TO ACTUALLY GET MY PANEL/
-            plane = nullptr;
+            auto nav_option = ui_manager.nav_cluster.nav_planes.find(interaction_keys.nav_interaction_value.nav_id);
+            if(nav_option != ui_manager.nav_cluster.nav_planes.end()){
+                plane = nav_option -> second.plane;
+            }
             break;
         }
         case(InteractionType::none):{
@@ -124,7 +130,7 @@ ClickedPlane resolve_dialog_clicked_plane(UiManager &ui_manager, InteractionKeys
     return clicked_plane;
 }
 
-ClickedPlane resolve_garden_screen_clicked_plane(UiManager &ui_manager ,InteractionKeys &interaction_keys ,CellPosition &clicked_pos_copy){
+ClickedPlane make_clicked_plane(UiManager &ui_manager ,InteractionKeys &interaction_keys ,CellPosition &clicked_pos_copy){
     ClickedPlane clicked_plane;
     clicked_plane.plane = get_plane(interaction_keys,ui_manager);
     clicked_plane.interaction_keys = interaction_keys;
@@ -140,7 +146,9 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys 
     if(interaction_keys.interaction_type == InteractionType::dialog_panel){
         clicked_plane = resolve_dialog_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
     } else if(interaction_keys.interaction_type == InteractionType::garden_panel){
-        clicked_plane = resolve_garden_screen_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+        clicked_plane = make_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+    } else if(interaction_keys.interaction_type == InteractionType::nav_panel) {
+        clicked_plane = make_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
     } else if(interaction_keys.interaction_type == InteractionType::none){
         clicked_plane.plane = get_plane(interaction_keys, ui_manager);
     }
@@ -181,6 +189,13 @@ std::vector<DialogInteractionValues> build_interaction_values(DialogManager &dia
 InteractionKeys build_dialog_interaction_keys(InteractionType &interaction_type, DialogInteractionValues &dialog_interaction_value){
     InteractionKeys interaction_keys;
     interaction_keys.dialog_interaction_value = dialog_interaction_value;
+    interaction_keys.interaction_type = interaction_type;
+    return interaction_keys;
+}
+
+InteractionKeys build_nav_interaction_keys(InteractionType &interaction_type, NavInteractionValues &nav_interaction_value){
+    InteractionKeys interaction_keys;
+    interaction_keys.nav_interaction_value = nav_interaction_value;
     interaction_keys.interaction_type = interaction_type;
     return interaction_keys;
 }
@@ -230,12 +245,38 @@ void push_garden_interaction_on_hit(UiManager &ui_manager, CellPosition const &c
     }
 }
 
+void push_nav_action_on_hit(UiManager &ui_manager, CellPosition const &clicked_pos, std::vector<ClickedPlane> *clicked_planes){
+    InteractionType interaction_type = InteractionType::nav_panel;
+    for(const auto& nav_plane : ui_manager.nav_cluster.nav_planes){
+        NavInteractionValues interaction_values; 
+        interaction_values.nav_id = nav_plane.first;
+        InteractionKeys interaction_keys = build_nav_interaction_keys(interaction_type, interaction_values);
+        ClickedPlane clicked_plane = get_clicked_plane(clicked_pos,interaction_keys, ui_manager);
+        if(clicked_plane.hit){
+            clicked_planes -> push_back(clicked_plane);
+        }
+    }
+}
+
 std::vector<ClickedPlane> get_overlapping_clicked_planes(UiManager &ui_manager, CellPosition const &clicked_pos){
     std::vector<ClickedPlane> clicked_planes;
 
     push_dialog_interaction_on_hit(ui_manager,clicked_pos,&clicked_planes);
+    push_nav_action_on_hit(ui_manager,clicked_pos,&clicked_planes);
 
-    push_garden_interaction_on_hit(ui_manager,clicked_pos,&clicked_planes);
+    switch(ui_manager.open_screen){
+        case(GameScreens::garden):{
+            push_garden_interaction_on_hit(ui_manager,clicked_pos,&clicked_planes);
+            break;
+        }
+        case(GameScreens::shop):{
+            break;
+        }
+        case(GameScreens::none):{
+            //do no thing 
+            break;
+        }
+    }
     
     return clicked_planes;
 }
@@ -286,6 +327,15 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager)
         if (top_clicked->interaction_keys.interaction_type == InteractionType::garden_panel){
             click_intent = build_garden_panel_click_intent(top_clicked,ui_manager);
         }
+
+        if (top_clicked -> interaction_keys.interaction_type == InteractionType::nav_panel){
+            NavId nav_id = top_clicked->interaction_keys.nav_interaction_value.nav_id;
+            const auto& nav_option_ptr = ui_manager.nav_cluster.nav_planes.find(nav_id);
+            if(nav_option_ptr != ui_manager.nav_cluster.nav_planes.end()){
+                click_intent.target = &nav_option_ptr -> second.button; 
+                click_intent.interaction_type == InteractionType::nav_panel;
+            }
+        }
     }
     
     return click_intent;
@@ -296,12 +346,11 @@ ClickIntent detect_ui_click_intention(CellPosition const &clicked_pos, UiManager
     ClickedPlane *top_clicked;
 
     std::vector<ClickedPlane> clicked_planes = get_overlapping_clicked_planes(ui_manager, clicked_pos);
-    if(ui_manager.open_screen == GameScreens::garden){
-        if (!clicked_planes.empty()) {
-            top_clicked = get_topmost_clicked_plane(clicked_planes);
-            if(top_clicked){
-                click_intent = build_click_intent(top_clicked,ui_manager);
-            }
+    
+    if (!clicked_planes.empty()) {
+        top_clicked = get_topmost_clicked_plane(clicked_planes);
+        if(top_clicked){
+            click_intent = build_click_intent(top_clicked,ui_manager);
         }
     }
 
