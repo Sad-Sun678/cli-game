@@ -221,16 +221,22 @@ void open_garden_screen(UiManager *ui_manager){
 UiInteractable build_interactable_for_nav_option(NavId &nav_id){
     UiInteractable nav_button;
     nav_button.position_in_panel = {-1,-1}; // default garbage pending hitbox rect switchover in UiInteractable struct
-    if(nav_id == NavId::shop){
-        nav_button.label = "shop"; // dont read this value truth is in the NavId
-        nav_button.enabled = true;
-    } else if(nav_id == NavId::garden){
-        nav_button.label = "garden";
-        nav_button.enabled = true;
-    } else {
-        nav_button.label = "none";
-        // nav_button.on_click = [](){};
-        nav_button.enabled = false;
+    switch(nav_id){
+        case(NavId::shop):{
+            nav_button.label = "shop"; // dont read this value truth is in the NavId
+            nav_button.enabled = true;
+            break;
+        }
+        case(NavId::garden):{
+            nav_button.label = "garden";
+            nav_button.enabled = true;
+            break;
+        }
+        case(NavId::none):{
+            nav_button.label = "none";
+            nav_button.enabled = false;
+            break;
+        }
     }
     return nav_button;
 }

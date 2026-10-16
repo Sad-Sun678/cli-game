@@ -143,14 +143,23 @@ ClickedPlane get_clicked_plane(CellPosition const &clicked_pos, InteractionKeys 
     CellPosition clicked_pos_copy = clicked_pos;
     ClickedPlane clicked_plane;
 
-    if(interaction_keys.interaction_type == InteractionType::dialog_panel){
-        clicked_plane = resolve_dialog_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
-    } else if(interaction_keys.interaction_type == InteractionType::garden_panel){
-        clicked_plane = make_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
-    } else if(interaction_keys.interaction_type == InteractionType::nav_panel) {
-        clicked_plane = make_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
-    } else if(interaction_keys.interaction_type == InteractionType::none){
-        clicked_plane.plane = get_plane(interaction_keys, ui_manager);
+    switch(interaction_keys.interaction_type){
+        case(InteractionType::dialog_panel):{
+            clicked_plane = resolve_dialog_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+            break;
+        }
+        case(InteractionType::garden_panel):{
+            clicked_plane = make_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+            break;
+        }
+        case(InteractionType::nav_panel):{
+            clicked_plane = make_clicked_plane(ui_manager,interaction_keys,clicked_pos_copy);
+            break;
+        }
+        case(InteractionType::none):{
+            clicked_plane.plane = get_plane(interaction_keys, ui_manager);
+            break;
+        }
     }
     return clicked_plane;
     
@@ -320,20 +329,26 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager)
 
     ClickIntent click_intent;
     if(top_clicked){
-        if (top_clicked->interaction_keys.interaction_type == InteractionType::dialog_panel) {
-            click_intent = build_dialog_panel_click_intent(top_clicked,ui_manager);
-        }
-
-        if (top_clicked->interaction_keys.interaction_type == InteractionType::garden_panel){
-            click_intent = build_garden_panel_click_intent(top_clicked,ui_manager);
-        }
-
-        if (top_clicked -> interaction_keys.interaction_type == InteractionType::nav_panel){
-            NavId nav_id = top_clicked->interaction_keys.nav_interaction_value.nav_id;
-            const auto& nav_option_ptr = ui_manager.nav_cluster.nav_planes.find(nav_id);
-            if(nav_option_ptr != ui_manager.nav_cluster.nav_planes.end()){
-                click_intent.target = &nav_option_ptr -> second.button; 
-                click_intent.interaction_type = InteractionType::nav_panel;
+        switch(top_clicked->interaction_keys.interaction_type){
+            case(InteractionType::dialog_panel):{
+                click_intent = build_dialog_panel_click_intent(top_clicked,ui_manager);
+                break;
+            }
+            case(InteractionType::garden_panel):{
+                click_intent = build_garden_panel_click_intent(top_clicked,ui_manager);
+                break;
+            }
+            case(InteractionType::nav_panel):{
+                NavId nav_id = top_clicked->interaction_keys.nav_interaction_value.nav_id;
+                const auto& nav_option_ptr = ui_manager.nav_cluster.nav_planes.find(nav_id);
+                if(nav_option_ptr != ui_manager.nav_cluster.nav_planes.end()){
+                    click_intent.target = &nav_option_ptr -> second.button; 
+                    click_intent.interaction_type = InteractionType::nav_panel;
+                }
+                break;
+            }
+            case(InteractionType::none):{
+                break;
             }
         }
     }

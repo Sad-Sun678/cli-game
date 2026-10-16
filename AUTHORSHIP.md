@@ -146,6 +146,17 @@ harvest button can reach the player without 4-parameter signatures).
   `register_button_binding`, and the unused `player` parameter from `init_player_stat_panel`
   (`main.cpp`) plus its call site. Deletions only.
 
+### if-chains -> switches, 2026-10-16
+
+Agent, handed-off chore, at Jimmy's request. Mechanical conversion, no logic changed:
+`get_clicked_plane` and `build_click_intent` (`click_input.h`) now `switch` on
+`InteractionType`, and `build_interactable_for_nav_option` (`ui_manager.h`) on `NavId`.
+Each existing branch became a `case` with its body unchanged; `build_click_intent` gained an
+empty `none` case, and the old `else` in `build_interactable_for_nav_option` became the
+`NavId::none` case (its commented-out `on_click` line dropped). Point: with `-Wall`, adding an
+enum value now warns at every one of these instead of the click silently doing nothing. See
+`docs/click_pipeline.md`.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |
