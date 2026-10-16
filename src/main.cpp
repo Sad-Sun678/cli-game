@@ -91,11 +91,12 @@ int main() {
 
 
     GameManager game_manager = {
-        .ui_manager = init_ui_manager(),
+        .ui_manager = {},
         .player = {"John Ouid", 0.0f, 0.0f, {}, {}},
         .economy = {}
     };
     UiManager &ui_manager = game_manager.ui_manager;
+    init_ui_manager(ui_manager);
 
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
         struct timespec timepoint = {};

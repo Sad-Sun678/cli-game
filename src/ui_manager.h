@@ -274,8 +274,7 @@ void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
         ui_manager.nav_cluster.nav_planes[key] = option;
     }
 }
-UiManager init_ui_manager(){
-    UiManager ui_manager;
+void init_ui_manager(UiManager &ui_manager){
     //init ncurses 
     ui_manager.terminal = init_ncurses();
 
@@ -295,6 +294,4 @@ UiManager init_ui_manager(){
     } else {
         throw std::runtime_error("not curses failed to open! you're cooked! :(");
     }
-
-    return ui_manager;
 }

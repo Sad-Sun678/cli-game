@@ -333,7 +333,7 @@ ClickIntent build_click_intent(ClickedPlane *top_clicked, UiManager &ui_manager)
             const auto& nav_option_ptr = ui_manager.nav_cluster.nav_planes.find(nav_id);
             if(nav_option_ptr != ui_manager.nav_cluster.nav_planes.end()){
                 click_intent.target = &nav_option_ptr -> second.button; 
-                click_intent.interaction_type == InteractionType::nav_panel;
+                click_intent.interaction_type = InteractionType::nav_panel;
             }
         }
     }
