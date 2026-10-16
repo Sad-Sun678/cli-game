@@ -5,8 +5,8 @@
 PROJECT_NAME           = "cli-game"
 OUTPUT_DIRECTORY       = build/docs
 
-INPUT                  = src
-FILE_PATTERNS          = *.cpp *.h
+INPUT                  = src docs
+FILE_PATTERNS          = *.cpp *.h *.md
 # Same exclusions as the Makefile: reference copies and the local scratch pad.
 EXCLUDE_PATTERNS       = *.old.cpp */dialog_test*
 
