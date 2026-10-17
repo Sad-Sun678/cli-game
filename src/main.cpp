@@ -42,7 +42,8 @@ void draw_player_stat_panel(ncplane *player_stat_panel, const Player &player){
 void draw_nav_cluster(UiManager &ui_manager){
     for(auto i = ui_manager.nav_cluster.nav_planes.begin(); i != ui_manager.nav_cluster.nav_planes.end(); i ++ ){
         NavOption &nav_option = i -> second;
-        ncplane_putstr_yx(nav_option.plane, 0, 1, nav_option.label.c_str());    
+        int label_x = calculate_centered_x(nav_option.rect.size.cols, static_cast<int>(nav_option.label.length()));
+        ncplane_putstr_yx(nav_option.plane, 0, label_x, nav_option.label.c_str());
         ncplane_set_base(nav_option.plane, " ", 0, nav_option.background_color);
     }
 };

@@ -62,6 +62,12 @@ int count_background_colors(){
     return static_cast<int>(ALL_BACKGROUND_COLORS.size());
 }
 
+// Where text starts so it sits centered in a space container_width cells wide.
+// An odd leftover can't split evenly, so the extra cell goes on the right.
+int calculate_centered_x(int container_width, int text_length){
+    return (container_width - text_length) / 2;
+}
+
 Prompt string_to_prompt(std::string &string){
         if(string == "planting_prompt"){
             return Prompt::planting_prompt;

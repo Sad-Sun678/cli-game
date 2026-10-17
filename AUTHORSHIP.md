@@ -208,6 +208,18 @@ rerolls in a `while` loop until the color isn't `BackgroundColor::black` (the re
 agent's choice of how; black stays in `ALL_BACKGROUND_COLORS`). Wired in: the nav loop in
 `init_nav_cluster_for_ui_manager` sets `background_color = pick_random_background_color()`.
 
+### Nav button width and label centering, 2026-10-17
+
+Agent, at Jimmy's request, from a plan he approved; he set the rule (width = longest label
++ 2), asked for the longest-label search as its own function, and chose centering at draw
+time. In `ui_manager.h`: `find_longest_nav_label_length` (loops the `NavId`s through
+`return_string_from_enum_index`, plain `if` for the max) and `decide_nav_button_width`
+(longest + `padding_per_side * 2`). `init_nav_cluster_for_ui_manager` gained one line before
+its loop writing that width into `layout.button_size.cols`; a comment on `NavClusterLayout`'s
+`cols = 6` notes it's overwritten. In `ui_types.h`: `calculate_centered_x(container_width,
+text_length)`. In `main.cpp`'s `draw_nav_cluster`: the label's hardcoded x of `1` replaced by
+a `label_x` local from `calculate_centered_x`.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

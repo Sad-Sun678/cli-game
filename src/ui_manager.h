@@ -20,7 +20,7 @@ struct NavOption{
 // then the next column starts to the right.
 struct NavClusterLayout{
     CellPosition start = {.y = 0, .x = 20};
-    Size button_size = {.rows = 1, .cols = 6};
+    Size button_size = {.rows = 1, .cols = 6}; // cols is overwritten at init by decide_nav_button_width
     int buttons_per_column = 4;
     int column_gap = 1; // blank cells between one column of buttons and the next
 };
@@ -237,6 +237,23 @@ uint64_t pick_random_background_color(){
     return static_cast<uint64_t>(color);
 }
 
+int find_longest_nav_label_length(){
+    int longest_length = 0;
+    for(int i = 0; i < static_cast<int>(NavId::none); i++){
+        std::string label = return_string_from_enum_index(i);
+        int label_length = static_cast<int>(label.length());
+        if(label_length > longest_length){
+            longest_length = label_length;
+        }
+    }
+    return longest_length;
+}
+
+int decide_nav_button_width(){
+    int padding_per_side = 1;
+    return find_longest_nav_label_length() + padding_per_side * 2;
+}
+
 void open_shop_screen(UiManager *ui_manager){
     ui_manager -> open_screen = GameScreens::shop;
 }
@@ -296,6 +313,8 @@ std::function<void()> determine_nav_option_lambda(NavOption &nav_option, UiManag
 
 void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
     std::vector<NavOption> options;
+    // every button is as wide as the longest label, so this has to be set before any are built
+    ui_manager.nav_cluster.layout.button_size.cols = decide_nav_button_width();
 
     for(int i = 0; i < static_cast<int>(NavId::none); i++){
 
