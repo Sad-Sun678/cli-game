@@ -226,6 +226,17 @@ Rect position_nav_cluster_option(int button_index, NavClusterLayout const &layou
     option_rect.size = layout.button_size;
     return option_rect;
 }
+uint64_t pick_random_background_color(){
+    int color_count = count_background_colors();
+    // black is the screen's own color, so reroll until something else comes up
+    BackgroundColor color = BackgroundColor::black;
+    while(color == BackgroundColor::black){
+        int color_index = generate_rand_int({0, color_count - 1});
+        color = ALL_BACKGROUND_COLORS[static_cast<size_t>(color_index)];
+    }
+    return static_cast<uint64_t>(color);
+}
+
 void open_shop_screen(UiManager *ui_manager){
     ui_manager -> open_screen = GameScreens::shop;
 }
@@ -291,7 +302,7 @@ void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
         Rect option_rect = position_nav_cluster_option(i, ui_manager.nav_cluster.layout);
 
 
-        u_int64_t background_color = static_cast<uint64_t>(BackgroundColor::purple);
+        u_int64_t background_color = pick_random_background_color();
         std::string button_label = return_string_from_enum_index(i); 
         ncplane *plane = init_nav_option_plane(ui_manager.main_screen,option_rect, button_label);
         NavId nav_id = static_cast<NavId>(i);

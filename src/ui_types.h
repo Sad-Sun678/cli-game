@@ -1,6 +1,7 @@
 #pragma once
 
 #include <notcurses/notcurses.h>
+#include <array>
 #include <functional>
 #include <stdexcept>
 #include <string>
@@ -42,6 +43,24 @@ enum class BackgroundColor : uint64_t{
     gray   = NCCHANNELS_INITIALIZER(255, 255, 255, 100, 100, 100),
     black  = NCCHANNELS_INITIALIZER(255, 255, 255,   0,   0,   0)
 };
+
+// Every BackgroundColor in order, so colors can be counted and picked by index.
+// Keep in sync with the enum when adding a color.
+constexpr std::array<BackgroundColor, 9> ALL_BACKGROUND_COLORS = {
+    BackgroundColor::green,
+    BackgroundColor::purple,
+    BackgroundColor::orange,
+    BackgroundColor::blue,
+    BackgroundColor::red,
+    BackgroundColor::yellow,
+    BackgroundColor::cyan,
+    BackgroundColor::gray,
+    BackgroundColor::black
+};
+
+int count_background_colors(){
+    return static_cast<int>(ALL_BACKGROUND_COLORS.size());
+}
 
 Prompt string_to_prompt(std::string &string){
         if(string == "planting_prompt"){

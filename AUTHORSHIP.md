@@ -195,6 +195,19 @@ gray and black. Same day, at Jimmy's request, the five call sites were swapped t
 `background_color` in `init_nav_cluster_for_ui_manager`. Only the initializers changed —
 variable names and types left as they were.
 
+### Random background color, 2026-10-17
+
+Agent, at Jimmy's request; he specified count-then-roll. In `ui_types.h`:
+`ALL_BACKGROUND_COLORS` (`constexpr std::array` listing every `BackgroundColor`, because the
+enum's values are channel pairs, not 0..N, and C++ can't loop over an enum) and
+`count_background_colors` (returns its size). In `ui_manager.h`:
+`pick_random_background_color` calls `count_background_colors` itself, rolls an index with
+`generate_rand_int`, and returns the color cast to `uint64_t`. Jimmy confirmed the count is
+called inside (no parameter). At his request black is excluded from picks: the function
+rerolls in a `while` loop until the color isn't `BackgroundColor::black` (the reroll was the
+agent's choice of how; black stays in `ALL_BACKGROUND_COLORS`). Wired in: the nav loop in
+`init_nav_cluster_for_ui_manager` sets `background_color = pick_random_background_color()`.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |
