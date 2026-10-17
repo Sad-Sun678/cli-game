@@ -39,21 +39,21 @@ digraph click_pipeline {
     subgraph cluster_find {
         label="A. Find every plane under the click";
         detect      [label="detect_ui_click_intention", URL="\ref detect_ui_click_intention"];
-        overlapping [label="5. get_overlapping_clicked_planes\ncall your push_* here\n(outside the open_screen switch if it's on every\nscreen, inside it if it belongs to one screen)", fillcolor="#ffb3b3", URL="\ref get_overlapping_clicked_planes"];
-        push_on_hit [label="6. push_*_on_hit\nwrite one: loop over candidates,\nbuild keys, push if hit", fillcolor="#ffb3b3", URL="\ref push_nav_action_on_hit"];
+        overlapping [label="5. collect_hits\ncall your push_* here\n(outside the open_screen switch if it's on every\nscreen, inside it if it belongs to one screen)", fillcolor="#ffb3b3", URL="\ref collect_hits"];
+        push_on_hit [label="6. push_*_hits\nwrite one: loop over candidates,\nbuild keys, push if hit", fillcolor="#ffb3b3", URL="\ref push_nav_hits"];
         build_keys  [label="4. build_*_interaction_keys\n(copy build_nav_interaction_keys)", fillcolor="#ffd59a", URL="\ref build_nav_interaction_keys"];
     }
 
     subgraph cluster_hit {
         label="B. Hit-test one candidate";
-        get_clicked    [label="7. get_clicked_plane\nadd a branch", fillcolor="#ffd59a", URL="\ref get_clicked_plane"];
-        make_clicked   [label="make_clicked_plane\n(or resolve_dialog_clicked_plane\nfor per-button hit-testing)", URL="\ref make_clicked_plane"];
+        get_clicked    [label="7. hit_test_plane\nadd a branch", fillcolor="#ffd59a", URL="\ref hit_test_plane"];
+        make_clicked   [label="find_clicked_cell: records which cell\nor find_clicked_dialog_button:\nrecords which button", URL="\ref find_clicked_cell"];
         get_plane_node [label="8. get_plane\nadd a case: return your ncplane*", fillcolor="#ffd59a", URL="\ref get_plane"];
     }
 
     subgraph cluster_pick {
         label="C. Pick the topmost hit";
-        topmost [label="get_topmost_clicked_plane\n(z-order)", URL="\ref get_topmost_clicked_plane"];
+        topmost [label="pick_topmost_hit\n(z-order)", URL="\ref pick_topmost_hit"];
     }
 
     subgraph cluster_act {

@@ -157,6 +157,19 @@ empty `none` case, and the old `else` in `build_interactable_for_nav_option` bec
 enum value now warns at every one of these instead of the click silently doing nothing. See
 `docs/click_pipeline.md`.
 
+### Click pipeline rename, 2026-10-17
+
+Agent, handed-off chore, at Jimmy's request. Mechanical rename only, no logic changed; Jimmy
+chose the names. In `click_input.h` (plus one call in `main.cpp` and the diagram in
+`docs/click_pipeline.md`): `ClickedPlane` -> `HitTestResult`, `get_clicked_plane` ->
+`hit_test_plane`, `make_clicked_plane` -> `find_clicked_cell`, `resolve_dialog_clicked_plane`
+-> `find_clicked_dialog_button`, `push_{dialog,garden}_interaction_on_hit` /
+`push_nav_action_on_hit` -> `push_{dialog,garden,nav}_hits`, `build_interaction_values` ->
+`build_dialog_interaction_values`, `get_overlapping_clicked_planes` -> `collect_hits`,
+`get_topmost_clicked_plane` -> `pick_topmost_hit`, `handle_input_timout` ->
+`handle_input_timeout`. Locals followed: `clicked_planes` -> `hits`, `top_clicked` ->
+`topmost_hit`, `clicked_plane` -> `hit_result`, and `cp` -> `candidate` in `pick_topmost_hit`.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

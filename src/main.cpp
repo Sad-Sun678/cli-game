@@ -128,7 +128,7 @@ int main() {
 
             notcurses_render(ui_manager.terminal);
 
-            handle_input_timout(timepoint);
+            handle_input_timeout(timepoint);
 
             uint32_t key = notcurses_get(ui_manager.terminal, &timepoint, &input);
 
