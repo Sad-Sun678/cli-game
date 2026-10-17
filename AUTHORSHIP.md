@@ -170,6 +170,31 @@ chose the names. In `click_input.h` (plus one call in `main.cpp` and the diagram
 `handle_input_timeout`. Locals followed: `clicked_planes` -> `hits`, `top_clicked` ->
 `topmost_hit`, `clicked_plane` -> `hit_result`, and `cp` -> `candidate` in `pick_topmost_hit`.
 
+### Nav cluster layout, 2026-10-17
+
+Agent, at Jimmy's request, after a design discussion where he chose the approach and the
+fill order (columns of 4, top to bottom, then the next column to the right). In
+`ui_manager.h`: new `NavClusterLayout` struct (start position, button size,
+`buttons_per_column`, `column_gap`, all with default member initializers), held as
+`NavCluster::layout`. `position_nav_cluster_option` rewritten: takes the button index and
+the layout, returns a `Rect`, and works out row/column from the index with `%` and `/`
+instead of taking mutable offsets by reference. In `init_nav_cluster_for_ui_manager` only the
+`x_offset`/`y_offset` locals and the `y_offset += 1` line went; the rest of the loop is
+unchanged. `column_gap = 1` was the agent's pick — Jimmy didn't specify spacing.
+
+### BackgroundColor enum, 2026-10-17
+
+Agent, at Jimmy's request. In `ui_types.h`: `enum class BackgroundColor : uint64_t`, each
+value an `NCCHANNELS_INITIALIZER` with white foreground. Jimmy chose the names (lowercase) and
+green / purple / orange / blue / red. `green` (0,100,0) and `purple` (217,0,255) are the values
+already used in the code. The agent picked the RGB for orange/blue/red and added yellow, cyan,
+gray and black. Same day, at Jimmy's request, the five call sites were swapped to
+`static_cast<uint64_t>(BackgroundColor::...)` (his choice of the cast over a plain enum):
+`panel_color` in `draw_player_stat_panel` (`main.cpp`), `draw_dialog_panel` (`dialog.h`) and
+`draw_garden_panel` (`garden.h`); the `ncplane_set_base` call in `wipe_plane`; and
+`background_color` in `init_nav_cluster_for_ui_manager`. Only the initializers changed —
+variable names and types left as they were.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

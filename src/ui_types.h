@@ -30,6 +30,19 @@ enum class Prompt{
     none
 };
 
+// Channel pairs for ncplane_set_base: white text on each background color.
+enum class BackgroundColor : uint64_t{
+    green  = NCCHANNELS_INITIALIZER(255, 255, 255,   0, 100,   0),
+    purple = NCCHANNELS_INITIALIZER(255, 255, 255, 217,   0, 255),
+    orange = NCCHANNELS_INITIALIZER(255, 255, 255, 255, 140,   0),
+    blue   = NCCHANNELS_INITIALIZER(255, 255, 255,   0,   0, 200),
+    red    = NCCHANNELS_INITIALIZER(255, 255, 255, 200,   0,   0),
+    yellow = NCCHANNELS_INITIALIZER(255, 255, 255, 200, 170,   0),
+    cyan   = NCCHANNELS_INITIALIZER(255, 255, 255,   0, 150, 170),
+    gray   = NCCHANNELS_INITIALIZER(255, 255, 255, 100, 100, 100),
+    black  = NCCHANNELS_INITIALIZER(255, 255, 255,   0,   0,   0)
+};
+
 Prompt string_to_prompt(std::string &string){
         if(string == "planting_prompt"){
             return Prompt::planting_prompt;

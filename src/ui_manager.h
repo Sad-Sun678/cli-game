@@ -16,8 +16,18 @@ struct NavOption{
 
 };
 
+// Fixed placement settings for the nav buttons. Buttons fill a column top to bottom,
+// then the next column starts to the right.
+struct NavClusterLayout{
+    CellPosition start = {.y = 0, .x = 20};
+    Size button_size = {.rows = 1, .cols = 6};
+    int buttons_per_column = 4;
+    int column_gap = 1; // blank cells between one column of buttons and the next
+};
+
 struct NavCluster{
     std::unordered_map<NavId, NavOption> nav_planes;
+    NavClusterLayout layout;
 };
 
 struct UiManager{
@@ -48,7 +58,7 @@ int handle_ncurses_fail_open(notcurses* terminal){
 }
 void wipe_plane(ncplane *plane){
     ncplane_erase(plane);
-    ncplane_set_base(plane," ", 0 ,NCCHANNELS_INITIALIZER(255,255,255,0,0,0) );
+    ncplane_set_base(plane," ", 0 ,static_cast<uint64_t>(BackgroundColor::black) );
 };
 void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
@@ -205,11 +215,16 @@ ncplane* init_nav_option_plane(ncplane *screen, Rect &rect,std::string &button_l
     return player_plane;
 };
 
-void position_nav_cluster_option(int &x_offset, int &y_offset, Rect &option_rect){
-        option_rect.position.y = 0 + y_offset;
-        option_rect.position.x = 20 + x_offset;
-        option_rect.size.rows = 1;
-        option_rect.size.cols = 6;
+Rect position_nav_cluster_option(int button_index, NavClusterLayout const &layout){
+    int column = button_index / layout.buttons_per_column;
+    int row = button_index % layout.buttons_per_column;
+    int column_width = layout.button_size.cols + layout.column_gap;
+
+    Rect option_rect;
+    option_rect.position.y = layout.start.y + row * layout.button_size.rows;
+    option_rect.position.x = layout.start.x + column * column_width;
+    option_rect.size = layout.button_size;
+    return option_rect;
 }
 void open_shop_screen(UiManager *ui_manager){
     ui_manager -> open_screen = GameScreens::shop;
@@ -270,17 +285,13 @@ std::function<void()> determine_nav_option_lambda(NavOption &nav_option, UiManag
 
 void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
     std::vector<NavOption> options;
-    int x_offset = 0;
-    int y_offset = 0;
 
     for(int i = 0; i < static_cast<int>(NavId::none); i++){
 
-        Rect option_rect;
-        position_nav_cluster_option(x_offset, y_offset, option_rect);
-        y_offset += 1; 
+        Rect option_rect = position_nav_cluster_option(i, ui_manager.nav_cluster.layout);
 
 
-        u_int64_t background_color NCCHANNELS_INITIALIZER(255,255,255, 217, 0, 255);
+        u_int64_t background_color = static_cast<uint64_t>(BackgroundColor::purple);
         std::string button_label = return_string_from_enum_index(i); 
         ncplane *plane = init_nav_option_plane(ui_manager.main_screen,option_rect, button_label);
         NavId nav_id = static_cast<NavId>(i);

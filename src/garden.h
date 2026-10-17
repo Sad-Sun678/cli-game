@@ -88,7 +88,7 @@ void draw_x_at_selected_plot(Garden &garden){
 
 void draw_garden_panel(Garden &garden) {
     ncplane_erase(garden.panel);
-    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    u_int64_t panel_color = static_cast<uint64_t>(BackgroundColor::green);
     ncplane_set_base(garden.panel, ".", 0, panel_color);
     draw_plant_icons(garden);
     draw_x_at_selected_plot(garden);

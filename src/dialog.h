@@ -58,7 +58,7 @@ void init_dialog_panel(ncplane *screen, DialogBox &dialog) {
 }
 
 void draw_dialog_panel(DialogBox &dialog) {
-    uint64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    uint64_t panel_color = static_cast<uint64_t>(BackgroundColor::green);
     ncplane_set_base(dialog.panel, " ", 0, panel_color);
     ncplane_putstr_yx(dialog.panel, 0, 2, dialog.question.text.c_str());
     for (size_t i = 0; i < dialog.buttons.size(); i++) {

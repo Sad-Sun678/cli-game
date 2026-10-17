@@ -30,7 +30,7 @@ ncplane *init_player_stat_panel(ncplane *screen) {
 }
 
 void draw_player_stat_panel(ncplane *player_stat_panel, const Player &player){
-    u_int64_t panel_color NCCHANNELS_INITIALIZER(255, 255, 255, 0, 100, 0);
+    u_int64_t panel_color = static_cast<uint64_t>(BackgroundColor::green);
     std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);    
     ncplane_putstr_yx(player_stat_panel, 0, 0, player.name.c_str());
     ncplane_putstr_yx(player_stat_panel, 1, 0, weed_amount_str.c_str());
