@@ -12,6 +12,7 @@
 #include <game_manager.h>
 #include <click_input.h>
 #include <button_bindings.h>
+#include <shop_screen.h>
 
 using namespace std::chrono;
 
@@ -48,6 +49,18 @@ void draw_nav_cluster(UiManager &ui_manager){
     }
 };
 
+void draw_shop_screen(UiManager &ui_manager){
+    ShopCluster &cluster = ui_manager.shop_screen.shop_cluster;
+    for(auto i = cluster.sell_options.button_cluster.begin(); i != cluster.sell_options.button_cluster.end(); i++){
+        SellOption &sell_option = i -> second;
+        std::string label = convert_sell_label_to_string(sell_option.label);
+        // calculate_centered_x works for rows too: the text is 1 row tall
+        int label_y = calculate_centered_x(sell_option.rect.size.rows, 1);
+        int label_x = calculate_centered_x(sell_option.rect.size.cols, static_cast<int>(label.length()));
+        ncplane_putstr_yx(sell_option.panel, label_y, label_x, label.c_str());
+        ncplane_set_base(sell_option.panel, " ", 0, sell_option.background_color);
+    }
+}
 
 void show_debug_message(ncplane* main_screen, const std::string &message){
     CellPosition debug_location = {10,60};
@@ -73,6 +86,7 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
             }
             case(GameScreens::shop):{
                 draw_player_stat_panel(stat_panel,player);
+                draw_shop_screen(ui_manager);
                 break;
             }
             case(GameScreens::none):{
@@ -152,7 +166,6 @@ int main() {
                 handle_dialog_draws(ui_manager.dialog_manager);
             }
         }
-
         notcurses_stop(ui_manager.terminal);
         return EXIT_SUCCESS;
     } else {

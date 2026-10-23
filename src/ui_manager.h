@@ -4,6 +4,7 @@
 #include <dialog.h>
 #include <player.h>
 #include <ui_types.h>
+#include <shop_screen.h>
 #include <notcurses/notcurses.h>
 
 struct NavOption{
@@ -21,7 +22,7 @@ struct NavOption{
 struct NavClusterLayout{
     CellPosition start = {.y = 0, .x = 20};
     Size button_size = {.rows = 1, .cols = 6}; // cols is overwritten at init by decide_nav_button_width
-    int buttons_per_column = 4;
+    int buttons_per_column = 3;
     int column_gap = 1; // blank cells between one column of buttons and the next
 };
 
@@ -32,6 +33,7 @@ struct NavCluster{
 
 struct UiManager{
     GardenScreen garden_screen;
+    ShopScreen shop_screen;
     DialogManager dialog_manager;
     GameScreens open_screen;
     NavCluster nav_cluster;
@@ -334,6 +336,9 @@ void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
         ui_manager.nav_cluster.nav_planes[key] = option;
     }
 }
+void init_shop_screen_for_ui_manager(UiManager &ui_manager){
+    init_shop_screen(ui_manager.shop_screen, ui_manager.main_screen);
+}
 void init_ui_manager(UiManager &ui_manager){
     //init ncurses 
     ui_manager.terminal = init_ncurses();
@@ -346,6 +351,8 @@ void init_ui_manager(UiManager &ui_manager){
 
         Rect garden_rect = {.position {3, 20}, .size = {10, 20}};
         init_garden_screen_for_ui_manager(ui_manager, garden_rect);
+
+        init_shop_screen_for_ui_manager(ui_manager);
 
         init_dialog_boxes_for_ui_manager(ui_manager);
 
