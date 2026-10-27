@@ -100,13 +100,13 @@ void display_planting_prompt_if_dialog_not_open(DialogManager &dialog_manager){
     }
 }
 
-void handle_plot_button_click(UiManager &ui_manager){
+void handle_plot_button_click(UiManager &ui_manager, CellPosition clicked_plot){
     Garden &garden = ui_manager.garden_screen.garden;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
-    // Already translated to garden-panel coordinates by the hit-test in build_click_intent.
     CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
 
     if ( !check_if_any_plots_selected(garden)){
+        pending_plot = clicked_plot;
         Plot &selected_plot = get_plot_at(garden, pending_plot);
         set_plot_at_selected_true(ui_manager,pending_plot);
         if(selected_plot.occupied){
@@ -129,7 +129,6 @@ std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
     UiInteractable plot_button;
 
     plot_button.enabled = true;
-    plot_button.on_click = [&ui_manager](){handle_plot_button_click(ui_manager);};
 
     Garden &garden = ui_manager.garden_screen.garden;
 
@@ -137,7 +136,10 @@ std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
 
         for(size_t j = 0; j < garden.plots[i].size(); j++){
 
-            plot_button.position_in_panel = {static_cast<int>(i),static_cast<int>(j)};
+            CellPosition plot_position = {static_cast<int>(i),static_cast<int>(j)};
+            plot_button.hitbox = {plot_position, {1, 1}};
+            // plot_position is copied into the lambda, so each plot's button remembers its own cell
+            plot_button.on_click = [&ui_manager, plot_position](){handle_plot_button_click(ui_manager, plot_position);};
             plot_button_vector.push_back(plot_button);
 
         }
@@ -265,7 +267,6 @@ void open_garden_screen(UiManager *ui_manager){
 
 UiInteractable build_interactable_for_nav_option(NavId &nav_id){
     UiInteractable nav_button;
-    nav_button.position_in_panel = {-1,-1}; // default garbage pending hitbox rect switchover in UiInteractable struct
     switch(nav_id){
         case(NavId::shop):{
             nav_button.label = "shop"; // dont read this value truth is in the NavId
@@ -294,6 +295,7 @@ NavOption build_nav_option(ncplane *plane, Rect &rect, u_int64_t &background_col
     option.label = label;
     option.nav_id = nav_id;
     option.button = build_interactable_for_nav_option(nav_id);
+    option.button.hitbox = {{0, 0}, rect.size}; // the button fills its whole plane
     return option;
 }
 

@@ -220,6 +220,64 @@ its loop writing that width into `layout.button_size.cols`; a comment on `NavClu
 text_length)`. In `main.cpp`'s `draw_nav_cluster`: the label's hardcoded x of `1` replaced by
 a `label_x` local from `calculate_centered_x`.
 
+### Click pipeline teardown, 2026-10-27
+
+Agent, handed-off chore, at Jimmy's request: clearing the old pipeline before he writes its
+replacement (plan in TODO.md, "Click pipeline rewrite"). **Deletion only, no new logic.**
+`click_input.h` is down to its includes and `handle_input_timeout` (unchanged). Removed from
+it: the `*InteractionValues` structs, `InteractionKeys`, `HitTestResult`, `ClickIntent`, and
+every function from `get_dialog_plane` to `handle_intended_click`, along with Jimmy's
+uncommitted shop additions to them. Removed from `ui_types.h`: `InteractionType`. In
+`main.cpp`: the `detect_ui_click_intention` / `handle_intended_click` call replaced by a
+one-line TODO comment. The click pipeline rename entry above now describes code that no
+longer exists.
+
+### New click pipeline + `Rect` hitbox, 2026-10-27
+
+Agent, at Jimmy's request ("just fix it"), after he asked which design fit his objects and
+the agent recommended one entry per button. **New logic, all agent-written, not yet
+reviewed by Jimmy.**
+
+- `click_input.h`: `ClickTarget` (a plane + a pointer to the `UiInteractable` on it),
+  `add_{nav,dialog,garden,shop}_click_targets`, `gather_click_targets` (nav and open
+  dialogs on every screen, then the open screen's own targets), `is_click_on_plane`,
+  `is_target_plane`, `find_topmost_clicked_plane` (walks the pile top-down; the first
+  target plane under the click wins, so a plane blocks the ones beneath it),
+  `find_clicked_button` (enabled button whose hitbox holds the plane-local click), and
+  `handle_click`, called from `main.cpp` where the old pipeline was.
+- `ui_types.h`: `UiInteractable::position_in_panel` replaced by `Rect hitbox` (the TODO
+  item "After the shop: `UiInteractable` hitbox"). `Rect`/`Size` moved above it, and
+  `rect_contains` added.
+- Hitbox call sites: `init_dialog_buttons` and `draw_dialog_panel` (dialog.h),
+  `init_sell_option_interactable` (shop_screen.h, the whole plane), `build_nav_option`
+  (ui_manager.h, the whole plane; the `{-1,-1}` placeholder line in
+  `build_interactable_for_nav_option` went), and the `tests/tests.cpp` fixture.
+- `build_plot_interactables`: each plot's `on_click` lambda is built inside the loop and
+  captures its own `plot_position` by value. `handle_plot_button_click` gained a
+  `CellPosition clicked_plot` parameter and sets `pending_plot` from it (only when no plot
+  is selected, same as the old `build_garden_panel_click_intent`). The stale comment there
+  went.
+- `get_clicked_dialog_button_index` (dialog.h) deleted. Nothing called it any more.
+
+### Sell button actions assigned after build, 2026-10-27
+
+Agent, handed-off chore, at Jimmy's request (his design: pull the `on_click` assignment out
+of init and run it once everything is built). In `shop_screen.h`: `decide_sell_option_action`
+gained a `SellCounter &counter` parameter (the switch body is unchanged; Jimmy wires it).
+The `on_click` line left `init_sell_option_interactable`. New `assign_sell_option_actions`
+loops `button_cluster` and sets each `on_click`, called at the end of `init_shop_screen` once
+the cluster sits in `UiManager`.
+
+### Player and economy wired into sell actions, 2026-10-27
+
+Agent, direct request. `decide_sell_option_action` gained `Player &player` and
+`Economy &economy` parameters; the sell case's lambda now captures
+`[&counter, &player, &economy]` with an empty body (Jimmy writes the sell logic).
+`shop_screen.h` includes `player.h` and `economy.h`. `assign_sell_option_actions` moved from
+`shop_screen.h` to `button_bindings.h` and now takes `GameManager &` (Jimmy's call), pulling
+out the sell cluster, player and economy itself; `shop_screen.h` can't see `GameManager`.
+Its call moved out of `init_shop_screen` into `main()`, right after `init_ui_manager`.
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

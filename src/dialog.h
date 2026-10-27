@@ -63,7 +63,7 @@ void draw_dialog_panel(DialogBox &dialog) {
     ncplane_putstr_yx(dialog.panel, 0, 2, dialog.question.text.c_str());
     for (size_t i = 0; i < dialog.buttons.size(); i++) {
         const auto &button = dialog.buttons[i];
-        ncplane_putstr_yx(dialog.panel, button.position_in_panel.y, button.position_in_panel.x, button.label.c_str());
+        ncplane_putstr_yx(dialog.panel, button.hitbox.position.y, button.hitbox.position.x, button.label.c_str());
     }
     ncplane_move_top(dialog.panel);
 }
@@ -132,8 +132,8 @@ void init_dialog_buttons(DialogBox &dialog) {
     no_pos.x = dialog.rect.size.cols / 4 * 3;
     no_pos.y = 2;
 
-    UiInteractable yes_button = {yes_pos, "Y", true};
-    UiInteractable no_button = {no_pos, "N", true};
+    UiInteractable yes_button = {{yes_pos, {1, 1}}, "Y", true};
+    UiInteractable no_button = {{no_pos, {1, 1}}, "N", true};
 
     dialog.buttons.push_back(yes_button);
     dialog.buttons.push_back(no_button);
@@ -144,20 +144,6 @@ void hide_dialog_panel(DialogBox &dialog) {
     ncplane_erase(dialog.panel);
     dialog.open = false;
 }
-
-int get_clicked_dialog_button_index(DialogBox &dialog, CellPosition clicked_pos) {
-    int index_clicked = -1;
-    for (size_t i = 0; i < dialog.buttons.size(); i++) {
-        if (dialog.buttons[i].enabled) {
-            const UiInteractable &button = dialog.buttons[i];
-            if (clicked_pos.x == button.position_in_panel.x &&
-                clicked_pos.y == button.position_in_panel.y) {
-                index_clicked = static_cast<int>(i);
-            }
-        }
-    }
-    return index_clicked;
-};
 
 Question init_question_obj(Prompt key, std::string text){
     Question question = {

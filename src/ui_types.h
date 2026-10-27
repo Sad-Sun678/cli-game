@@ -2,9 +2,17 @@
 
 #include <notcurses/notcurses.h>
 #include <array>
+#include <cstdio>
 #include <functional>
 #include <stdexcept>
 #include <string>
+
+inline std::string float_to_string(float value, int precision = 2) {
+    std::string format = "%." + std::to_string(precision) + "f";
+    char buffer[50];
+    std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
+    return std::string(buffer);
+}
 
 enum class GameScreens{
     garden,
@@ -15,13 +23,6 @@ enum class GameScreens{
 enum class NavId{
     shop,
     garden,
-    none
-};
-
-enum class InteractionType{
-    garden_panel,
-    dialog_panel,
-    nav_panel,
     none
 };
 
@@ -86,13 +87,6 @@ struct CellPosition {
     int x;
 };
 
-struct UiInteractable {
-    CellPosition position_in_panel;
-    std::string label;
-    bool enabled;
-    std::function<void()> on_click = [](){};
-};
-
 struct Size {
     int rows;
     int cols;
@@ -101,6 +95,19 @@ struct Size {
 struct Rect{
     CellPosition position;
     Size size;
+};
+
+bool rect_contains(const Rect &rect, CellPosition position){
+    bool inside_rows = position.y >= rect.position.y && position.y < rect.position.y + rect.size.rows;
+    bool inside_cols = position.x >= rect.position.x && position.x < rect.position.x + rect.size.cols;
+    return inside_rows && inside_cols;
+}
+
+struct UiInteractable {
+    Rect hitbox; // local to the plane the button sits on; a one-cell button is size {1, 1}
+    std::string label;
+    bool enabled;
+    std::function<void()> on_click = [](){};
 };
 struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, const char *name) {
     struct ncplane_options opts = {.y = y,

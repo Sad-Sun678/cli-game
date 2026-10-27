@@ -12,7 +12,7 @@ struct WeedPriceData{
     float oversupply_price_discount = 0.0f;
 };
 struct Economy{
-    std::variant<WeedPriceData> drug_price_data;
+    WeedPriceData weed_price_data;
 };
 
 float calculate_single_flower_value(Flower &flower, WeedPriceData &weed_price_data){
@@ -26,5 +26,10 @@ float calculate_single_flower_value(Flower &flower, WeedPriceData &weed_price_da
     return total_value; 
 }
 
+
+
+void sell_weed(Player &player, float amount, WeedPriceData &price_data){
+    //THIS WILL NEVER BE CALLED WITHOUT CHECKING IF SELLING MORE THAN THEY HAVE
+}
 
 #endif // ECONOMY_H

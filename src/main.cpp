@@ -16,13 +16,6 @@
 
 using namespace std::chrono;
 
-std::string float_to_string(float value, int precision = 2) {
-    std::string format = "%." + std::to_string(precision) + "f";
-    char buffer[50];
-    std::snprintf(buffer, sizeof(buffer), format.c_str(), value);
-    return std::string(buffer);
-}
-
 ncplane *init_player_stat_panel(ncplane *screen) {
     struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
     ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
@@ -54,12 +47,16 @@ void draw_shop_screen(UiManager &ui_manager){
     for(auto i = cluster.sell_options.button_cluster.begin(); i != cluster.sell_options.button_cluster.end(); i++){
         SellOption &sell_option = i -> second;
         std::string label = convert_sell_label_to_string(sell_option.label);
-        // calculate_centered_x works for rows too: the text is 1 row tall
+        // calculate_centered_x works for rows too: the text is 1 row tallfor(auto i = cluster.sell_options.counter.)
         int label_y = calculate_centered_x(sell_option.rect.size.rows, 1);
         int label_x = calculate_centered_x(sell_option.rect.size.cols, static_cast<int>(label.length()));
         ncplane_putstr_yx(sell_option.panel, label_y, label_x, label.c_str());
         ncplane_set_base(sell_option.panel, " ", 0, sell_option.background_color);
     }
+    ncplane_set_base(cluster.sell_options.counter.panel, " ", 0, cluster.sell_options.counter.background_color);
+    int count_y = calculate_centered_x(cluster.sell_options.counter.rect.size.rows, 1);
+    int count_x = calculate_centered_x(cluster.sell_options.counter.rect.size.cols, static_cast<int>(float_to_string(cluster.sell_options.counter.amount).length()));
+    ncplane_putstr_yx(cluster.sell_options.counter.panel, count_y, count_x, float_to_string(cluster.sell_options.counter.amount).c_str());
 }
 
 void show_debug_message(ncplane* main_screen, const std::string &message){
@@ -104,7 +101,6 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
 
 int main() {
 
-
     GameManager game_manager = {
         .ui_manager = {},
         .player = {"John Ouid", 0.0f, 0.0f, {}, {}},
@@ -112,6 +108,9 @@ int main() {
     };
     UiManager &ui_manager = game_manager.ui_manager;
     init_ui_manager(ui_manager);
+    // Done here, not in init_shop_screen, because the sell button needs the player and economy,
+    // which UiManager can't see. All live in game_manager, so the lambdas' references stay valid.
+    assign_sell_option_actions(game_manager);
 
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
         struct timespec timepoint = {};
@@ -156,10 +155,7 @@ int main() {
             } else if (key == NCKEY_BUTTON1) {
                 // input.y / input.x are the clicked cell, counted from the top-left of the terminal.
                 ui_manager.clicked_pos = {input.y, input.x};
-                ClickIntent click_intent = detect_ui_click_intention(ui_manager.clicked_pos, ui_manager);
-                if(click_intent.target){
-                    handle_intended_click(click_intent);
-                }
+                handle_click(ui_manager, ui_manager.clicked_pos);
                 if (translate_abs(stat_panel, ui_manager.clicked_pos) == true) {
                     ncplane_putstr_yx(ui_manager.main_screen, 10, 0, "Clicked on player stat panel!");
                 }

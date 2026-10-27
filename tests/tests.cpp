@@ -61,7 +61,7 @@
 
 Plot init_harvest_plot_test_case_data(){
     UiInteractable plot_button = {
-        .position_in_panel ={0,0},
+        .hitbox = {{0, 0}, {1, 1}},
         .label = "H",
         .enabled = true,
         .on_click = [](){}

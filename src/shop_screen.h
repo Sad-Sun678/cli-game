@@ -1,5 +1,7 @@
 #pragma once
 #include <ui_types.h>
+#include <player.h>
+#include <economy.h>
 #include <unordered_map>
 #include <vector>
 
@@ -15,6 +17,7 @@ struct SellCounter {
     std::string label;
     float amount;
     Rect rect;
+    uint64_t background_color;
 };
 
 struct SellOption{
@@ -29,8 +32,8 @@ struct ForSale {};
 
 struct SellClusterLayout{
     CellPosition starting_pos = {10,20};
-    Size operator_button_size = {5,5};
-    Size counter_display_size = {5,20}; 
+    Size operator_button_size = {3,5};
+    Size counter_display_size = {3,15}; 
     int button_gap = 1;
 };
 
@@ -71,19 +74,33 @@ std::string convert_sell_label_to_string(const SellLabel& label){
     return "none";
 }
 
-std::function<void()> decide_sell_option_action(SellOption &sell_option){
+void add_to_counter(SellCounter &counter){
+    counter.amount += 1.0f;
+}
+void subtract_from_counter(SellCounter &counter){
+    if(counter.amount > 0){
+        counter.amount -= 1.0f;
+    }
+}
+// void sell_weed(Player &player, SellCounter &counter, Economy &economy){
+//     if(counter.amount - player.weed_amount >= 0){
+        
+//     }
+// }
+
+std::function<void()> decide_sell_option_action(SellOption &sell_option, SellCounter &counter, Player &player, Economy &economy){
     switch(sell_option.label){
         case(SellLabel::add):{
             // add x to on screen sell counter w/o adding more than the player has;
-            return [](){};
+            return [&counter](){add_to_counter(counter);};
         }
         case(SellLabel::subtract):{
             // sub x to on screen sell counter w/o going negative;
-            return [](){};
+            return [&counter](){subtract_from_counter(counter);};
         }
         case(SellLabel::sell):{
             // sell amount shown in sell counter and reset counter; 
-            return [](){};
+            return [&counter, &player, &economy](){};
         }
         case(SellLabel::none):{
             return[](){};
@@ -146,9 +163,8 @@ Rect build_sell_option_rect(SellOption &sell_option, const SellClusterLayout &cl
 void init_sell_option_interactable(SellOption &sell_option){
     // SellOption needs all other data initalized before this is called !~ 
     UiInteractable &ui_interactable = sell_option.button;
-    ui_interactable.position_in_panel = sell_option.rect.position;
+    ui_interactable.hitbox = {{0, 0}, sell_option.rect.size}; // the button fills its whole plane
     ui_interactable.label = convert_sell_label_to_string(sell_option.label);
-    ui_interactable.on_click = decide_sell_option_action(sell_option);
     // Could add a check to only enable the button on player having anything to sell or not 
     ui_interactable.enabled = true;
 };
@@ -165,7 +181,8 @@ SellCounter build_sell_counter(const SellClusterLayout &cluster_layout){
     SellCounter counter;
     counter.rect = make_display_counter_rect(cluster_layout);
     counter.amount = 0.0f;
-    counter.label = "0";
+    counter.label = float_to_string(counter.amount);
+    counter.background_color = NCCHANNELS_INITIALIZER(255,255,255,0,0,0);
     // counter.panel = ncplane_create(screen, &options);
     return counter;
     
