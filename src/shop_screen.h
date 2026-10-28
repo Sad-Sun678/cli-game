@@ -219,7 +219,24 @@ void refresh_inventory_display(InventoryDisplay &inventory_display, const Player
     inventory_display.has_selection = false;
 }
 
-std::function<void()> decide_sell_option_action(SellOption &sell_option, SellCounter &counter, Player &player, Economy &economy){
+// Sells the counter's grams of the selected inventory row, then resets the counter.
+// Does nothing with no row selected, an empty counter, or more grams than the row holds.
+void sell_selected_weed(InventoryDisplay &inventory_display, SellCounter &counter, Player &player, Economy &economy){
+    if(!inventory_display.has_selection || counter.amount <= 0.0f){
+        return;
+    }
+    const InventoryOption &selected_row = inventory_display.options[inventory_display.selected_option];
+    const Flower &flower = player.harvest_vector[selected_row.harvest_index].flowers[selected_row.flower_index];
+    float grams_in_row = flower.size * static_cast<float>(flower.quantity);
+    if(counter.amount > grams_in_row){
+        return;
+    }
+
+    sell_weed(player, selected_row.harvest_index, selected_row.flower_index, counter.amount, economy.weed_price_data);
+    counter.amount = 0.0f;
+}
+
+std::function<void()> decide_sell_option_action(SellOption &sell_option, SellCounter &counter, InventoryDisplay &inventory_display, Player &player, Economy &economy){
     switch(sell_option.label){
         case(SellLabel::add):{
             // add x to on screen sell counter w/o adding more than the player has;
@@ -231,7 +248,7 @@ std::function<void()> decide_sell_option_action(SellOption &sell_option, SellCou
         }
         case(SellLabel::sell):{
             // sell amount shown in sell counter and reset counter; 
-            return [&counter, &player, &economy](){};
+            return [&inventory_display, &counter, &player, &economy](){sell_selected_weed(inventory_display, counter, player, economy);};
         }
         case(SellLabel::none):{
             return[](){};

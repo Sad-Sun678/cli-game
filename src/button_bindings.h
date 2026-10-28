@@ -160,11 +160,12 @@ std::vector<DialogComponents> build_child_button_components(DialogBox &dialog_bo
 // Lives here rather than shop_screen.h because shop_screen.h is included before GameManager exists.
 void assign_sell_option_actions(GameManager &game_manager){
     SellCluster &sell_cluster = game_manager.ui_manager.shop_screen.shop_cluster.sell_options;
+    InventoryDisplay &inventory_display = game_manager.ui_manager.shop_screen.shop_cluster.inventory_display;
     Player &player = game_manager.player;
     Economy &economy = game_manager.economy;
 
     for(auto &[sell_label, sell_option] : sell_cluster.button_cluster){
-        sell_option.button.on_click = decide_sell_option_action(sell_option, sell_cluster.counter, player, economy);
+        sell_option.button.on_click = decide_sell_option_action(sell_option, sell_cluster.counter, inventory_display, player, economy);
     }
 }
 
