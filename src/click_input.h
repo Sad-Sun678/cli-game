@@ -60,6 +60,9 @@ void add_shop_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &tar
     for(InventoryOption &option : ui_manager.shop_screen.shop_cluster.inventory_display.options){
         targets.push_back({option.panel, &option.button});
     }
+    for(auto &increment_option: ui_manager.shop_screen.shop_cluster.sell_options.increment_cluster.amount_buttons){
+        targets.push_back({increment_option.panel, &increment_option.button});
+    }
 }
 
 // Everything that can be clicked right now. Built fresh on every click so no pointer

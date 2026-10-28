@@ -53,10 +53,18 @@ void draw_shop_screen(UiManager &ui_manager){
         ncplane_putstr_yx(sell_option.panel, label_y, label_x, label.c_str());
         ncplane_set_base(sell_option.panel, " ", 0, sell_option.background_color);
     }
+    for(auto i  = cluster.sell_options.increment_cluster.amount_buttons.begin(); i < cluster.sell_options.increment_cluster.amount_buttons.end(); i++){
+        ncplane_set_base(i->panel, " ", 0, i->background_color);
+        int label_y = calculate_centered_x(i ->rect.size.rows, 1);
+        int label_x = calculate_centered_x(i ->rect.size.cols, static_cast<int>(float_to_string(i->amount).length()));
+        ncplane_putstr_yx(i->panel, label_y, label_x, float_to_string(i->amount).c_str());
+    }
     ncplane_set_base(cluster.sell_options.counter.panel, " ", 0, cluster.sell_options.counter.background_color);
     int count_y = calculate_centered_x(cluster.sell_options.counter.rect.size.rows, 1);
     int count_x = calculate_centered_x(cluster.sell_options.counter.rect.size.cols, static_cast<int>(float_to_string(cluster.sell_options.counter.amount).length()));
     ncplane_putstr_yx(cluster.sell_options.counter.panel, count_y, count_x, float_to_string(cluster.sell_options.counter.amount).c_str());
+
+    
 }
 
 void draw_inventory_display(InventoryDisplay &inventory_display){
@@ -80,7 +88,18 @@ void show_debug_message(ncplane* main_screen, const std::string &message){
     CellPosition debug_location = {10,60};
     ncplane_putstr_yx(main_screen, debug_location.y, debug_location.x, message.c_str());
 }
-
+void wipe_shop_screen(UiManager &ui_manager){
+    SellCluster &cluster = ui_manager.shop_screen.shop_cluster.sell_options;
+    SellCounter &counter = ui_manager.shop_screen.shop_cluster.sell_options.counter;
+    for(auto iter = cluster.button_cluster.begin(); iter != cluster.button_cluster.end(); iter++){
+        wipe_plane(iter ->second.panel);
+    }
+    for(auto &it : cluster.increment_cluster.amount_buttons){
+        wipe_plane(it.panel);
+    }
+    wipe_plane(counter.panel);
+    
+};
 void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono::_V2::steady_clock::time_point &last_event_time, GameManager &game_manager, ncplane* stat_panel){
     //TODO 
     //REMOVE STAT PANEL FROM SIG AND HAVE UI MANAGER TRACK IT FROM THE GARDENSCREEN MANAGER
@@ -99,9 +118,11 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
                 break;
             }
             case(GameScreens::shop):{
+                wipe_shop_screen(ui_manager);
+
                 draw_player_stat_panel(stat_panel,player);
                 InventoryDisplay &inventory_display = ui_manager.shop_screen.shop_cluster.inventory_display;
-                refresh_inventory_display(inventory_display, player, ui_manager.main_screen);
+                refresh_inventory_display(inventory_display, player, ui_manager.shop_screen.root);
                 draw_shop_screen(ui_manager);
                 draw_inventory_display(inventory_display);
                 break;
@@ -113,6 +134,8 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
 
         // draw_shop_button(shop_button_panel);
         draw_nav_cluster(ui_manager);
+        std::string debug_message = "increment amount: " + float_to_string(game_manager.ui_manager.shop_screen.shop_cluster.sell_options.increment_cluster.amount_selected);
+        push_debug_text(debug_message, {25, 20},ui_manager.main_screen);
         //Tick Logic
         grow_garden_plants(ui_manager.garden_screen.garden);
     }
@@ -130,7 +153,7 @@ int main() {
     init_ui_manager(ui_manager);
     // Done here, not in init_shop_screen, because the sell button needs the player and economy,
     // which UiManager can't see. All live in game_manager, so the lambdas' references stay valid.
-    assign_sell_option_actions(game_manager);
+    assign_shop_button_actions(game_manager);
 
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
         struct timespec timepoint = {};

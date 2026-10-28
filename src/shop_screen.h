@@ -20,7 +20,7 @@ struct SellCounter {
     uint64_t background_color;
 };
 struct InventoryDisplayLayout{
-    CellPosition starting_pos = {5,50};
+    CellPosition starting_pos = {5,30};
     Rect button_rect = {.position = {starting_pos.y,starting_pos.x}, 
                         .size = {3,45}};
     int color_difference = 40;
@@ -52,12 +52,27 @@ struct SellOption{
     uint64_t background_color;
 };
 
+struct AmountButton{
+    UiInteractable button;
+    Rect rect;
+    ncplane *panel;
+    float amount;
+    uint64_t background_color;
+};
+
+struct IncrementOptions{
+    std::vector<AmountButton> amount_buttons;
+    float amount_selected = 1.0f;
+};
+
 struct ForSale {};
 
 struct SellClusterLayout{
-    CellPosition starting_pos = {10,20};
+    CellPosition starting_pos = {5,0};
     Size operator_button_size = {3,5};
     Size counter_display_size = {3,15}; 
+    Size increment_button_size = {3,5};
+    Size sell_button_size = {3,25};
     int button_gap = 1;
 };
 
@@ -65,7 +80,8 @@ struct SellCluster {
     SellCounter counter;
     SellClusterLayout layout; 
     std::unordered_map<SellLabel, SellOption> button_cluster;
-};
+    IncrementOptions increment_cluster;
+ };
 
 struct ShopCluster{
     ForSale for_sale;
@@ -74,6 +90,7 @@ struct ShopCluster{
 };
 
 struct ShopScreen{
+    ncplane *root; // full-terminal parent of every shop plane; moved off-screen to hide the screen
     GameScreens key = GameScreens::shop;
     ShopCluster shop_cluster;
 };
@@ -99,12 +116,15 @@ std::string convert_sell_label_to_string(const SellLabel& label){
     return "none";
 }
 
-void add_to_counter(SellCounter &counter){
-    counter.amount += 1.0f;
+void add_to_counter(SellCounter &counter, float step){
+    counter.amount += step;
 }
-void subtract_from_counter(SellCounter &counter){
-    if(counter.amount > 0){
-        counter.amount -= 1.0f;
+// Stops at 0 instead of going negative when the step is bigger than what's left.
+void subtract_from_counter(SellCounter &counter, float step){
+    if(counter.amount > step){
+        counter.amount -= step;
+    } else {
+        counter.amount = 0.0f;
     }
 }
 // void sell_weed(Player &player, SellCounter &counter, Economy &economy){
@@ -236,15 +256,15 @@ void sell_selected_weed(InventoryDisplay &inventory_display, SellCounter &counte
     counter.amount = 0.0f;
 }
 
-std::function<void()> decide_sell_option_action(SellOption &sell_option, SellCounter &counter, InventoryDisplay &inventory_display, Player &player, Economy &economy){
+std::function<void()> decide_sell_option_action(SellOption &sell_option, SellCounter &counter, IncrementOptions &increment_cluster, InventoryDisplay &inventory_display, Player &player, Economy &economy){
     switch(sell_option.label){
         case(SellLabel::add):{
             // add x to on screen sell counter w/o adding more than the player has;
-            return [&counter](){add_to_counter(counter);};
+            return [&counter, &increment_cluster](){add_to_counter(counter, increment_cluster.amount_selected);};
         }
         case(SellLabel::subtract):{
             // sub x to on screen sell counter w/o going negative;
-            return [&counter](){subtract_from_counter(counter);};
+            return [&counter, &increment_cluster](){subtract_from_counter(counter, increment_cluster.amount_selected);};
         }
         case(SellLabel::sell):{
             // sell amount shown in sell counter and reset counter; 
@@ -351,6 +371,48 @@ void init_sell_counter(SellCounter &sell_counter, const SellClusterLayout &clust
     counter.panel = ncplane_create(screen, &options);
     sell_counter = counter;
 }
+AmountButton build_amount_button(const Rect &rect, float &increment_amount){
+    AmountButton amount_button;
+    amount_button.rect = rect;
+    amount_button.amount = increment_amount;
+    amount_button.background_color = NCCHANNELS_INITIALIZER(255,255,255,200,0,0);
+    return amount_button;
+}
+
+void set_increment(IncrementOptions &increment_cluster, const float &increment){
+    increment_cluster.amount_selected = increment;
+}
+void init_amount_buttons(IncrementOptions &increment_cluster, const SellClusterLayout &layout, ncplane *screen){
+    float increment = 0.0f;
+    int offset = 0;
+    for(int i = 0; i <= 3; i++){
+        Rect rect;
+
+        rect.position.x = layout.starting_pos.x + offset + 1;
+        rect.position.y = layout.starting_pos.y + layout.button_gap * 2 + layout.counter_display_size.rows + layout.sell_button_size.rows;
+        rect.size.rows = layout.operator_button_size.rows;
+        rect.size.cols = calculated_subdivided_button_width(layout.sell_button_size.cols, 5);
+        if(i == 0){
+            increment = 1.0f;
+        } else {
+            increment = 5.0f * static_cast<float>(i);
+        }
+        std::string panel_id = "increment_button_" + std::to_string(i);
+        AmountButton amount_button = build_amount_button(rect, increment);
+        struct ncplane_options options = init_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, panel_id.c_str());
+        amount_button.panel = ncplane_create(screen, &options);
+        amount_button.button.hitbox = {{0,0}, amount_button.rect.size};
+
+        amount_button.button.enabled = true;
+        increment_cluster.amount_buttons.push_back(amount_button);
+
+        offset += layout.increment_button_size.cols + layout.button_gap;
+
+
+        
+
+    }
+}
 
 SellCluster build_sell_cluster(ncplane *screen){
     SellCluster cluster;
@@ -362,6 +424,7 @@ SellCluster build_sell_cluster(ncplane *screen){
     }
     
     init_sell_counter(cluster.counter, cluster.layout, screen);
+    init_amount_buttons(cluster.increment_cluster, cluster.layout, screen);
     return cluster;
 }
 

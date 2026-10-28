@@ -125,3 +125,15 @@ struct ncplane_options init_ncplane_options(int y, int x, int rows, int cols, co
 bool translate_abs(ncplane *plane, CellPosition &position) {
     return ncplane_translate_abs(plane, &position.y, &position.x);
 }
+int calculated_subdivided_button_width(int parent_button_width, int subdivisions){
+    return parent_button_width / subdivisions;
+}
+int calculate_centered_starting_pos_x(int parent_box_width, int child_box_width){
+    int parent_midpoint = parent_box_width / 2;
+    int child_midpoint = child_box_width / 2;
+    int starting_x = parent_midpoint - child_midpoint;
+    return starting_x;
+}
+void push_debug_text(std::string &text, const CellPosition &pos, ncplane *screen){
+    ncplane_putstr_yx(screen, pos.y,pos.x, text.c_str());
+}

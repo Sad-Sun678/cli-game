@@ -165,8 +165,23 @@ void assign_sell_option_actions(GameManager &game_manager){
     Economy &economy = game_manager.economy;
 
     for(auto &[sell_label, sell_option] : sell_cluster.button_cluster){
-        sell_option.button.on_click = decide_sell_option_action(sell_option, sell_cluster.counter, inventory_display, player, economy);
+        sell_option.button.on_click = decide_sell_option_action(sell_option, sell_cluster.counter, sell_cluster.increment_cluster, inventory_display, player, economy);
     }
+}
+
+void assign_amount_button_actions(GameManager &game_manager){
+    IncrementOptions &increment_cluster = game_manager.ui_manager.shop_screen.shop_cluster.sell_options.increment_cluster;
+
+    for(AmountButton &amount_button : increment_cluster.amount_buttons){
+        float amount = amount_button.amount;
+        amount_button.button.on_click = [&increment_cluster, amount](){set_increment(increment_cluster, amount);};
+    }
+}
+
+// Every shop button that needs the player, economy, or a stable reference into game_manager.
+void assign_shop_button_actions(GameManager &game_manager){
+    assign_sell_option_actions(game_manager);
+    assign_amount_button_actions(game_manager);
 }
 
 std::vector<ButtonBinding> build_bindings(GameManager &game_manager){

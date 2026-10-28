@@ -200,7 +200,7 @@ void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot
     hide_dialog_panel(dialog);
 }
 void init_garden_screen_for_ui_manager(UiManager &ui_manager, Rect &garden_rect){
-    ui_manager.garden_screen.garden = init_garden(ui_manager.main_screen, garden_rect);
+    ui_manager.garden_screen.garden = init_garden(ui_manager.garden_screen.root, garden_rect);
     init_garden_interactables(ui_manager);
     ui_manager.garden_screen.ready = true;
 }
@@ -258,10 +258,44 @@ int decide_nav_button_width(){
     return find_longest_nav_label_length() + padding_per_side * 2;
 }
 
+// A hidden screen root sits this far left of the terminal. It's wider than any real terminal,
+// so the root stays fully off-screen even after a resize grows it.
+const int HIDDEN_SCREEN_ROOT_X = -10000;
+
+// Makes a transparent plane covering the whole terminal at 0,0, so the planes created on it
+// can keep using absolute coordinates. ncplane_resize_maximize is notcurses' built-in resize
+// callback: it resizes the root to match the terminal whenever the window changes size.
+ncplane* create_screen_root(ncplane *main_screen, const char *name){
+    unsigned terminal_rows = 0;
+    unsigned terminal_cols = 0;
+    ncplane_dim_yx(main_screen, &terminal_rows, &terminal_cols);
+    struct ncplane_options root_options = init_ncplane_options(0, 0, static_cast<int>(terminal_rows), static_cast<int>(terminal_cols), name);
+    root_options.resizecb = ncplane_resize_maximize;
+    ncplane *root = ncplane_create(main_screen, &root_options);
+
+    uint64_t transparent_channels = 0;
+    ncchannels_set_fg_alpha(&transparent_channels, NCALPHA_TRANSPARENT);
+    ncchannels_set_bg_alpha(&transparent_channels, NCALPHA_TRANSPARENT);
+    ncplane_set_base(root, "", 0, transparent_channels);
+    return root;
+}
+
+// Child planes move with their parent, so moving a root moves the whole screen.
+void hide_screen_root(ncplane *root){
+    ncplane_move_yx(root, 0, HIDDEN_SCREEN_ROOT_X);
+}
+void show_screen_root(ncplane *root){
+    ncplane_move_yx(root, 0, 0);
+}
+
 void open_shop_screen(UiManager *ui_manager){
+    hide_screen_root(ui_manager -> garden_screen.root);
+    show_screen_root(ui_manager -> shop_screen.root);
     ui_manager -> open_screen = GameScreens::shop;
 }
 void open_garden_screen(UiManager *ui_manager){
+    hide_screen_root(ui_manager -> shop_screen.root);
+    show_screen_root(ui_manager -> garden_screen.root);
     ui_manager -> open_screen = GameScreens::garden;
 }
 
@@ -339,7 +373,7 @@ void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
     }
 }
 void init_shop_screen_for_ui_manager(UiManager &ui_manager){
-    init_shop_screen(ui_manager.shop_screen, ui_manager.main_screen);
+    init_shop_screen(ui_manager.shop_screen, ui_manager.shop_screen.root);
 }
 void init_ui_manager(UiManager &ui_manager){
     //init ncurses 
@@ -348,8 +382,11 @@ void init_ui_manager(UiManager &ui_manager){
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
         notcurses_mice_enable(ui_manager.terminal, NCMICE_BUTTON_EVENT);
         ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
+        ui_manager.garden_screen.root = create_screen_root(ui_manager.main_screen, "garden root");
+        ui_manager.shop_screen.root = create_screen_root(ui_manager.main_screen, "shop root");
         //default for ui man is garden screen open
         ui_manager.open_screen = GameScreens::garden;
+        hide_screen_root(ui_manager.shop_screen.root);
 
         Rect garden_rect = {.position {3, 20}, .size = {10, 20}};
         init_garden_screen_for_ui_manager(ui_manager, garden_rect);

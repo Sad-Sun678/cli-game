@@ -19,6 +19,7 @@ struct Garden {
 };
 
 struct GardenScreen{
+    ncplane *root; // full-terminal parent of every garden plane; moved off-screen to hide the screen
     Garden garden;
     GameScreens key = GameScreens::garden;
     CellPosition pending_plot;
