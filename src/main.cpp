@@ -59,6 +59,23 @@ void draw_shop_screen(UiManager &ui_manager){
     ncplane_putstr_yx(cluster.sell_options.counter.panel, count_y, count_x, float_to_string(cluster.sell_options.counter.amount).c_str());
 }
 
+void draw_inventory_display(InventoryDisplay &inventory_display){
+    for(size_t i = 0; i < inventory_display.options.size(); i++){
+        InventoryOption &option = inventory_display.options[i];
+        bool is_selected = inventory_display.has_selection && inventory_display.selected_option == i;
+        uint64_t color = option.background_color;
+        if(is_selected){
+            color = inventory_display.layout.selected_color;
+        }
+        ncplane_set_base(option.panel, " ", 0, color);
+        // also give the text itself the row's colors, or it sits on the default background
+        ncplane_set_channels(option.panel, color);
+        int label_y = calculate_centered_x(option.rect.size.rows, 1);
+        int label_x = calculate_centered_x(option.rect.size.cols, static_cast<int>(option.label.length()));
+        ncplane_putstr_yx(option.panel, label_y, label_x, option.label.c_str());
+    }
+}
+
 void show_debug_message(ncplane* main_screen, const std::string &message){
     CellPosition debug_location = {10,60};
     ncplane_putstr_yx(main_screen, debug_location.y, debug_location.x, message.c_str());
@@ -83,7 +100,10 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
             }
             case(GameScreens::shop):{
                 draw_player_stat_panel(stat_panel,player);
+                InventoryDisplay &inventory_display = ui_manager.shop_screen.shop_cluster.inventory_display;
+                refresh_inventory_display(inventory_display, player, ui_manager.main_screen);
                 draw_shop_screen(ui_manager);
+                draw_inventory_display(inventory_display);
                 break;
             }
             case(GameScreens::none):{

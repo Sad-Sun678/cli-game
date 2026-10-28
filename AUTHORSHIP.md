@@ -278,6 +278,37 @@ Agent, direct request. `decide_sell_option_action` gained `Player &player` and
 out the sell cluster, player and economy itself; `shop_screen.h` can't see `GameManager`.
 Its call moved out of `init_shop_screen` into `main()`, right after `init_ui_manager`.
 
+### Shop inventory display, 2026-10-27
+
+Agent, direct request, built on Jimmy's `InventoryDisplayLayout` / `InventoryOption` /
+`InventoryDisplay` structs and his spec (one row per flower in each `Harvest`, label is
+`genetics.name + " | tier " + tier + " | " + grams + "g"` with grams = `size * quantity`, odd rows' green lowered by `color_difference`, clicked
+row turns `selected_color` and its index goes on `InventoryDisplay`). Added to his structs:
+`InventoryOption::button`, `harvest_index`, `flower_index`; `InventoryDisplay::layout`,
+`has_selection`, and a `0` default for `selected_option`. New in `shop_screen.h`:
+`darken_background_green`, `pick_inventory_row_color`, `build_inventory_label`,
+`select_inventory_option`, `build_inventory_options`, `inventory_rows_match`,
+`destroy_inventory_planes`, `refresh_inventory_display` (rebuilds the row planes only when
+the harvests no longer match the rows, and clears the selection when it does). New in
+`main.cpp`: `draw_inventory_display`, called with `refresh_inventory_display` in the shop
+case of `run_game_tick`. `add_shop_click_targets` (click_input.h) also adds the rows.
+
+### Weed total counts every flower, 2026-10-27
+
+Agent, direct request. In `update_player_weed_amount_counter` (player.h) the inner loop now
+adds `flower.size * quantity` instead of `size` alone, through a `const Flower &flower` local.
+Each harvest flower is an average of `quantity` flowers, so `size` alone undercounted.
+
+### sell_weed body, 2026-10-27
+
+Agent, direct request ("finish my sell weed function"). In `economy.h`, `sell_weed` gained
+`size_t harvest_index, size_t flower_index` parameters (economy.h can't see `InventoryDisplay`,
+so the caller passes the selected row's indices). Body: non-bud or zero-quantity flowers sell
+nothing; pays `amount * street_price` minus `oversupply_price_discount` of that into
+`player.money`; takes the grams off the flower's average `size` (keeps `quantity`); adds
+`amount` to `grams_sold_during_moving_period`; recounts `weed_amount`. Jimmy's guard comment
+kept. The sell lambda in `decide_sell_option_action` is still empty (his to wire).
+
 ## src/dialog_test.cpp
 
 | Symbol | Author | Status |

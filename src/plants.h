@@ -54,6 +54,7 @@ struct Genetics{
     float pref_P;
     float pref_N;
     float pref_K; 
+    std::string name;
 };
 struct Seed {
     char* name; 
@@ -467,6 +468,7 @@ Pot init_debug_pot(){
     pot.water_level = 100.0f;
     
     Genetics genetics;
+    genetics.name = "Debug Kush";
     
     Plant plant = init_plant(genetics);
     pot.plant = plant;

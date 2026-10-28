@@ -18,7 +18,8 @@ void update_player_weed_amount_counter(Player &player){
     float weed_amount = 0.0f;
     for(size_t i = 0; i < player.harvest_vector.size(); i++){
         for(size_t j = 0; j < player.harvest_vector[i].flowers.size(); j++){
-            weed_amount += player.harvest_vector[i].flowers[j].size;
+            const Flower &flower = player.harvest_vector[i].flowers[j];
+            weed_amount += flower.size * static_cast<float>(flower.quantity);
         }
     }
     player.weed_amount = weed_amount;
