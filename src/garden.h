@@ -11,20 +11,43 @@ struct Plot {
     bool selected;
     UiInteractable plot_button;
 };
-
+struct GardenLayout{
+    Rect garden_rect = {
+        .position = {3, 20},
+        .size = {10, 20}
+    };
+};
 struct Garden {
     std::vector<std::vector<Plot>> plots;
     ncplane *panel;
-    Rect garden_rect;
+    GardenLayout layout;
+    
 };
+struct SeedOption{
+    Seed seed;
+    size_t player_pouch_index;
 
+    bool is_selected = false;
+    Rect rect;
+    BackgroundColor color;
+    UiInteractable on_click;
+    ncplane *panel;
+    size_t menu_index;
+    
+};
+struct SeedPouchSelectorMenuLayout{
+   CellPosition start_position = {3, 20};
+
+};
+struct SeedPouchSelectorMenu{
+    std::vector<SeedOption> plantable_seeds;
+};
 struct GardenScreen{
     ncplane *root; // full-terminal parent of every garden plane; moved off-screen to hide the screen
     Garden garden;
     GameScreens key = GameScreens::garden;
+    SeedPouchSelectorMenu seeds_menu;
     CellPosition pending_plot;
-    bool assigned_to_manager = false;
-    bool ready = false;
 };
 
 
@@ -117,7 +140,7 @@ void deselect_plot(Garden &garden, CellPosition selected_plot) {
 void init_garden_panel(ncplane *screen, Garden &garden) {
     int rows = static_cast<int>(garden.plots.size());
     int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
-    struct ncplane_options garden_plane_opts = init_ncplane_options(garden.garden_rect.position.y, garden.garden_rect.position.x, rows, cols, "garden");
+    struct ncplane_options garden_plane_opts = init_ncplane_options(garden.layout.garden_rect.position.y, garden.layout.garden_rect.position.x, rows, cols, "garden");
     ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
     garden.panel = garden_plane;
 }
