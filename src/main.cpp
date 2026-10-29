@@ -120,6 +120,8 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
     //REMOVE STAT PANEL FROM SIG AND HAVE UI MANAGER TRACK IT FROM THE GARDENSCREEN MANAGER
     UiManager &ui_manager = game_manager.ui_manager;
     Player &player = game_manager.player;
+    InventoryDisplay &inventory_display = ui_manager.shop_screen.shop_cluster.inventory_display;
+
 
     if (now - last_event_time >= milliseconds(120)) {
         last_event_time = now;
@@ -133,24 +135,21 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
                 break;
             }
             case(GameScreens::shop):{
+                refresh_inventory_display(inventory_display, player, ui_manager.shop_screen.root);
+
                 wipe_shop_screen(ui_manager);
 
                 draw_player_stat_panel(stat_panel,player);
-                InventoryDisplay &inventory_display = ui_manager.shop_screen.shop_cluster.inventory_display;
-                refresh_inventory_display(inventory_display, player, ui_manager.shop_screen.root);
                 draw_shop_screen(ui_manager);
                 draw_inventory_display(inventory_display);
+
                 break;
             }
             case(GameScreens::none):{
                 break;
             }
         }
-
-        // draw_shop_button(shop_button_panel);
         draw_nav_cluster(ui_manager);
-        std::string debug_message = "increment amount: " + float_to_string(game_manager.ui_manager.shop_screen.shop_cluster.sell_options.increment_cluster.amount_selected);
-        push_debug_text(debug_message, {25, 20},ui_manager.main_screen);
         //Tick Logic
         grow_garden_plants(ui_manager.garden_screen.garden);
     }
