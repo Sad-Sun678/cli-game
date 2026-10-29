@@ -58,6 +58,7 @@ struct AmountButton{
     ncplane *panel;
     float amount;
     uint64_t background_color;
+    uint64_t selected_color; // used instead of background_color while this button's amount is the selected step
 };
 
 struct IncrementOptions{
@@ -127,11 +128,6 @@ void subtract_from_counter(SellCounter &counter, float step){
         counter.amount = 0.0f;
     }
 }
-// void sell_weed(Player &player, SellCounter &counter, Economy &economy){
-//     if(counter.amount - player.weed_amount >= 0){
-        
-//     }
-// }
 
 uint64_t darken_background_green(uint64_t channels, int color_difference){
     unsigned red = 0;
@@ -144,6 +140,22 @@ uint64_t darken_background_green(uint64_t channels, int color_difference){
         green -= difference;
     } else {
         green = 0;
+    }
+    ncchannels_set_bg_rgb8(&channels, red, green, blue);
+    return channels;
+}
+uint64_t lighten_background_red(uint64_t channels, int color_difference){
+    unsigned red = 0;
+    unsigned green = 0;
+    unsigned blue = 0;
+    ncchannels_bg_rgb8(channels, &red, &green, &blue);
+
+    unsigned difference = static_cast<unsigned>(color_difference);
+
+    if(red > difference){
+        red += difference;
+    } else {
+        red = 0;
     }
     ncchannels_set_bg_rgb8(&channels, red, green, blue);
     return channels;
@@ -376,6 +388,7 @@ AmountButton build_amount_button(const Rect &rect, float &increment_amount){
     amount_button.rect = rect;
     amount_button.amount = increment_amount;
     amount_button.background_color = NCCHANNELS_INITIALIZER(255,255,255,200,0,0);
+    amount_button.selected_color = NCCHANNELS_INITIALIZER(255,255,255,240,0,0);
     return amount_button;
 }
 

@@ -54,7 +54,9 @@ void draw_shop_screen(UiManager &ui_manager){
         ncplane_set_base(sell_option.panel, " ", 0, sell_option.background_color);
     }
     for(auto i  = cluster.sell_options.increment_cluster.amount_buttons.begin(); i < cluster.sell_options.increment_cluster.amount_buttons.end(); i++){
-        ncplane_set_base(i->panel, " ", 0, i->background_color);
+        bool is_selected = i->amount == cluster.sell_options.increment_cluster.amount_selected;
+        uint64_t button_color = is_selected ? i->selected_color : i->background_color;
+        ncplane_set_base(i->panel, " ", 0, button_color);
         int label_y = calculate_centered_x(i ->rect.size.rows, 1);
         int label_x = calculate_centered_x(i ->rect.size.cols, static_cast<int>(float_to_string(i->amount).length()));
         ncplane_putstr_yx(i->panel, label_y, label_x, float_to_string(i->amount).c_str());
