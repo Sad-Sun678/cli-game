@@ -39,8 +39,8 @@ struct SeedOption{
 struct SeedPouchSelectorMenuLayout{
     CellPosition start_position = {3, 60};
     Size seed_button_size = {5,15};
-    uint64_t background_color = NCCHANNELS_INITIALIZER(255,255,255,252,186,3);
-    uint64_t selected_color = NCCHANNELS_INITIALIZER(255,255,255,176,129,2);
+    uint64_t background_color = NCCHANNELS_INITIALIZER(255,255,255,176,129,2);
+    uint64_t selected_color = NCCHANNELS_INITIALIZER(255,255,255,252,186,3);
 };
 struct SeedPouchSelectorMenu{
     std::vector<SeedOption> plantable_seeds;
@@ -216,7 +216,7 @@ void set_active_seed_index(Garden &garden, size_t &index){
 void init_option_on_click(SeedOption &option, Garden &garden){
     option.button.on_click = [&garden, &option](){set_active_seed_index(garden ,option.player_pouch_index);};
 }
-UiInteractable build_seed_option_button(SeedOption &seed_option, Garden &garden, size_t index){
+UiInteractable build_seed_option_button(SeedOption &seed_option, Garden &garden, size_t &index){
     UiInteractable button;
     button.enabled = true;
     button.hitbox = {{0, 0}, seed_option.rect.size}; // the button fills its whole plane

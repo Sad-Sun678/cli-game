@@ -98,10 +98,16 @@ void draw_inventory_display(InventoryDisplay &inventory_display){
         ncplane_putstr_yx(option.panel, label_y, label_x, option.label.c_str());
     }
 }
-
 void draw_seed_option_buttons(GardenScreen &garden_screen){
-    for(SeedOption &option : garden_screen.seeds_menu.plantable_seeds){
-        ncplane_set_base(option.panel, " ", 0 , garden_screen.seeds_menu.layout.background_color);
+    for(size_t i = 0; i < garden_screen.seeds_menu.plantable_seeds.size(); i++){
+        SeedOption &option = garden_screen.seeds_menu.plantable_seeds[i];
+        bool is_selected = garden_screen.garden.active_seed_index == i;
+        if(is_selected){
+            ncplane_set_base(option.panel, " ", 0, garden_screen.seeds_menu.layout.selected_color);
+        } else {
+            ncplane_set_base(option.panel, " ", 0 , garden_screen.seeds_menu.layout.background_color);
+        }
+        
         CellPosition label_pos = {
             .y = calculate_centered_x(option.rect.size.rows, 1),
             .x = calculate_centered_x(option.rect.size.cols, static_cast<int>(option.seed.name.length())) 
@@ -109,6 +115,22 @@ void draw_seed_option_buttons(GardenScreen &garden_screen){
         ncplane_putstr_yx(option.panel, label_pos.y, label_pos.x, option.seed.name.c_str());
     }
 }
+// void draw_seed_option_buttons(GardenScreen &garden_screen){
+//     for(SeedOption &option : garden_screen.seeds_menu.plantable_seeds){
+//         bool is_selected = option.player_pouch_index == 
+//         if(option.is_selected){
+//             ncplane_set_base(option.panel, " ", 0, garden_screen.seeds_menu.layout.selected_color);
+//         } else {
+//             ncplane_set_base(option.panel, " ", 0 , garden_screen.seeds_menu.layout.background_color);
+//         }
+        
+//         CellPosition label_pos = {
+//             .y = calculate_centered_x(option.rect.size.rows, 1),
+//             .x = calculate_centered_x(option.rect.size.cols, static_cast<int>(option.seed.name.length())) 
+//         };
+//         ncplane_putstr_yx(option.panel, label_pos.y, label_pos.x, option.seed.name.c_str());
+//     }
+// }
 
 void show_debug_message(ncplane* main_screen, const std::string &message){
     CellPosition debug_location = {10,60};
