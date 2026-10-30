@@ -140,7 +140,7 @@ void deselect_plot(Garden &garden, CellPosition selected_plot) {
 void init_garden_panel(ncplane *screen, Garden &garden) {
     int rows = static_cast<int>(garden.plots.size());
     int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
-    struct ncplane_options garden_plane_opts = init_ncplane_options(garden.layout.garden_rect.position.y, garden.layout.garden_rect.position.x, rows, cols, "garden");
+    struct ncplane_options garden_plane_opts = build_ncplane_options(garden.layout.garden_rect.position.y, garden.layout.garden_rect.position.x, rows, cols, "garden");
     ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
     garden.panel = garden_plane;
 }

@@ -210,7 +210,7 @@ void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
 
 ncplane* init_nav_option_plane(ncplane *screen, Rect &rect,std::string &button_label){
     
-    struct ncplane_options player_plane_opts = init_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols,button_label.c_str()); // 0, 20 , 1 , 6 first position
+    struct ncplane_options player_plane_opts = build_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols,button_label.c_str()); // 0, 20 , 1 , 6 first position
     ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
     
     return player_plane;
@@ -266,7 +266,7 @@ ncplane* create_screen_root(ncplane *main_screen, const char *name){
     unsigned terminal_rows = 0;
     unsigned terminal_cols = 0;
     ncplane_dim_yx(main_screen, &terminal_rows, &terminal_cols);
-    struct ncplane_options root_options = init_ncplane_options(0, 0, static_cast<int>(terminal_rows), static_cast<int>(terminal_cols), name);
+    struct ncplane_options root_options = build_ncplane_options(0, 0, static_cast<int>(terminal_rows), static_cast<int>(terminal_cols), name);
     root_options.resizecb = ncplane_resize_maximize;
     ncplane *root = ncplane_create(main_screen, &root_options);
 

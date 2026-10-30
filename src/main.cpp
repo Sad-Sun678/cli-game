@@ -17,7 +17,7 @@
 using namespace std::chrono;
 
 ncplane *init_player_stat_panel(ncplane *screen) {
-    struct ncplane_options player_plane_opts = init_ncplane_options(0, 0, 3, 20, "player_stats");
+    struct ncplane_options player_plane_opts = build_ncplane_options(0, 0, 3, 20, "player_stats");
     ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
     
     return player_plane;

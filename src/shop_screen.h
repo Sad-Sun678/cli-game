@@ -244,7 +244,7 @@ void refresh_inventory_display(InventoryDisplay &inventory_display, const Player
     destroy_inventory_planes(inventory_display);
     for(InventoryOption &option : fresh_options){
         Rect &rect = option.rect;
-        struct ncplane_options options = init_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, "Inventory Row");
+        struct ncplane_options options = build_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, "Inventory Row");
         option.panel = ncplane_create(screen, &options);
     }
     inventory_display.options = fresh_options;
@@ -371,7 +371,7 @@ void init_operator_buttons(SellOption &sell_option, const SellLabel &label, cons
     init_sell_option(sell_option, label, cluster_layout);
     std::string sell_label = convert_sell_label_to_string(label);
     Rect &label_rect = sell_option.rect;
-    struct ncplane_options label_options = init_ncplane_options(label_rect.position.y, label_rect.position.x,
+    struct ncplane_options label_options = build_ncplane_options(label_rect.position.y, label_rect.position.x,
                                                                 label_rect.size.rows, label_rect.size.cols,
                                                                 sell_label.c_str());
     sell_option.panel = ncplane_create(screen, &label_options);
@@ -379,7 +379,7 @@ void init_operator_buttons(SellOption &sell_option, const SellLabel &label, cons
 void init_sell_counter(SellCounter &sell_counter, const SellClusterLayout &cluster_layout, ncplane *screen){
     SellCounter counter = build_sell_counter(cluster_layout);
     Rect &rect = counter.rect;
-    struct ncplane_options options = init_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, "Sell Counter");
+    struct ncplane_options options = build_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, "Sell Counter");
     counter.panel = ncplane_create(screen, &options);
     sell_counter = counter;
 }
@@ -412,7 +412,7 @@ void init_amount_buttons(IncrementOptions &increment_cluster, const SellClusterL
         }
         std::string panel_id = "increment_button_" + std::to_string(i);
         AmountButton amount_button = build_amount_button(rect, increment);
-        struct ncplane_options options = init_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, panel_id.c_str());
+        struct ncplane_options options = build_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, panel_id.c_str());
         amount_button.panel = ncplane_create(screen, &options);
         amount_button.button.hitbox = {{0,0}, amount_button.rect.size};
 
