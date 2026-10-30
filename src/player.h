@@ -7,7 +7,7 @@
 #include <plants.h>
 
 struct Player {
-    const std::string name;
+    std::string name;
     float weed_amount;
     float money;
     std::vector<Seed> seed_pouch;
