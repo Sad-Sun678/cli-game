@@ -23,7 +23,7 @@ ncplane *init_player_stat_panel(ncplane *screen) {
     return player_plane;
 }
 
-void draw_player_stat_panel(ncplane *player_stat_panel, const Player &player){
+void draw_player_stat_panel(ncplane *player_stat_panel, Player &player){
     u_int64_t panel_color = static_cast<uint64_t>(BackgroundColor::green);
     std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);    
     ncplane_putstr_yx(player_stat_panel, 0, 0, player.name.c_str());
@@ -99,6 +99,17 @@ void draw_inventory_display(InventoryDisplay &inventory_display){
     }
 }
 
+void draw_seed_option_buttons(GardenScreen &garden_screen){
+    for(SeedOption &option : garden_screen.seeds_menu.plantable_seeds){
+        ncplane_set_base(option.panel, " ", 0 , garden_screen.seeds_menu.layout.background_color);
+        CellPosition label_pos = {
+            .y = calculate_centered_x(option.rect.size.rows, 1),
+            .x = calculate_centered_x(option.rect.size.cols, static_cast<int>(option.seed.name.length())) 
+        };
+        ncplane_putstr_yx(option.panel, label_pos.y, label_pos.x, option.seed.name.c_str());
+    }
+}
+
 void show_debug_message(ncplane* main_screen, const std::string &message){
     CellPosition debug_location = {10,60};
     ncplane_putstr_yx(main_screen, debug_location.y, debug_location.x, message.c_str());
@@ -114,7 +125,7 @@ void wipe_shop_screen(UiManager &ui_manager){
     }
     wipe_plane(counter.panel);
     
-};
+}
 void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono::_V2::steady_clock::time_point &last_event_time, GameManager &game_manager, ncplane* stat_panel){
     //TODO 
     //REMOVE STAT PANEL FROM SIG AND HAVE UI MANAGER TRACK IT FROM THE GARDENSCREEN MANAGER
@@ -131,7 +142,11 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
         switch(ui_manager.open_screen){
             case(GameScreens::garden):{
                 draw_garden_panel(ui_manager.garden_screen.garden);
+                draw_seed_option_buttons(ui_manager.garden_screen);
                 draw_player_stat_panel(stat_panel,player);
+                std::string active_garden_seed_idx = std::to_string(ui_manager.garden_screen.garden.active_seed_index);
+                std::string debug_string = "Active Index: " + active_garden_seed_idx;
+                push_debug_text(debug_string,{20,30},ui_manager.garden_screen.root);
                 break;
             }
             case(GameScreens::shop):{
@@ -154,20 +169,36 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
         grow_garden_plants(ui_manager.garden_screen.garden);
     }
 }
-
-
+Player create_player(){
+    Player player;
+    player.name = "John Ouid";
+    player.money = 0.0f;
+    player.weed_amount = 0.0f;
+    player.seed_pouch = {};
+    player.harvest_vector = {};
+    return player;
+}
+void push_debug_seed(std::vector<Seed> &seed_pouch, Seed &seed){
+    seed_pouch.push_back(seed);
+}
 int main() {
 
-    GameManager game_manager = {
-        .ui_manager = {},
-        .player = {"John Ouid", 0.0f, 0.0f, {}, {}},
-        .economy = {}
+    Seed debug_seed;
+    debug_seed.name = "Debug_Seed";
+
+    GameManager game_manager;
+    game_manager.player = create_player();
+    for(int i = 0; i < 2; i++){
+        push_debug_seed(game_manager.player.seed_pouch, debug_seed);        
     };
+    
+    
     UiManager &ui_manager = game_manager.ui_manager;
-    init_ui_manager(ui_manager);
+    init_ui_manager(ui_manager, game_manager.player);
     // Done here, not in init_shop_screen, because the sell button needs the player and economy,
     // which UiManager can't see. All live in game_manager, so the lambdas' references stay valid.
     assign_shop_button_actions(game_manager);
+
 
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
         struct timespec timepoint = {};

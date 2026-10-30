@@ -196,10 +196,12 @@ void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);
 }
-void init_garden_screen_for_ui_manager(UiManager &ui_manager){
+
+void init_garden_screen_for_ui_manager(UiManager &ui_manager, Player &player){
     //TODO remove rect from sig, use layout struct to get garden rect. 
     ui_manager.garden_screen.garden = init_garden(ui_manager.garden_screen.root);
     init_garden_interactables(ui_manager);
+    ui_manager.garden_screen.seeds_menu = build_seed_selector_menu(player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root);
 }
 
 void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
@@ -372,8 +374,8 @@ void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
 void init_shop_screen_for_ui_manager(UiManager &ui_manager){
     init_shop_screen(ui_manager.shop_screen, ui_manager.shop_screen.root);
 }
-void init_ui_manager(UiManager &ui_manager){
-    //init ncurses 
+void init_ui_manager(UiManager &ui_manager, Player &player){
+
     ui_manager.terminal = init_ncurses();
 
     if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
@@ -385,7 +387,7 @@ void init_ui_manager(UiManager &ui_manager){
         ui_manager.open_screen = GameScreens::garden;
         hide_screen_root(ui_manager.shop_screen.root);
 
-        init_garden_screen_for_ui_manager(ui_manager);
+        init_garden_screen_for_ui_manager(ui_manager, player);
 
         init_shop_screen_for_ui_manager(ui_manager);
 

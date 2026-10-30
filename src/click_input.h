@@ -53,6 +53,12 @@ void add_garden_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &t
     }
 }
 
+void add_seed_option_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &targets){
+    for(SeedOption &option : ui_manager.garden_screen.seeds_menu.plantable_seeds){
+        targets.push_back({option.panel, &option.button});
+    }
+}
+
 void add_shop_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &targets){
     for(auto &[sell_label, sell_option] : ui_manager.shop_screen.shop_cluster.sell_options.button_cluster){
         targets.push_back({sell_option.panel, &sell_option.button});
@@ -76,6 +82,7 @@ std::vector<ClickTarget> gather_click_targets(UiManager &ui_manager){
     switch(ui_manager.open_screen){
         case(GameScreens::garden):{
             add_garden_click_targets(ui_manager, targets);
+            add_seed_option_click_targets(ui_manager, targets);
             break;
         }
         case(GameScreens::shop):{
