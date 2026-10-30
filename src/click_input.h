@@ -1,19 +1,7 @@
 #pragma once
 
 #include <ui_manager.h>
-#include <ctime>
 #include <vector>
-
-void handle_input_timeout(timespec &timepoint) {
-    long timeout = 120000000;
-    long cap = 1000000000;
-    clock_gettime(CLOCK_MONOTONIC, &timepoint);
-    if (timepoint.tv_nsec + timeout >= cap) {
-        timepoint.tv_nsec -= cap;
-        timepoint.tv_sec += 1;
-    }
-    timepoint.tv_nsec += timeout;
-}
 
 // One clickable button and the plane it sits on.
 // To make something new clickable: write an add_*_click_targets function and call it from

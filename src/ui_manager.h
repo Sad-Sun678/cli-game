@@ -1,35 +1,13 @@
 #pragma once
 
-#include <garden.h>
+#include <garden_screen.h>
+#include <nav_cluster.h>
+#include <terminal.h>
 #include <dialog.h>
 #include <player.h>
 #include <ui_types.h>
 #include <shop_screen.h>
 #include <notcurses/notcurses.h>
-
-struct NavOption{
-    ncplane* plane;
-    Rect rect;
-    u_int64_t background_color;
-    std::string label;
-    NavId nav_id;
-    UiInteractable button;
-
-};
-
-// Fixed placement settings for the nav buttons. Buttons fill a column top to bottom,
-// then the next column starts to the right.
-struct NavClusterLayout{
-    CellPosition start = {.y = 0, .x = 20};
-    Size button_size = {.rows = 1, .cols = 6}; // cols is overwritten at init by decide_nav_button_width
-    int buttons_per_column = 3;
-    int column_gap = 1; // blank cells between one column of buttons and the next
-};
-
-struct NavCluster{
-    std::unordered_map<NavId, NavOption> nav_planes;
-    NavClusterLayout layout;
-};
 
 struct UiManager{
     GardenScreen garden_screen;
@@ -43,25 +21,6 @@ struct UiManager{
     bool screens_ready;
 };
 
-notcurses* init_ncurses(){
-    notcurses_options options{};
-    options.flags = NCOPTION_SUPPRESS_BANNERS;
-    notcurses *terminal = notcurses_init(&options, nullptr);
-    return terminal;
-}
-int handle_ncurses_fail_open(notcurses* terminal){
-    if(terminal == nullptr){
-        std::fprintf(stderr, "notcurses_init failed\n");
-        return EXIT_FAILURE;
-    } 
-    else {
-        return EXIT_SUCCESS;
-    }
-}
-void wipe_plane(ncplane *plane){
-    ncplane_erase(plane);
-    ncplane_set_base(plane," ", 0 ,static_cast<uint64_t>(BackgroundColor::black) );
-};
 void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
 }
@@ -76,15 +35,6 @@ void handle_harvest_prompt_display(UiManager &ui_manager, Plot &selected_plot){
         deselect_plot(garden_screen.garden, garden_screen.pending_plot);
     }
 
-}
-std::string return_string_from_enum_index(int enum_index){
-    //Todo replace hacked in error handling
-    switch(static_cast<NavId>(enum_index)){
-        case NavId::shop : return "Shop"; break; 
-        case NavId::garden : return "Garden"; break;
-        case NavId::none : return "Error"; break;
-    }
-    return "Error";
 }
 
 void prompt_harvest_if_ready(UiManager &ui_manager, Plot &selected_plot){
@@ -210,83 +160,6 @@ void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
         register_dialog_boxes(ui_manager.main_screen,ui_manager.dialog_manager);
 };
 
-ncplane* init_nav_option_plane(ncplane *screen, Rect &rect,std::string &button_label){
-    
-    struct ncplane_options player_plane_opts = build_ncplane_options(rect.position.y, rect.position.x, rect.size.rows, rect.size.cols,button_label.c_str()); // 0, 20 , 1 , 6 first position
-    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
-    
-    return player_plane;
-};
-
-Rect position_nav_cluster_option(int button_index, NavClusterLayout const &layout){
-    int column = button_index / layout.buttons_per_column;
-    int row = button_index % layout.buttons_per_column;
-    int column_width = layout.button_size.cols + layout.column_gap;
-
-    Rect option_rect;
-    option_rect.position.y = layout.start.y + row * layout.button_size.rows;
-    option_rect.position.x = layout.start.x + column * column_width;
-    option_rect.size = layout.button_size;
-    return option_rect;
-}
-uint64_t pick_random_background_color(){
-    int color_count = count_background_colors();
-    // black is the screen's own color, so reroll until something else comes up
-    BackgroundColor color = BackgroundColor::black;
-    while(color == BackgroundColor::black){
-        int color_index = generate_rand_int({0, color_count - 1});
-        color = ALL_BACKGROUND_COLORS[static_cast<size_t>(color_index)];
-    }
-    return static_cast<uint64_t>(color);
-}
-
-int find_longest_nav_label_length(){
-    int longest_length = 0;
-    for(int i = 0; i < static_cast<int>(NavId::none); i++){
-        std::string label = return_string_from_enum_index(i);
-        int label_length = static_cast<int>(label.length());
-        if(label_length > longest_length){
-            longest_length = label_length;
-        }
-    }
-    return longest_length;
-}
-
-int decide_nav_button_width(){
-    int padding_per_side = 1;
-    return find_longest_nav_label_length() + padding_per_side * 2;
-}
-
-// A hidden screen root sits this far left of the terminal. It's wider than any real terminal,
-// so the root stays fully off-screen even after a resize grows it.
-const int HIDDEN_SCREEN_ROOT_X = -10000;
-
-// Makes a transparent plane covering the whole terminal at 0,0, so the planes created on it
-// can keep using absolute coordinates. ncplane_resize_maximize is notcurses' built-in resize
-// callback: it resizes the root to match the terminal whenever the window changes size.
-ncplane* create_screen_root(ncplane *main_screen, const char *name){
-    unsigned terminal_rows = 0;
-    unsigned terminal_cols = 0;
-    ncplane_dim_yx(main_screen, &terminal_rows, &terminal_cols);
-    struct ncplane_options root_options = build_ncplane_options(0, 0, static_cast<int>(terminal_rows), static_cast<int>(terminal_cols), name);
-    root_options.resizecb = ncplane_resize_maximize;
-    ncplane *root = ncplane_create(main_screen, &root_options);
-
-    uint64_t transparent_channels = 0;
-    ncchannels_set_fg_alpha(&transparent_channels, NCALPHA_TRANSPARENT);
-    ncchannels_set_bg_alpha(&transparent_channels, NCALPHA_TRANSPARENT);
-    ncplane_set_base(root, "", 0, transparent_channels);
-    return root;
-}
-
-// Child planes move with their parent, so moving a root moves the whole screen.
-void hide_screen_root(ncplane *root){
-    ncplane_move_yx(root, 0, HIDDEN_SCREEN_ROOT_X);
-}
-void show_screen_root(ncplane *root){
-    ncplane_move_yx(root, 0, 0);
-}
-
 void open_shop_screen(UiManager *ui_manager){
     hide_screen_root(ui_manager -> garden_screen.root);
     show_screen_root(ui_manager -> shop_screen.root);
@@ -296,40 +169,6 @@ void open_garden_screen(UiManager *ui_manager){
     hide_screen_root(ui_manager -> shop_screen.root);
     show_screen_root(ui_manager -> garden_screen.root);
     ui_manager -> open_screen = GameScreens::garden;
-}
-
-UiInteractable build_interactable_for_nav_option(NavId &nav_id){
-    UiInteractable nav_button;
-    switch(nav_id){
-        case(NavId::shop):{
-            nav_button.label = "shop"; // dont read this value truth is in the NavId
-            nav_button.enabled = true;
-            break;
-        }
-        case(NavId::garden):{
-            nav_button.label = "garden";
-            nav_button.enabled = true;
-            break;
-        }
-        case(NavId::none):{
-            nav_button.label = "none";
-            nav_button.enabled = false;
-            break;
-        }
-    }
-    return nav_button;
-}
-
-NavOption build_nav_option(ncplane *plane, Rect &rect, u_int64_t &background_color, std::string &label, NavId &nav_id){
-    NavOption option;
-    option.plane = plane;
-    option.rect = rect;
-    option.background_color = background_color;
-    option.label = label;
-    option.nav_id = nav_id;
-    option.button = build_interactable_for_nav_option(nav_id);
-    option.button.hitbox = {{0, 0}, rect.size}; // the button fills its whole plane
-    return option;
 }
 
 std::function<void()> determine_nav_option_lambda(NavOption &nav_option, UiManager &ui_manager){

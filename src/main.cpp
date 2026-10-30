@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <player.h>
 
 #include <ui_types.h>
@@ -13,25 +14,9 @@
 #include <click_input.h>
 #include <button_bindings.h>
 #include <shop_screen.h>
+#include <stat_panel.h>
 
 using namespace std::chrono;
-
-ncplane *init_player_stat_panel(ncplane *screen) {
-    struct ncplane_options player_plane_opts = build_ncplane_options(0, 0, 3, 20, "player_stats");
-    ncplane *player_plane = ncplane_create(screen, &player_plane_opts);
-    
-    return player_plane;
-}
-
-void draw_player_stat_panel(ncplane *player_stat_panel, Player &player){
-    u_int64_t panel_color = static_cast<uint64_t>(BackgroundColor::green);
-    std::string weed_amount_str = "Weed: " + float_to_string(player.weed_amount, 2);    
-    ncplane_putstr_yx(player_stat_panel, 0, 0, player.name.c_str());
-    ncplane_putstr_yx(player_stat_panel, 1, 0, weed_amount_str.c_str());
-    ncplane_putstr_yx(player_stat_panel, 2, 0, ("Money: $" + float_to_string(player.money, 2)).c_str());
-    ncplane_set_base(player_stat_panel, " ", 0, panel_color);    
-}
-
 
 void draw_nav_cluster(UiManager &ui_manager){
     for(auto i = ui_manager.nav_cluster.nav_planes.begin(); i != ui_manager.nav_cluster.nav_planes.end(); i ++ ){
@@ -42,38 +27,6 @@ void draw_nav_cluster(UiManager &ui_manager){
     }
 };
 
-void draw_action_buttons(ShopCluster &cluster){
-    for(auto i = cluster.sell_options.button_cluster.begin(); i != cluster.sell_options.button_cluster.end(); i++){
-        SellOption &sell_option = i -> second;
-        std::string label = convert_sell_label_to_string(sell_option.label);
-        // calculate_centered_x works for rows too: the text is 1 row tallfor(auto i = cluster.sell_options.counter.)
-        int label_y = calculate_centered_x(sell_option.rect.size.rows, 1);
-        int label_x = calculate_centered_x(sell_option.rect.size.cols, static_cast<int>(label.length()));
-
-        ncplane_putstr_yx(sell_option.panel, label_y, label_x, label.c_str());
-        ncplane_set_base(sell_option.panel, " ", 0, sell_option.background_color);
-    }
-}
-
-
-void draw_sell_amount_increment_buttons(ShopCluster &cluster){
-    for(auto i  = cluster.sell_options.increment_cluster.amount_buttons.begin(); i < cluster.sell_options.increment_cluster.amount_buttons.end(); i++){
-        bool is_selected = i->amount == cluster.sell_options.increment_cluster.amount_selected;
-        uint64_t button_color = is_selected ? i->selected_color : i->background_color;
-        ncplane_set_base(i->panel, " ", 0, button_color);
-        int label_y = calculate_centered_x(i ->rect.size.rows, 1);
-        int label_x = calculate_centered_x(i ->rect.size.cols, static_cast<int>(float_to_string(i->amount).length()));
-        ncplane_putstr_yx(i->panel, label_y, label_x, float_to_string(i->amount).c_str());
-    }
-}
-
-void draw_sell_counter(ShopCluster &cluster){
-    ncplane_set_base(cluster.sell_options.counter.panel, " ", 0, cluster.sell_options.counter.background_color);
-    int count_y = calculate_centered_x(cluster.sell_options.counter.rect.size.rows, 1);
-    int count_x = calculate_centered_x(cluster.sell_options.counter.rect.size.cols, static_cast<int>(float_to_string(cluster.sell_options.counter.amount).length()));
-    ncplane_putstr_yx(cluster.sell_options.counter.panel, count_y, count_x, float_to_string(cluster.sell_options.counter.amount).c_str());
-}
-
 void draw_shop_screen(UiManager &ui_manager){
     //top level draw function. all shop draws are to be called from within here. 29-OCT-26
     ShopCluster &cluster = ui_manager.shop_screen.shop_cluster;
@@ -82,39 +35,6 @@ void draw_shop_screen(UiManager &ui_manager){
     draw_sell_counter(cluster);
 }
 
-void draw_inventory_display(InventoryDisplay &inventory_display){
-    for(size_t i = 0; i < inventory_display.options.size(); i++){
-        InventoryOption &option = inventory_display.options[i];
-        bool is_selected = inventory_display.has_selection && inventory_display.selected_option == i;
-        uint64_t color = option.background_color;
-        if(is_selected){
-            color = inventory_display.layout.selected_color;
-        }
-        ncplane_set_base(option.panel, " ", 0, color);
-        // also give the text itself the row's colors, or it sits on the default background
-        ncplane_set_channels(option.panel, color);
-        int label_y = calculate_centered_x(option.rect.size.rows, 1);
-        int label_x = calculate_centered_x(option.rect.size.cols, static_cast<int>(option.label.length()));
-        ncplane_putstr_yx(option.panel, label_y, label_x, option.label.c_str());
-    }
-}
-void draw_seed_option_buttons(GardenScreen &garden_screen){
-    for(size_t i = 0; i < garden_screen.seeds_menu.plantable_seeds.size(); i++){
-        SeedOption &option = garden_screen.seeds_menu.plantable_seeds[i];
-        bool is_selected = garden_screen.garden.active_seed_index == i;
-        if(is_selected){
-            ncplane_set_base(option.panel, " ", 0, garden_screen.seeds_menu.layout.selected_color);
-        } else {
-            ncplane_set_base(option.panel, " ", 0 , garden_screen.seeds_menu.layout.background_color);
-        }
-        
-        CellPosition label_pos = {
-            .y = calculate_centered_x(option.rect.size.rows, 1),
-            .x = calculate_centered_x(option.rect.size.cols, static_cast<int>(option.seed.name.length())) 
-        };
-        ncplane_putstr_yx(option.panel, label_pos.y, label_pos.x, option.seed.name.c_str());
-    }
-}
 // void draw_seed_option_buttons(GardenScreen &garden_screen){
 //     for(SeedOption &option : garden_screen.seeds_menu.plantable_seeds){
 //         bool is_selected = option.player_pouch_index == 
@@ -203,6 +123,18 @@ Player create_player(){
 void push_debug_seed(std::vector<Seed> &seed_pouch, Seed &seed){
     seed_pouch.push_back(seed);
 }
+void handle_input_timeout(timespec &timepoint) {
+    long timeout = 120000000;
+    long cap = 1000000000;
+    clock_gettime(CLOCK_MONOTONIC, &timepoint);
+    if (timepoint.tv_nsec + timeout >= cap) {
+        timepoint.tv_nsec -= cap;
+        timepoint.tv_sec += 1;
+    }
+    timepoint.tv_nsec += timeout;
+}
+
+
 int main() {
 
     Seed debug_seed;
