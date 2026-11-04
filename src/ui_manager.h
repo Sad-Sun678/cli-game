@@ -25,16 +25,22 @@ void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_positio
     get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
 }
 
-void handle_harvest_prompt_display(UiManager &ui_manager, Plot &selected_plot){
+void handle_harvest_prompt_display( UiManager &ui_manager, Plot &selected_plot ) {
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     GardenScreen &garden_screen = ui_manager.garden_screen; 
+    if( selected_plot.pot.occupied ){
 
-    if(selected_plot.pot.plant.lifecycle == Lifecycle::harvest) {
-        dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::harvest_prompt).open = true;
-    } else {
-        deselect_plot(garden_screen.garden, garden_screen.pending_plot);
+        if( selected_plot.pot.plant.has_value() ) {
+
+            if( selected_plot.pot.plant.value().lifecycle == Lifecycle::harvest ){
+
+                dialog_manager.dialog_box.at( GameScreens::garden ).at( Prompt::harvest_prompt ).open = true;
+            }
+            else {
+            deselect_plot( garden_screen.garden, garden_screen.pending_plot );
+            }
+        } 
     }
-
 }
 
 void prompt_harvest_if_ready(UiManager &ui_manager, Plot &selected_plot){

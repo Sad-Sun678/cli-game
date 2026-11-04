@@ -5,6 +5,7 @@
 #include <thread>
 #include <random>
 #include <vector>
+#include <optional>
 
 using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
@@ -34,7 +35,6 @@ enum class Lifecycle{
     preflower,
     flowering,
     harvest,
-    harvested
 };
 
 struct Genetics{
@@ -123,8 +123,9 @@ struct Pot{
     std::string name;
     float value;
     float water_level;
-    Plant plant; 
+    std::optional<Plant> plant = std::nullopt; 
     GrowthConditions conditions; 
+    bool occupied = false;
 };
 struct FloatRange {
     float min;
@@ -194,7 +195,6 @@ Plant init_plant(const Genetics &genetics){
     plant.water_loss_rate = plant.water_loss_rate / genetics.hardiness_val;
     plant.gender = determine_plant_gender_based_on_value(roll_gender_value(genetics));
     plant.genetics = genetics; 
-    plant.harvested = false;
     return plant; 
 }
 
@@ -320,8 +320,6 @@ std::string get_lifecycle_stage(const Plant &plant){
         case(Lifecycle::preflower): return "Pre-Flower";
         case(Lifecycle::flowering): return "Flowering";
         case(Lifecycle::harvest): return "Harvest";
-        case(Lifecycle::harvested): return "Harvested";
-
     }
     return "Error_Unknown_Stage";
 }
@@ -368,13 +366,13 @@ void grow_plant(Plant &plant){
 
             case(Lifecycle::harvest) : break;
             
-            // ideally this case should never be hit. In practice I dont want this wired up
-            // and ticking growth if we dont have an active plant in the pot
-            case(Lifecycle::harvested) : break;
         }
     }
+
     set_lifecycle_enum(plant);
+
 };
+
 bool is_within_percent(float target, float current, float percent){
     float margin = current/target;
     if(margin >= percent){
@@ -447,7 +445,7 @@ void push_averaged_flowers_to_harvest(std::vector<Flower> &flowers, Harvest &har
         harvest.flowers.push_back(flowers[i]);
     }
 }
-Harvest harvest_plant(Plant &plant){
+Harvest harvest_plant(Plant plant){
     std::vector<std::vector<Flower>> sorted_flower_vectors(3);
     std::vector<Flower> averaged_harvest;
     Harvest harvest;
@@ -455,8 +453,6 @@ Harvest harvest_plant(Plant &plant){
     push_sorted_flowers_to_average(sorted_flower_vectors,averaged_harvest);
     push_averaged_flowers_to_harvest(averaged_harvest, harvest);
     harvest.genetics = plant.genetics;
-    plant.lifecycle = Lifecycle::harvested;
-    plant.harvested = true;
     return harvest;
 
 };
@@ -466,7 +462,8 @@ Pot init_debug_pot(){
     pot.value = 0.0f;
     pot.water_level = 100.0f;
     Plant plant;
-    plant.lifecycle = Lifecycle::harvested;
+    plant.gender = Gender::female;
     pot.plant = plant;
+    pot.occupied = true;
     return pot;
 };

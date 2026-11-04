@@ -27,6 +27,7 @@ struct Garden {
 };
 
 const char *icon_for_lifecycle(Lifecycle lifecycle) {
+    //Todo Change name to get lifecycle icon or something like that 
     switch (lifecycle) {
     case Lifecycle::seedling:
         return "S";
@@ -38,27 +39,43 @@ const char *icon_for_lifecycle(Lifecycle lifecycle) {
         return "F";
     case Lifecycle::harvest:
         return "H";
-    case Lifecycle::harvested:
-        return "#";
     }
     
     return "?";
 }
 
-void draw_plant_icons(Garden &garden) {
-    for (size_t i = 0; i < garden.plots.size(); i++) {
-        for (size_t j = 0; j < garden.plots[i].size(); j++) {
-            const Plot &plot = garden.plots[i][j];
-            int row = static_cast<int>(i);
-            int col = static_cast<int>(j);
+void draw_plant_icons( Garden &garden ) {
+    
+    for ( size_t i = 0; i < garden.plots.size(); i++ ) {
 
+        for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
+
+            const Plot &plot = garden.plots[i][j];
             const char *farm_plot_icon = ".";
-            if (plot.occupied) {
-                farm_plot_icon = icon_for_lifecycle(plot.pot.plant.lifecycle);
+
+            if( plot.occupied ){
+
+                if ( plot.pot.plant.has_value() ) {
+
+                    farm_plot_icon = icon_for_lifecycle( plot.pot.plant.value().lifecycle );
+
+                } else {
+                    
+                    farm_plot_icon = "U"; // U looks like an empty pot kinda
+
+                }
+
             }
-            ncplane_putstr_yx(garden.panel, row, col, farm_plot_icon);
+
+            int row = static_cast<int>( i );
+            int col = static_cast<int>( j );
+
+            ncplane_putstr_yx( garden.panel, row, col, farm_plot_icon );
+
         }
+
     }
+
 }
 
 void fill_garden_with_plots(int rows, int cols, Garden &garden) {
@@ -120,10 +137,22 @@ void init_garden_panel(ncplane *screen, Garden &garden) {
     garden.panel = garden_plane;
 }
 
-void grow_plant_if_occupied(Plot &plot){
-    if (plot.occupied && plot.pot.plant.lifecycle != Lifecycle::harvested) {
-        grow_plant(plot.pot.plant);
+void grow_plant_if_occupied( Plot &plot ) {
+
+    if ( plot.occupied ) {
+        
+        if( plot.pot.plant.has_value() ) {
+
+            if( plot.pot.plant.value().lifecycle != Lifecycle::harvest ) {
+
+                grow_plant( plot.pot.plant.value() );
+            
+            }
+            
+        }
+
     }
+
 }
 
 void grow_garden_plants(Garden &garden) {
@@ -142,25 +171,42 @@ void assign_data_to_plot(Plot &plot, Plant &plant, GrowthConditions &growth_cond
 }
 
 Harvest harvest_plot(Plot &plot){
-    Plant &plant = plot.pot.plant;
+    Plant &plant = plot.pot.plant.value();
     Harvest harvest;
     harvest = harvest_plant(plant);
+    // TODO split pot data assignment into function 
     plot.pot.conditions.soil_comp.in_pot = false;
+    plot.pot.occupied = false;
+    plot.pot.plant.reset();
     
     return harvest;
 }
-bool is_plot_harvested(Plot &plot){
-    if(plot.pot.plant.lifecycle == Lifecycle::harvested){
+
+bool is_plot_harvested( Plot &plot ) {
+
+    if( !plot.pot.plant.has_value() ) {
         return true;
-    }
+    } 
     return false;
+
 }
-bool is_plot_harvestable (const Plot &plot){
-   const Plant &plant = plot.pot.plant;
-    if(plant.lifecycle == Lifecycle::harvest){
-        if(plot.occupied && plot.pot.conditions.soil_comp.in_pot){
-            return true;            
+
+bool is_plot_harvestable ( const Plot &plot ) {
+
+    if( plot.pot.plant.has_value() ) {
+
+        const Plant &plant = plot.pot.plant.value();
+
+        if( plant.lifecycle == Lifecycle::harvest ) {
+
+            if( plot.occupied && plot.pot.conditions.soil_comp.in_pot ) {
+
+                return true;
+
+            }
         }
     }
+
     return false;
+
 }
