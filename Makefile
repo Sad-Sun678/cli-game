@@ -17,15 +17,20 @@ CXX       ?= g++
 PKG_CONFIG?= pkg-config
 PKGS      := notcurses notcurses-core
 
-# BUILD=debug (default) or BUILD=release
+# BUILD=debug (default), BUILD=gdb or BUILD=release
+# gdb is debug at -O0: every line runs as written, so stepping follows the source
+# and no variable shows up as <optimized out>.
 BUILD     ?= debug
 ifeq ($(BUILD),release)
   OPT := -O2 -DNDEBUG
 else ifeq ($(BUILD),debug)
   OPT := -Og -g3 -fsanitize=address,undefined
   LDFLAGS += -fsanitize=address,undefined
+else ifeq ($(BUILD),gdb)
+  OPT := -O0 -g3 -fsanitize=address,undefined
+  LDFLAGS += -fsanitize=address,undefined
 else
-  $(error BUILD must be 'debug' or 'release', got '$(BUILD)')
+  $(error BUILD must be 'debug', 'gdb' or 'release', got '$(BUILD)')
 endif
 
 OUT_DIR := $(BUILD_DIR)/$(BUILD)
@@ -83,7 +88,7 @@ test: $(TEST_BIN)
 	@$(TEST_BIN)
 
 # ---- rules --------------------------------------------------------------
-.PHONY: all old run clean distclean deps release debug compile_commands list docs test $(ENTRIES)
+.PHONY: all old run clean distclean deps release debug compile_commands list docs test analyze tidy cppcheck $(ENTRIES)
 
 all: $(BINS)
 
@@ -161,10 +166,37 @@ debug:
 release:
 	@$(MAKE) BUILD=release
 
+# Rebuilds from clean under bear, so every compile (tests included) gets recorded.
+# Rerun this after adding a new .cpp file, or the analyzers won't see it.
 compile_commands:
 	@command -v bear >/dev/null || { echo "install 'bear' first: sudo apt install bear"; exit 1; }
 	@$(MAKE) clean
-	bear -- $(MAKE)
+	bear -- $(MAKE) all $(TEST_BIN)
+
+compile_commands.json:
+	@$(MAKE) compile_commands
+
+# ---- static analysis ----------------------------------------------------
+# `make analyze` runs both analyzers. They read compiler flags from
+# compile_commands.json and check headers through the .cpp files that include them.
+# clang-tidy's checks are configured in .clang-tidy.
+ANALYZE_SRCS := $(SRCS) $(TEST_SRCS)
+
+analyze: cppcheck tidy
+
+tidy: compile_commands.json
+	@command -v clang-tidy >/dev/null || { echo "install clang-tidy first: sudo apt install clang-tidy"; exit 1; }
+	@echo "--- clang-tidy ---"
+	clang-tidy -p . --quiet $(ANALYZE_SRCS)
+
+cppcheck: compile_commands.json
+	@command -v cppcheck >/dev/null || { echo "install cppcheck first: sudo apt install cppcheck"; exit 1; }
+	@mkdir -p $(BUILD_DIR)/cppcheck
+	@echo "--- cppcheck ---"
+	cppcheck --project=compile_commands.json --quiet --inline-suppr \
+	  --enable=warning,performance,portability \
+	  --suppress=missingIncludeSystem --suppress='*:$(TEST_DIR)/third_party/*' \
+	  --cppcheck-build-dir=$(BUILD_DIR)/cppcheck
 
 # `make docs` generates browsable HTML docs with call graphs into build/docs.
 # Config lives in Doxyfile.

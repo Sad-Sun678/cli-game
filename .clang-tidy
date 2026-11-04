@@ -1,0 +1,9 @@
+# Static analysis config for `make tidy` / `make analyze`.
+# Correctness checks only. Style families (modernize-*, readability-*) are left
+# off on purpose until the C-vs-C++ idiom question in TODO.md is settled.
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*
+# Only report on our own headers, not notcurses or doctest.
+HeaderFilterRegex: '.*/src/.*'

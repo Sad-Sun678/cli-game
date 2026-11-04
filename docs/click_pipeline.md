@@ -12,10 +12,12 @@ function's page (and its doxygen call graph).
   add an `if` chain on one of these enums, it's red too. Prefer a `switch`.)
 - **Grey**: shared code. Leave it alone.
 
-## Adding a new clickable kind (a new `InteractionType`)
+## Making something new clickable
 
-Rare. Garden, dialog and nav are the three kinds so far. Every numbered box is a
-place to add code. Follow a click left to right.
+Clickable so far: nav buttons, open dialogs' buttons, garden plots, seed options, and the
+shop's sell buttons, amount buttons and inventory rows. Each one is a `UiInteractable`
+paired with the plane it sits on in a `ClickTarget`. Every numbered box is a place to add
+code. Follow a click left to right.
 
 \dot
 digraph click_pipeline {
@@ -25,61 +27,50 @@ digraph click_pipeline {
     node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#eeeeee"];
     edge [fontname="Helvetica", fontsize=9];
 
-    subgraph cluster_types {
-        label="Types (click_input.h / ui_types.h)";
+    subgraph cluster_setup {
+        label="At init (your component's header)";
         style=dashed;
-        interaction_type [label="1. InteractionType\nadd the enum value", fillcolor="#ffd59a", URL="\ref InteractionType"];
-        values_struct    [label="2. new *InteractionValues struct\n(what identifies which one was clicked)", fillcolor="#ffd59a"];
-        keys_field       [label="3. InteractionKeys\nadd a field of that struct", fillcolor="#ffd59a", URL="\ref InteractionKeys"];
-        interaction_type -> values_struct -> keys_field [style=invis];
+        button [label="1. UiInteractable on your component\nset hitbox, enabled and on_click\n(on_click defaults to doing nothing)", fillcolor="#ffb3b3", URL="\ref UiInteractable"];
     }
 
     main_click [label="main loop\nNCKEY_BUTTON1", shape=ellipse, fillcolor="#ffffff"];
 
-    subgraph cluster_find {
-        label="A. Find every plane under the click";
-        detect      [label="detect_ui_click_intention", URL="\ref detect_ui_click_intention"];
-        overlapping [label="5. collect_hits\ncall your push_* here\n(outside the open_screen switch if it's on every\nscreen, inside it if it belongs to one screen)", fillcolor="#ffb3b3", URL="\ref collect_hits"];
-        push_on_hit [label="6. push_*_hits\nwrite one: loop over candidates,\nbuild keys, push if hit", fillcolor="#ffb3b3", URL="\ref push_nav_hits"];
-        build_keys  [label="4. build_*_interaction_keys\n(copy build_nav_interaction_keys)", fillcolor="#ffd59a", URL="\ref build_nav_interaction_keys"];
+    subgraph cluster_gather {
+        label="A. Gather everything clickable right now";
+        handle    [label="handle_click", URL="\ref handle_click"];
+        gather    [label="3. gather_click_targets\ncall your add_* here\n(outside the open_screen switch if it's on every\nscreen, inside it if it belongs to one screen)", fillcolor="#ffb3b3", URL="\ref gather_click_targets"];
+        add_targets [label="2. add_*_click_targets\nwrite one: push a ClickTarget\n{plane, &button} per button\n(copy add_nav_click_targets)", fillcolor="#ffb3b3", URL="\ref add_nav_click_targets"];
     }
 
-    subgraph cluster_hit {
-        label="B. Hit-test one candidate";
-        get_clicked    [label="7. hit_test_plane\nadd a branch", fillcolor="#ffd59a", URL="\ref hit_test_plane"];
-        make_clicked   [label="find_clicked_cell: records which cell\nor find_clicked_dialog_button:\nrecords which button", URL="\ref find_clicked_cell"];
-        get_plane_node [label="8. get_plane\nadd a case: return your ncplane*", fillcolor="#ffd59a", URL="\ref get_plane"];
+    subgraph cluster_plane {
+        label="B. Find the topmost plane under the click";
+        topmost   [label="find_topmost_clicked_plane\n(z-order: top of the pile down)", URL="\ref find_topmost_clicked_plane"];
+        is_target [label="is_target_plane", URL="\ref is_target_plane"];
+        on_plane  [label="is_click_on_plane", URL="\ref is_click_on_plane"];
     }
 
-    subgraph cluster_pick {
-        label="C. Pick the topmost hit";
-        topmost [label="pick_topmost_hit\n(z-order)", URL="\ref pick_topmost_hit"];
+    subgraph cluster_button {
+        label="C. Find the button on that plane";
+        find_button [label="find_clicked_button\nenabled + hitbox contains the click", URL="\ref find_clicked_button"];
+        on_click    [label="UiInteractable::on_click()", shape=ellipse, fillcolor="#ffffff"];
     }
 
-    subgraph cluster_act {
-        label="D. Turn it into an action";
-        build_intent [label="9. build_click_intent\nadd a branch: point target\nat the UiInteractable", fillcolor="#ffd59a", URL="\ref build_click_intent"];
-        handle       [label="handle_intended_click\n(called from main)", URL="\ref handle_intended_click"];
-        on_click     [label="UiInteractable::on_click()", shape=ellipse, fillcolor="#ffffff"];
-    }
+    button -> add_targets [style=dashed, label="pointed at by"];
+    main_click -> handle -> gather -> add_targets;
+    handle -> topmost [label="then, with all targets"];
+    topmost -> is_target;
+    topmost -> on_plane;
+    handle -> find_button [label="top plane"];
+    find_button -> on_click;
 
-    main_click -> detect -> overlapping;
-    overlapping -> push_on_hit [label="once per kind"];
-    push_on_hit -> build_keys [label="per candidate"];
-    build_keys -> get_clicked -> make_clicked -> get_plane_node;
-
-    detect -> topmost [label="then, with all hits"];
-    topmost -> build_intent [label="top hit"];
-    build_intent -> handle [label="ClickIntent"];
-    handle -> on_click;
-
-    { rank=same; main_click; interaction_type; }
-    { rank=same; detect; topmost; values_struct; }
-    { rank=same; overlapping; build_intent; keys_field; }
-    { rank=same; push_on_hit; handle; }
-    { rank=same; build_keys; on_click; }
+    { rank=same; main_click; button; }
+    { rank=same; gather; topmost; }
+    { rank=same; add_targets; is_target; on_plane; find_button; }
 }
 \enddot
+
+A new screen means a new `GameScreens` value, and the `switch` in `gather_click_targets`
+warns until it has a case for it (orange).
 
 ## Adding a button of a kind that already exists (a new nav option)
 
