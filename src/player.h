@@ -11,6 +11,8 @@ struct Player {
     float weed_amount;
     float money;
     std::vector<Seed> seed_pouch;
+    size_t selected_pot = 0;
+    std::vector<Pot> pots;
     std::vector<Harvest> harvest_vector;
 };
 

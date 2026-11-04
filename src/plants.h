@@ -465,10 +465,8 @@ Pot init_debug_pot(){
     pot.name = "Debug Pot";
     pot.value = 0.0f;
     pot.water_level = 100.0f;
-    
-    Genetics genetics;
-    
-    Plant plant = init_plant(genetics);
+    Plant plant;
+    plant.lifecycle = Lifecycle::harvested;
     pot.plant = plant;
     return pot;
 };

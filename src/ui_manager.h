@@ -57,8 +57,8 @@ void handle_plot_button_click(UiManager &ui_manager, CellPosition clicked_plot){
 
     if ( !check_if_any_plots_selected(garden)){
         pending_plot = clicked_plot;
-        Plot &selected_plot = get_plot_at(garden, pending_plot);
         set_plot_at_selected_true(ui_manager,pending_plot);
+        Plot &selected_plot = get_plot_at(garden, pending_plot);
         if(selected_plot.occupied){
             if(is_plot_harvestable(ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x])){
                 prompt_harvest_if_ready(ui_manager, selected_plot);
@@ -135,12 +135,31 @@ void handle_harvest_dialog_choice_no(GardenScreen &garden_screen, DialogBox &dia
     hide_dialog_panel(dialog);
 }
 
-void handle_planting_dialog_choice_yes(Garden &garden, CellPosition &pending_plot, DialogBox &dialog) {
-    garden.plots[pending_plot.y][pending_plot.x].occupied = true;
-    Pot debug_pot = init_debug_pot();
-    garden.plots[pending_plot.y][pending_plot.x].pot = debug_pot;
-    deselect_plot(garden, pending_plot);
-    hide_dialog_panel(dialog);
+void handle_planting_dialog_choice_yes( Garden &garden, CellPosition &pending_plot, DialogBox &dialog, Player &player ) {
+
+    if( player.pots.size() > 0 ) {
+
+        try{
+            //copy selected pot
+            Pot selected_pot = player.pots.at( player.selected_pot );
+            
+            //set flag and assign
+            garden.plots[pending_plot.y][pending_plot.x].occupied = true;
+            garden.plots[pending_plot.y][pending_plot.x].pot = selected_pot;
+            //remove pot from inventory 
+            player.pots.erase( player.selected_pot + player.pots.begin() );
+            //reset panel to normal 
+            deselect_plot( garden, pending_plot );
+            hide_dialog_panel( dialog );
+
+        } catch ( const std::out_of_range& error ) {
+
+            std::cerr<< "Error caught: " << error.what() << std::endl;
+
+        }
+        
+    }
+
 }
 void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot, DialogBox &dialog) {
     deselect_plot(garden, pending_plot);

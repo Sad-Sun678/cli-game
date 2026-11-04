@@ -71,14 +71,14 @@ void assign_harvest_prompt_function(DialogBox &dialog_box, GameManager &game_man
     }
 }
 
-void assign_planting_prompt_functions(DialogBox &dialog_box, GardenScreen &garden_screen, ButtonBinding &binding){
+void assign_planting_prompt_functions(DialogBox &dialog_box, GardenScreen &garden_screen, ButtonBinding &binding, Player &player){
     if(std::holds_alternative<DialogComponents>(binding.button_variant)){
         DialogComponents &dialog_components = std::get<DialogComponents>(binding.button_variant);
 
         dialog_components.dialog_key = dialog_box.question.key;
 
         if(dialog_components.index == 0){
-            binding.function = [&garden_screen, &dialog_box](){handle_planting_dialog_choice_yes(garden_screen.garden,garden_screen.pending_plot,dialog_box);};
+            binding.function = [&garden_screen, &dialog_box, &player](){handle_planting_dialog_choice_yes(garden_screen.garden,garden_screen.pending_plot,dialog_box, player);};
             
         } else if (dialog_components.index == 1){
             binding.function = [&garden_screen, &dialog_box](){handle_planting_dialog_choice_no(garden_screen.garden,garden_screen.pending_plot,dialog_box);};
@@ -131,7 +131,7 @@ void assign_functions_for_dialog_components(DialogComponents &dialog_components,
     //todo see if you can cut the sig down a bit.
     GardenScreen &garden_screen = game_manager.ui_manager.garden_screen;
     if(dialog_components.dialog_key == Prompt::planting_prompt){
-        assign_planting_prompt_functions(dialog_box,garden_screen,binding);
+        assign_planting_prompt_functions(dialog_box,garden_screen,binding, game_manager.player);
     } else if(dialog_components.dialog_key == Prompt::harvest_prompt) {
         assign_harvest_prompt_function(dialog_box,game_manager,binding);
     }    

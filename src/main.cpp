@@ -35,23 +35,6 @@ void draw_shop_screen(UiManager &ui_manager){
     draw_sell_counter(cluster);
 }
 
-// void draw_seed_option_buttons(GardenScreen &garden_screen){
-//     for(SeedOption &option : garden_screen.seeds_menu.plantable_seeds){
-//         bool is_selected = option.player_pouch_index == 
-//         if(option.is_selected){
-//             ncplane_set_base(option.panel, " ", 0, garden_screen.seeds_menu.layout.selected_color);
-//         } else {
-//             ncplane_set_base(option.panel, " ", 0 , garden_screen.seeds_menu.layout.background_color);
-//         }
-        
-//         CellPosition label_pos = {
-//             .y = calculate_centered_x(option.rect.size.rows, 1),
-//             .x = calculate_centered_x(option.rect.size.cols, static_cast<int>(option.seed.name.length())) 
-//         };
-//         ncplane_putstr_yx(option.panel, label_pos.y, label_pos.x, option.seed.name.c_str());
-//     }
-// }
-
 void show_debug_message(ncplane* main_screen, const std::string &message){
     CellPosition debug_location = {10,60};
     ncplane_putstr_yx(main_screen, debug_location.y, debug_location.x, message.c_str());
@@ -88,7 +71,10 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
                 draw_player_stat_panel(stat_panel,player);
                 std::string active_garden_seed_idx = std::to_string(ui_manager.garden_screen.garden.active_seed_index);
                 std::string debug_string = "Active Index: " + active_garden_seed_idx;
+                std::string amount = std::to_string(player.pots.size());
+                std::string pot_count = "Pot Count: " + amount;
                 push_debug_text(debug_string,{20,30},ui_manager.garden_screen.root);
+                push_debug_text(pot_count, {21, 30}, ui_manager.garden_screen.root);
                 break;
             }
             case(GameScreens::shop):{
@@ -120,6 +106,9 @@ Player create_player(){
     player.harvest_vector = {};
     return player;
 }
+void push_debug_pot( std::vector<Pot> &pots, Pot &pot ){
+    pots.push_back( pot );
+}
 void push_debug_seed(std::vector<Seed> &seed_pouch, Seed &seed){
     seed_pouch.push_back(seed);
 }
@@ -134,7 +123,6 @@ void handle_input_timeout(timespec &timepoint) {
     timepoint.tv_nsec += timeout;
 }
 
-
 int main() {
 
     Seed debug_seed;
@@ -142,8 +130,12 @@ int main() {
 
     GameManager game_manager;
     game_manager.player = create_player();
+
     for(int i = 0; i < 2; i++){
-        push_debug_seed(game_manager.player.seed_pouch, debug_seed);        
+        Pot pot = init_debug_pot();
+        
+        push_debug_seed(game_manager.player.seed_pouch, debug_seed);   
+        push_debug_pot(game_manager.player.pots, pot);     
     };
     
     
