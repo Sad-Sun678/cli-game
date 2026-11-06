@@ -63,7 +63,7 @@ void run_game_tick(std::chrono::_V2::steady_clock::time_point &now, std::chrono:
         last_event_time = now;
         //Draw
         wipe_plane(ui_manager.garden_screen.garden.panel);
-
+        
         switch(ui_manager.open_screen){
             case(GameScreens::garden):{
                 draw_garden_panel(ui_manager.garden_screen.garden);

@@ -66,30 +66,44 @@ void display_planting_prompt_if_dialog_not_open(DialogManager &dialog_manager){
     }
 }
 
-void handle_plot_button_click(UiManager &ui_manager, CellPosition clicked_plot){
+void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot){
+
     Garden &garden = ui_manager.garden_screen.garden;
     DialogManager &dialog_manager = ui_manager.dialog_manager;
     CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
 
-    if ( !check_if_any_plots_selected(garden)){
+    if ( !check_if_any_plots_selected( garden )) {
+
         pending_plot = clicked_plot;
-        set_plot_at_selected_true(ui_manager,pending_plot);
-        Plot &selected_plot = get_plot_at(garden, pending_plot);
-        if(selected_plot.occupied){
-            if(is_plot_harvestable(ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x])){
-                prompt_harvest_if_ready(ui_manager, selected_plot);
+
+        set_plot_at_selected_true( ui_manager, pending_plot );
+
+        Plot &selected_plot = get_plot_at( garden, pending_plot );
+
+        if( selected_plot.occupied ) {
+
+            if( is_plot_harvestable( ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x] ) ) {
+
+                prompt_harvest_if_ready( ui_manager, selected_plot );
+
             }
-            if(is_plot_harvested(garden.plots[pending_plot.y][pending_plot.x])){
-                // TODO:
-                //more logic needs to be added reguarding the fact that a pot is left behind and a replant inits a debug pot. should keep old pot.
-                //check could potentially be rigged here or in the actual planting function itself checking if plot.pot = whatever I decide means its still there type check
-                display_planting_prompt_if_dialog_not_open(dialog_manager);
+
+            if( is_plot_harvested( garden.plots[pending_plot.y][pending_plot.x] ) ) {
+                
+                display_planting_prompt_if_dialog_not_open( dialog_manager );
+
             }
+
         } else {
-            display_planting_prompt_if_dialog_not_open(dialog_manager);
+
+            display_planting_prompt_if_dialog_not_open( dialog_manager );
+
         }
+
     }
+
 }
+
 std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
     std::vector<UiInteractable> plot_button_vector;
     UiInteractable plot_button;

@@ -17,6 +17,7 @@ struct Player {
 };
 
 void update_player_weed_amount_counter(Player &player){
+    //TODO: Fix bug where pollen gets counted as weed. do an if else for male female plants 
     float weed_amount = 0.0f;
     for(size_t i = 0; i < player.harvest_vector.size(); i++){
         for(size_t j = 0; j < player.harvest_vector[i].flowers.size(); j++){
