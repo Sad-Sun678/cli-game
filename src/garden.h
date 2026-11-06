@@ -2,12 +2,13 @@
 
 #include <ui_types.h>
 #include <plants.h>
+#include <optional>
 
 struct Plot {
     CellPosition position;
-    Pot pot;
+    std::optional<Pot> pot;
     int index;
-    bool occupied;
+    bool occupied = false;
     bool selected;
     UiInteractable plot_button;
 };
@@ -20,31 +21,36 @@ struct GardenLayout{
 struct Garden {
     std::vector<std::vector<Plot>> plots;
     ncplane *panel;
-    // Seed active_seed; maybe do something like this later so that the garden knows what seed to plant
     GardenLayout layout;
-    size_t active_seed_index;
-    
+    size_t active_seed_index = 0; 
+    std::optional<Seed> active_seed;
 };
 
-const char *icon_for_lifecycle(Lifecycle lifecycle) {
-    //Todo Change name to get lifecycle icon or something like that 
-    switch (lifecycle) {
-    case Lifecycle::seedling:
-        return "S";
-    case Lifecycle::vegitative:
-        return "V";
-    case Lifecycle::preflower:
-        return "P";
-    case Lifecycle::flowering:
-        return "F";
-    case Lifecycle::harvest:
-        return "H";
+const char *get_icon_from_lifecycle( Lifecycle lifecycle ) {
+
+    switch ( lifecycle ) {
+
+        case Lifecycle::seedling:
+            return "S";
+
+        case Lifecycle::vegitative:
+            return "V";
+
+        case Lifecycle::preflower:
+            return "P";
+
+        case Lifecycle::flowering:
+            return "F";
+
+        case Lifecycle::harvest:
+            return "H";
+
     }
     
     return "?";
 }
 
-void draw_plant_icons( Garden &garden ) {
+void draw_garden_icons( Garden &garden ) {
     
     for ( size_t i = 0; i < garden.plots.size(); i++ ) {
 
@@ -55,9 +61,9 @@ void draw_plant_icons( Garden &garden ) {
 
             if( plot.occupied ){
 
-                if ( plot.pot.plant.has_value() ) {
+                if ( plot.pot.value().plant.has_value() ) {
 
-                    farm_plot_icon = icon_for_lifecycle( plot.pot.plant.value().lifecycle );
+                    farm_plot_icon = get_icon_from_lifecycle( plot.pot.value().plant.value().lifecycle );
 
                 } else {
                     
@@ -106,7 +112,7 @@ void draw_garden_panel(Garden &garden) {
     ncplane_erase(garden.panel);
     u_int64_t panel_color = static_cast<uint64_t>(BackgroundColor::green);
     ncplane_set_base(garden.panel, ".", 0, panel_color);
-    draw_plant_icons(garden);
+    draw_garden_icons( garden );
     draw_x_at_selected_plot(garden);
 }
 
@@ -140,12 +146,12 @@ void init_garden_panel(ncplane *screen, Garden &garden) {
 void grow_plant_if_occupied( Plot &plot ) {
 
     if ( plot.occupied ) {
-        
-        if( plot.pot.plant.has_value() ) {
 
-            if( plot.pot.plant.value().lifecycle != Lifecycle::harvest ) {
+        if( plot.pot.value().plant.has_value() ) {
 
-                grow_plant( plot.pot.plant.value() );
+            if( plot.pot.value().plant.value().lifecycle != Lifecycle::harvest ) {
+
+                grow_plant( plot.pot.value().plant.value() );
             
             }
             
@@ -164,48 +170,59 @@ void grow_garden_plants(Garden &garden) {
 };
 
 void assign_data_to_plot(Plot &plot, Plant &plant, GrowthConditions &growth_conditions){
-    plot.pot.plant = plant;
+    //THIS FUNCTION NEEDS TO BE CALLED SAFELY. CHECK FOR PLOT.POT.HAS_VALUE(); PRIOR TO CALL.
+    //Currntly only being used in tests.cpp as of 5 NOV 2026
+
+    plot.pot.value().plant.value() = plant;
     // put soil in pot set true
     growth_conditions.soil_comp.in_pot = true;    
-    plot.pot.conditions = growth_conditions;
+    plot.pot.value().conditions = growth_conditions;
 }
 
 Harvest harvest_plot(Plot &plot){
-    Plant &plant = plot.pot.plant.value();
+    Plant &plant = plot.pot.value().plant.value();
     Harvest harvest;
     harvest = harvest_plant(plant);
     // TODO split pot data assignment into function 
-    plot.pot.conditions.soil_comp.in_pot = false;
-    plot.pot.occupied = false;
-    plot.pot.plant.reset();
+    plot.pot.value().conditions.soil_comp.in_pot = true; // temp set true, do not remove soil for testing right now soil refilling mechanics not in game yet
+    plot.pot.value().occupied = false;
+    plot.pot.value().plant.reset();
     
     return harvest;
 }
 
 bool is_plot_harvested( Plot &plot ) {
 
-    if( !plot.pot.plant.has_value() ) {
-        return true;
-    } 
+    if( plot.pot.has_value() ) {
+
+        if( !plot.pot.value().plant.has_value() ) {
+            return true;
+        }
+
+    }
+
     return false;
 
 }
 
 bool is_plot_harvestable ( const Plot &plot ) {
+    if( plot.pot.has_value() ) {
+        
+        if( plot.pot.value().plant.has_value() ) {
 
-    if( plot.pot.plant.has_value() ) {
+            const Plant &plant = plot.pot.value().plant.value();
 
-        const Plant &plant = plot.pot.plant.value();
+            if( plant.lifecycle == Lifecycle::harvest ) {
 
-        if( plant.lifecycle == Lifecycle::harvest ) {
+                if( plot.occupied && plot.pot.value().conditions.soil_comp.in_pot ) {
 
-            if( plot.occupied && plot.pot.conditions.soil_comp.in_pot ) {
+                    return true;
 
-                return true;
-
+                }
             }
         }
     }
+
 
     return false;
 

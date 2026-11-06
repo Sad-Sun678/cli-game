@@ -461,9 +461,5 @@ Pot init_debug_pot(){
     pot.name = "Debug Pot";
     pot.value = 0.0f;
     pot.water_level = 100.0f;
-    Plant plant;
-    plant.gender = Gender::female;
-    pot.plant = plant;
-    pot.occupied = true;
     return pot;
 };
