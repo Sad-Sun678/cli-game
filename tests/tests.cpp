@@ -18,6 +18,7 @@
 #include <button_bindings.h>
 #include <player.h>
 #include <economy.h>
+#include <debug.h>
 
 // TEST_CASE("parse_dialog_file_line splits a valid line into its three parts") {
 //     // Arrange: one line in the dialog file's format, screen|prompt_key=text

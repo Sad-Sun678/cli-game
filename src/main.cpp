@@ -15,55 +15,9 @@
 #include <button_bindings.h>
 #include <shop_screen.h>
 #include <stat_panel.h>
+#include <debug.h>
 
 using namespace std::chrono;
-
-void draw_nav_cluster( UiManager &ui_manager ) {
-
-	for ( auto i = ui_manager.nav_cluster.nav_planes.begin(); i != ui_manager.nav_cluster.nav_planes.end(); i ++ ) {
-
-		NavOption &nav_option = i -> second;
-		int label_x = calculate_centered_x( nav_option.rect.size.cols, static_cast<int>( nav_option.label.length() ) );
-		ncplane_putstr_yx( nav_option.plane, 0, label_x, nav_option.label.c_str() );
-		ncplane_set_base( nav_option.plane, " ", 0, nav_option.background_color );
-
-	}
-
-}
-
-void draw_shop_screen( UiManager &ui_manager ) {
-
-	//top level draw function. all shop draws are to be called from within here. 29-OCT-26
-	ShopCluster &cluster = ui_manager.shop_screen.shop_cluster;
-	draw_action_buttons( cluster );
-	draw_sell_amount_increment_buttons( cluster );
-	draw_sell_counter( cluster );
-
-}
-
-void show_debug_message( ncplane* main_screen, const std::string &message ) {
-
-	CellPosition debug_location = {10,60};
-	ncplane_putstr_yx( main_screen, debug_location.y, debug_location.x, message.c_str() );
-
-}
-
-void wipe_shop_screen( UiManager &ui_manager ) {
-
-	SellCluster &cluster = ui_manager.shop_screen.shop_cluster.sell_options;
-	SellCounter &counter = ui_manager.shop_screen.shop_cluster.sell_options.counter;
-
-	for ( auto iter = cluster.button_cluster.begin(); iter != cluster.button_cluster.end(); iter++ ) {
-		wipe_plane( iter ->second.panel );
-	}
-
-	for ( auto &it : cluster.increment_cluster.amount_buttons ) {
-		wipe_plane( it.panel );
-	}
-
-	wipe_plane( counter.panel );
-
-}
 
 void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono::_V2::steady_clock::time_point &last_event_time, GameManager &game_manager, ncplane* stat_panel ) {
 
@@ -127,27 +81,6 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 
 }
 
-Player create_player() {
-
-	Player player;
-	player.name = "John Ouid";
-	player.money = 0.0f;
-	player.weed_amount = 0.0f;
-	player.seed_pouch = {};
-	player.harvest_vector = {};
-
-	return player;
-
-}
-
-void push_debug_pot( std::vector<Pot> &pots, Pot &pot ) {
-	pots.push_back( pot );
-}
-
-void push_debug_seed( std::vector<Seed> &seed_pouch, Seed &seed ) {
-	seed_pouch.push_back( seed );
-}
-
 void handle_input_timeout( timespec &timepoint ) {
 
 	long timeout = 120000000;
@@ -168,26 +101,15 @@ void handle_input_timeout( timespec &timepoint ) {
 
 int main() {
 
-
-
 	GameManager game_manager;
 	game_manager.player = create_player();
 
-	for ( int i = 0; i < 5; i++ ) {
-		Seed debug_seed;
-		debug_seed.name = "Debug_Seed_" + std::to_string(i);
-		Pot pot = init_debug_pot();
-		
-		push_debug_seed( game_manager.player.seed_pouch, debug_seed );   
-		push_debug_pot( game_manager.player.pots, pot );
-
-	};
+	init_debug_inventory( game_manager.player.seed_pouch, game_manager.player.pots );
 
 	UiManager &ui_manager = game_manager.ui_manager;
 	init_ui_manager( ui_manager, game_manager.player );
 	// Done here, not in init_shop_screen, because the sell button needs the player and economy,
 	// which UiManager can't see. All live in game_manager, so the lambdas' references stay valid.
-	assign_shop_button_actions( game_manager );
 
 	if ( handle_ncurses_fail_open( ui_manager.terminal ) == 0 ) {
 
@@ -199,14 +121,7 @@ int main() {
 		ncplane_putstr_yx( ui_manager.main_screen, 0, 50,"cli-game. Click anywhere, press q to quit." );
 		notcurses_render( ui_manager.terminal );
 
-		// TODO split button assignments into a handler function I call once
-
-		// assign planting buttons
-		std::vector<ButtonBinding> binding_vec = build_bindings( game_manager );
-
-		for ( ButtonBinding &binding : binding_vec ) {
-			register_button_binding( ui_manager, binding );
-		}
+		assign_all_button_actions(game_manager);
 
 		bool running = true;
 

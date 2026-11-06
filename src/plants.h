@@ -573,13 +573,3 @@ Harvest harvest_plant( Plant plant ) {
 	return harvest;
 
 };
-
-Pot init_debug_pot() {
-
-	Pot pot;
-	pot.name = "Debug Pot";
-	pot.value = 0.0f;
-	pot.water_level = 100.0f;
-	return pot;
-
-};

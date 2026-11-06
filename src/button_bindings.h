@@ -248,3 +248,20 @@ std::vector<ButtonBinding> build_bindings( GameManager &game_manager ) {
 	return binding_vec;
 
 }
+
+void assign_dialog_button_actions( GameManager &game_manager ) {
+
+	std::vector<ButtonBinding> binding_vec = build_bindings( game_manager );
+
+	for ( ButtonBinding &binding : binding_vec ) {
+		register_button_binding( game_manager.ui_manager, binding );
+	}
+
+}
+
+void assign_all_button_actions( GameManager &game_manager ) {
+
+	assign_dialog_button_actions( game_manager );
+	assign_shop_button_actions( game_manager );
+
+}

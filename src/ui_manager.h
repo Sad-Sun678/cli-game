@@ -369,3 +369,43 @@ void init_ui_manager( UiManager &ui_manager, Player &player ) {
 	}
 
 }
+
+void draw_nav_cluster( UiManager &ui_manager ) {
+
+	for ( auto i = ui_manager.nav_cluster.nav_planes.begin(); i != ui_manager.nav_cluster.nav_planes.end(); i ++ ) {
+
+		NavOption &nav_option = i -> second;
+		int label_x = calculate_centered_x( nav_option.rect.size.cols, static_cast<int>( nav_option.label.length() ) );
+		ncplane_putstr_yx( nav_option.plane, 0, label_x, nav_option.label.c_str() );
+		ncplane_set_base( nav_option.plane, " ", 0, nav_option.background_color );
+
+	}
+
+}
+
+void draw_shop_screen( UiManager &ui_manager ) {
+
+	//top level draw function. all shop draws are to be called from within here. 29-OCT-26
+	ShopCluster &cluster = ui_manager.shop_screen.shop_cluster;
+	draw_action_buttons( cluster );
+	draw_sell_amount_increment_buttons( cluster );
+	draw_sell_counter( cluster );
+
+}
+
+void wipe_shop_screen( UiManager &ui_manager ) {
+
+	SellCluster &cluster = ui_manager.shop_screen.shop_cluster.sell_options;
+	SellCounter &counter = ui_manager.shop_screen.shop_cluster.sell_options.counter;
+
+	for ( auto iter = cluster.button_cluster.begin(); iter != cluster.button_cluster.end(); iter++ ) {
+		wipe_plane( iter ->second.panel );
+	}
+
+	for ( auto &it : cluster.increment_cluster.amount_buttons ) {
+		wipe_plane( it.panel );
+	}
+
+	wipe_plane( counter.panel );
+
+}
