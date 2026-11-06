@@ -13,7 +13,10 @@ NC_ENTRIES := main
 DEFAULT_ENTRY := main
 
 # ---- toolchain ----------------------------------------------------------
-CXX       ?= g++
+# g++-16, not plain g++ (still 15 on this box): since 2026-11-05 libopenal, pulled in
+# through notcurses -> ffmpeg, needs GCC 16's libstdc++ symbols to link.
+# Override with `make CXX=...` if needed.
+CXX       := g++-16
 PKG_CONFIG?= pkg-config
 PKGS      := notcurses notcurses-core
 
