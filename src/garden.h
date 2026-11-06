@@ -5,225 +5,252 @@
 #include <optional>
 
 struct Plot {
-    CellPosition position;
-    std::optional<Pot> pot;
-    int index;
-    bool occupied = false;
-    bool selected;
-    UiInteractable plot_button;
+	CellPosition position;
+	std::optional<Pot> pot;
+	int index;
+	bool occupied = false;
+	bool selected;
+	UiInteractable plot_button;
 };
 struct GardenLayout{
-    Rect garden_rect = {
-        .position = {3, 20},
-        .size = {10, 20}
-    };
+	Rect garden_rect = {
+		.position = {3, 20},
+		.size = {10, 20}
+	};
 };
 struct Garden {
-    std::vector<std::vector<Plot>> plots;
-    ncplane *panel;
-    GardenLayout layout;
-    size_t active_seed_index = 0; 
-    std::optional<Seed> active_seed;
+	std::vector<std::vector<Plot>> plots;
+	ncplane *panel;
+	GardenLayout layout;
+	size_t active_seed_index = 0; 
+	std::optional<Seed> active_seed;
 };
 
 const char *get_icon_from_lifecycle( Lifecycle lifecycle ) {
 
-    switch ( lifecycle ) {
+	switch ( lifecycle ) {
 
-        case Lifecycle::seedling:
-            return "S";
+		case Lifecycle::seedling:
+			return "S";
 
-        case Lifecycle::vegitative:
-            return "V";
+		case Lifecycle::vegitative:
+			return "V";
 
-        case Lifecycle::preflower:
-            return "P";
+		case Lifecycle::preflower:
+			return "P";
 
-        case Lifecycle::flowering:
-            return "F";
+		case Lifecycle::flowering:
+			return "F";
 
-        case Lifecycle::harvest:
-            return "H";
+		case Lifecycle::harvest:
+			return "H";
 
-    }
-    
-    return "?";
+	}
+
+	return "?";
+
 }
 
 void draw_garden_icons( Garden &garden ) {
-    
-    for ( size_t i = 0; i < garden.plots.size(); i++ ) {
 
-        for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
+	for ( size_t i = 0; i < garden.plots.size(); i++ ) {
 
-            const Plot &plot = garden.plots[i][j];
-            const char *farm_plot_icon = ".";
+		for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
 
-            if( plot.occupied ){
+			const Plot &plot = garden.plots[i][j];
+			const char *farm_plot_icon = ".";
 
-                if ( plot.pot.value().plant.has_value() ) {
+			if ( plot.occupied ) {
 
-                    farm_plot_icon = get_icon_from_lifecycle( plot.pot.value().plant.value().lifecycle );
+				if ( plot.pot.value().plant.has_value() ) {
+					farm_plot_icon = get_icon_from_lifecycle( plot.pot.value().plant.value().lifecycle );
+				} else {
+					farm_plot_icon = "U"; // U looks like an empty pot kinda
+				}
 
-                } else {
-                    
-                    farm_plot_icon = "U"; // U looks like an empty pot kinda
+			}
 
-                }
+			int row = static_cast<int>( i );
+			int col = static_cast<int>( j );
 
-            }
+			ncplane_putstr_yx( garden.panel, row, col, farm_plot_icon );
 
-            int row = static_cast<int>( i );
-            int col = static_cast<int>( j );
+		}
 
-            ncplane_putstr_yx( garden.panel, row, col, farm_plot_icon );
-
-        }
-
-    }
+	}
 
 }
 
-void fill_garden_with_plots(int rows, int cols, Garden &garden) {
-    garden.plots.resize(rows, std::vector<Plot>(cols));
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < cols; ++j) {
-            garden.plots[i][j].position = {i, j};
-            garden.plots[i][j].index = 0;
-            garden.plots[i][j].occupied = false;
-            garden.plots[i][j].selected = false;
-        }
-    }
+void fill_garden_with_plots( int rows, int cols, Garden &garden ) {
+
+	garden.plots.resize( rows, std::vector<Plot>( cols ) );
+	for ( int i = 0; i < rows; ++i ) {
+
+		for ( int j = 0; j < cols; ++j ) {
+
+			garden.plots[i][j].position = {i, j};
+			garden.plots[i][j].index = 0;
+			garden.plots[i][j].occupied = false;
+			garden.plots[i][j].selected = false;
+
+		}
+
+	}
+
 }
 
-void draw_x_at_selected_plot(Garden &garden){
-    for (size_t i = 0; i < garden.plots.size(); i++) {
-        for (size_t j = 0; j < garden.plots[i].size(); j++) {
-            auto &plot = garden.plots[i][j];
+void draw_x_at_selected_plot( Garden &garden ) {
 
-            if (plot.selected) {
-                ncplane_putstr_yx(garden.panel, static_cast<int>(i), static_cast<int>(j), "X");
-            }
-        }
-    }
+	for ( size_t i = 0; i < garden.plots.size(); i++ ) {
+
+		for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
+
+			auto &plot = garden.plots[i][j];
+
+			if ( plot.selected ) {
+				ncplane_putstr_yx( garden.panel, static_cast<int>( i ), static_cast<int>( j ), "X" );
+			}
+
+		}
+
+	}
+
 }
 
-void draw_garden_panel(Garden &garden) {
-    ncplane_erase(garden.panel);
-    u_int64_t panel_color = static_cast<uint64_t>(BackgroundColor::green);
-    ncplane_set_base(garden.panel, ".", 0, panel_color);
-    draw_garden_icons( garden );
-    draw_x_at_selected_plot(garden);
+void draw_garden_panel( Garden &garden ) {
+
+	ncplane_erase( garden.panel );
+	u_int64_t panel_color = static_cast<uint64_t>( BackgroundColor::green );
+	ncplane_set_base( garden.panel, ".", 0, panel_color );
+	draw_garden_icons( garden );
+	draw_x_at_selected_plot( garden );
+
 }
 
-Plot& get_plot_at(Garden &garden, const CellPosition &cell_position){
-    return garden.plots[cell_position.y][cell_position.x];
+Plot& get_plot_at( Garden &garden, const CellPosition &cell_position ) {
+	return garden.plots[cell_position.y][cell_position.x];
 }
 
-bool check_if_any_plots_selected(Garden &garden) {
-    for (size_t i = 0; i < garden.plots.size(); i++) {
-        for (size_t j = 0; j < garden.plots[i].size(); j++) {
-            if (garden.plots[i][j].selected) {
-                return true;
-            }
-        }
-    }
-    return false;
+bool check_if_any_plots_selected( Garden &garden ) {
+
+	for ( size_t i = 0; i < garden.plots.size(); i++ ) {
+
+		for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
+
+			if ( garden.plots[i][j].selected ) {
+				return true;
+			}
+
+		}
+
+	}
+
+	return false;
+
 }
 
-void deselect_plot(Garden &garden, CellPosition selected_plot) {
-    garden.plots[selected_plot.y][selected_plot.x].selected = false;
+void deselect_plot( Garden &garden, CellPosition selected_plot ) {
+	garden.plots[selected_plot.y][selected_plot.x].selected = false;
 }
 
-void init_garden_panel(ncplane *screen, Garden &garden) {
-    int rows = static_cast<int>(garden.plots.size());
-    int cols = rows > 0 ? static_cast<int>(garden.plots[0].size()) : 0;
-    struct ncplane_options garden_plane_opts = build_ncplane_options(garden.layout.garden_rect.position.y, garden.layout.garden_rect.position.x, rows, cols, "garden");
-    ncplane *garden_plane = ncplane_create(screen, &garden_plane_opts);
-    garden.panel = garden_plane;
+void init_garden_panel( ncplane *screen, Garden &garden ) {
+
+	int rows = static_cast<int>( garden.plots.size() );
+	int cols = rows > 0 ? static_cast<int>( garden.plots[0].size() ) : 0;
+	struct ncplane_options garden_plane_opts = build_ncplane_options( garden.layout.garden_rect.position.y, garden.layout.garden_rect.position.x, rows, cols, "garden" );
+	ncplane *garden_plane = ncplane_create( screen, &garden_plane_opts );
+	garden.panel = garden_plane;
+
 }
 
 void grow_plant_if_occupied( Plot &plot ) {
 
-    if ( plot.occupied ) {
+	if ( plot.occupied ) {
 
-        if( plot.pot.value().plant.has_value() ) {
+		if ( plot.pot.value().plant.has_value() ) {
 
-            if( plot.pot.value().plant.value().lifecycle != Lifecycle::harvest ) {
+			if ( plot.pot.value().plant.value().lifecycle != Lifecycle::harvest ) {
+				grow_plant( plot.pot.value().plant.value() );
+			}
 
-                grow_plant( plot.pot.value().plant.value() );
-            
-            }
-            
-        }
+		}
 
-    }
+	}
 
 }
 
-void grow_garden_plants(Garden &garden) {
-    for (size_t i = 0; i < garden.plots.size(); ++i) {
-        for (size_t j = 0; j < garden.plots[i].size(); ++j) {
-            grow_plant_if_occupied(garden.plots[i][j]);
-        }
-    }
+void grow_garden_plants( Garden &garden ) {
+
+	for ( size_t i = 0; i < garden.plots.size(); ++i ) {
+
+		for ( size_t j = 0; j < garden.plots[i].size(); ++j ) {
+			grow_plant_if_occupied( garden.plots[i][j] );
+		}
+
+	}
+
 };
 
-void assign_data_to_plot(Plot &plot, Plant &plant, GrowthConditions &growth_conditions){
-    //THIS FUNCTION NEEDS TO BE CALLED SAFELY. CHECK FOR PLOT.POT.HAS_VALUE(); PRIOR TO CALL.
-    //Currntly only being used in tests.cpp as of 5 NOV 2026
+void assign_data_to_plot( Plot &plot, Plant &plant, GrowthConditions &growth_conditions ) {
 
-    plot.pot.value().plant.value() = plant;
-    // put soil in pot set true
-    growth_conditions.soil_comp.in_pot = true;    
-    plot.pot.value().conditions = growth_conditions;
+	//THIS FUNCTION NEEDS TO BE CALLED SAFELY. CHECK FOR PLOT.POT.HAS_VALUE(); PRIOR TO CALL.
+	//Currntly only being used in tests.cpp as of 5 NOV 2026
+
+	plot.pot.value().plant.value() = plant;
+	// put soil in pot set true
+	growth_conditions.soil_comp.in_pot = true;    
+	plot.pot.value().conditions = growth_conditions;
+
 }
 
-Harvest harvest_plot(Plot &plot){
-    Plant &plant = plot.pot.value().plant.value();
-    Harvest harvest;
-    harvest = harvest_plant(plant);
-    // TODO split pot data assignment into function 
-    plot.pot.value().conditions.soil_comp.in_pot = true; // temp set true, do not remove soil for testing right now soil refilling mechanics not in game yet
-    plot.pot.value().occupied = false;
-    plot.pot.value().plant.reset();
-    
-    return harvest;
+Harvest harvest_plot( Plot &plot ) {
+
+	Plant &plant = plot.pot.value().plant.value();
+	Harvest harvest;
+	harvest = harvest_plant( plant );
+	// TODO split pot data assignment into function 
+	plot.pot.value().conditions.soil_comp.in_pot = true; // temp set true, do not remove soil for testing right now soil refilling mechanics not in game yet
+	plot.pot.value().occupied = false;
+	plot.pot.value().plant.reset();
+	
+	return harvest;
+
 }
 
 bool is_plot_harvested( Plot &plot ) {
 
-    if( plot.pot.has_value() ) {
+	if ( plot.pot.has_value() ) {
 
-        if( !plot.pot.value().plant.has_value() ) {
-            return true;
-        }
+		if ( !plot.pot.value().plant.has_value() ) {
+			return true;
+		}
 
-    }
+	}
 
-    return false;
+	return false;
 
 }
 
-bool is_plot_harvestable ( const Plot &plot ) {
-    if( plot.pot.has_value() ) {
-        
-        if( plot.pot.value().plant.has_value() ) {
+bool is_plot_harvestable( const Plot &plot ) {
 
-            const Plant &plant = plot.pot.value().plant.value();
+	if ( plot.pot.has_value() ) {
 
-            if( plant.lifecycle == Lifecycle::harvest ) {
+		if ( plot.pot.value().plant.has_value() ) {
 
-                if( plot.occupied && plot.pot.value().conditions.soil_comp.in_pot ) {
+			const Plant &plant = plot.pot.value().plant.value();
 
-                    return true;
+			if ( plant.lifecycle == Lifecycle::harvest ) {
 
-                }
-            }
-        }
-    }
+				if ( plot.occupied && plot.pot.value().conditions.soil_comp.in_pot ) {
+					return true;
+				}
 
+			}
 
-    return false;
+		}
+
+	}
+
+	return false;
 
 }

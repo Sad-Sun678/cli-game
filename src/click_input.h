@@ -7,130 +7,176 @@
 // To make something new clickable: write an add_*_click_targets function and call it from
 // gather_click_targets. Nothing else in this file needs to change.
 struct ClickTarget {
-    ncplane *plane;
-    UiInteractable *button;
+	ncplane *plane;
+	UiInteractable *button;
 };
 
-void add_nav_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &targets){
-    for(auto &[nav_id, nav_option] : ui_manager.nav_cluster.nav_planes){
-        targets.push_back({nav_option.plane, &nav_option.button});
-    }
+void add_nav_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	for ( auto &[nav_id, nav_option] : ui_manager.nav_cluster.nav_planes ) {
+		targets.push_back( {nav_option.plane, &nav_option.button} );
+	}
+
 }
 
-void add_dialog_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &targets){
-    auto screen_dialogs = ui_manager.dialog_manager.dialog_box.find(ui_manager.open_screen);
-    if(screen_dialogs == ui_manager.dialog_manager.dialog_box.end()){
-        return;
-    }
-    for(auto &[prompt, dialog] : screen_dialogs->second){
-        if(!dialog.open){
-            continue;
-        }
-        for(UiInteractable &button : dialog.buttons){
-            targets.push_back({dialog.panel, &button});
-        }
-    }
+void add_dialog_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	auto screen_dialogs = ui_manager.dialog_manager.dialog_box.find( ui_manager.open_screen );
+	if ( screen_dialogs == ui_manager.dialog_manager.dialog_box.end() ) {
+		return;
+	}
+
+	for ( auto &[prompt, dialog] : screen_dialogs->second ) {
+
+		if ( !dialog.open ) {
+			continue;
+		}
+
+		for ( UiInteractable &button : dialog.buttons ) {
+			targets.push_back( {dialog.panel, &button} );
+		}
+
+	}
+
 }
 
-void add_garden_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &targets){
-    Garden &garden = ui_manager.garden_screen.garden;
-    for(std::vector<Plot> &plot_row : garden.plots){
-        for(Plot &plot : plot_row){
-            targets.push_back({garden.panel, &plot.plot_button});
-        }
-    }
+void add_garden_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	Garden &garden = ui_manager.garden_screen.garden;
+	for ( std::vector<Plot> &plot_row : garden.plots ) {
+
+		for ( Plot &plot : plot_row ) {
+			targets.push_back( {garden.panel, &plot.plot_button} );
+		}
+
+	}
+
 }
 
-void add_seed_option_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &targets){
-    for(SeedOption &option : ui_manager.garden_screen.seeds_menu.plantable_seeds){
-        targets.push_back({option.panel, &option.button});
-    }
+void add_seed_option_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	for ( SeedOption &option : ui_manager.garden_screen.seeds_menu.plantable_seeds ) {
+		targets.push_back( {option.panel, &option.button} );
+	}
+
 }
 
-void add_shop_click_targets(UiManager &ui_manager, std::vector<ClickTarget> &targets){
-    for(auto &[sell_label, sell_option] : ui_manager.shop_screen.shop_cluster.sell_options.button_cluster){
-        targets.push_back({sell_option.panel, &sell_option.button});
-    }
-    for(InventoryOption &option : ui_manager.shop_screen.shop_cluster.inventory_display.options){
-        targets.push_back({option.panel, &option.button});
-    }
-    for(auto &increment_option: ui_manager.shop_screen.shop_cluster.sell_options.increment_cluster.amount_buttons){
-        targets.push_back({increment_option.panel, &increment_option.button});
-    }
+void add_shop_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	for ( auto &[sell_label, sell_option] : ui_manager.shop_screen.shop_cluster.sell_options.button_cluster ) {
+		targets.push_back( {sell_option.panel, &sell_option.button} );
+	}
+
+	for ( InventoryOption &option : ui_manager.shop_screen.shop_cluster.inventory_display.options ) {
+		targets.push_back( {option.panel, &option.button} );
+	}
+
+	for ( auto &increment_option: ui_manager.shop_screen.shop_cluster.sell_options.increment_cluster.amount_buttons ) {
+		targets.push_back( {increment_option.panel, &increment_option.button} );
+	}
+
 }
 
 // Everything that can be clicked right now. Built fresh on every click so no pointer
 // outlives the vector it points into.
-std::vector<ClickTarget> gather_click_targets(UiManager &ui_manager){
-    std::vector<ClickTarget> targets;
+std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 
-    add_nav_click_targets(ui_manager, targets);
-    add_dialog_click_targets(ui_manager, targets);
+	std::vector<ClickTarget> targets;
 
-    switch(ui_manager.open_screen){
-        case(GameScreens::garden):{
-            add_garden_click_targets(ui_manager, targets);
-            add_seed_option_click_targets(ui_manager, targets);
-            break;
-        }
-        case(GameScreens::shop):{
-            add_shop_click_targets(ui_manager, targets);
-            break;
-        }
-        case(GameScreens::none):{
-            break;
-        }
-    }
-    return targets;
+	add_nav_click_targets( ui_manager, targets );
+	add_dialog_click_targets( ui_manager, targets );
+
+	switch ( ui_manager.open_screen ) {
+
+		case( GameScreens::garden ):{
+
+			add_garden_click_targets( ui_manager, targets );
+			add_seed_option_click_targets( ui_manager, targets );
+			break;
+
+		}
+
+		case( GameScreens::shop ):{
+
+			add_shop_click_targets( ui_manager, targets );
+			break;
+
+		}
+
+		case( GameScreens::none ):{
+			break;
+		}
+
+	}
+
+	return targets;
+
 }
 
-bool is_click_on_plane(ncplane *plane, CellPosition clicked_pos){
-    return translate_abs(plane, clicked_pos);
+bool is_click_on_plane( ncplane *plane, CellPosition clicked_pos ) {
+	return translate_abs( plane, clicked_pos );
 }
 
-bool is_target_plane(ncplane *plane, std::vector<ClickTarget> const &targets){
-    for(ClickTarget const &target : targets){
-        if(target.plane == plane){
-            return true;
-        }
-    }
-    return false;
+bool is_target_plane( ncplane *plane, std::vector<ClickTarget> const &targets ) {
+
+	for ( ClickTarget const &target : targets ) {
+
+		if ( target.plane == plane ) {
+			return true;
+		}
+
+	}
+
+	return false;
+
 }
 
 // Walks the planes from the top of the pile down and returns the first one that is both
 // under the click and holds a target. A plane on top blocks the ones below it, so clicking
 // an open dialog's background doesn't reach the garden underneath.
-ncplane* find_topmost_clicked_plane(UiManager &ui_manager, std::vector<ClickTarget> const &targets, CellPosition clicked_pos){
-    for(ncplane *plane = ncpile_top(ui_manager.main_screen); plane != nullptr; plane = ncplane_below(plane)){
-        if(is_target_plane(plane, targets) && is_click_on_plane(plane, clicked_pos)){
-            return plane;
-        }
-    }
-    return nullptr;
+ncplane* find_topmost_clicked_plane( UiManager &ui_manager, std::vector<ClickTarget> const &targets, CellPosition clicked_pos ) {
+
+	for ( ncplane *plane = ncpile_top( ui_manager.main_screen ); plane != nullptr; plane = ncplane_below( plane ) ) {
+
+		if ( is_target_plane( plane, targets ) && is_click_on_plane( plane, clicked_pos ) ) {
+			return plane;
+		}
+
+	}
+
+	return nullptr;
+
 }
 
-UiInteractable* find_clicked_button(ncplane *plane, std::vector<ClickTarget> const &targets, CellPosition clicked_pos){
-    CellPosition position_in_plane = clicked_pos;
-    translate_abs(plane, position_in_plane);
+UiInteractable* find_clicked_button( ncplane *plane, std::vector<ClickTarget> const &targets, CellPosition clicked_pos ) {
 
-    for(ClickTarget const &target : targets){
-        if(target.plane == plane && target.button->enabled && rect_contains(target.button->hitbox, position_in_plane)){
-            return target.button;
-        }
-    }
-    return nullptr;
+	CellPosition position_in_plane = clicked_pos;
+	translate_abs( plane, position_in_plane );
+
+	for ( ClickTarget const &target : targets ) {
+
+		if ( target.plane == plane && target.button->enabled && rect_contains( target.button->hitbox, position_in_plane ) ) {
+			return target.button;
+		}
+
+	}
+
+	return nullptr;
+
 }
 
-void handle_click(UiManager &ui_manager, CellPosition clicked_pos){
-    std::vector<ClickTarget> targets = gather_click_targets(ui_manager);
+void handle_click( UiManager &ui_manager, CellPosition clicked_pos ) {
 
-    ncplane *clicked_plane = find_topmost_clicked_plane(ui_manager, targets, clicked_pos);
-    if(clicked_plane == nullptr){
-        return;
-    }
+	std::vector<ClickTarget> targets = gather_click_targets( ui_manager );
 
-    UiInteractable *clicked_button = find_clicked_button(clicked_plane, targets, clicked_pos);
-    if(clicked_button != nullptr){
-        clicked_button->on_click();
-    }
+	ncplane *clicked_plane = find_topmost_clicked_plane( ui_manager, targets, clicked_pos );
+	if ( clicked_plane == nullptr ) {
+		return;
+	}
+
+	UiInteractable *clicked_button = find_clicked_button( clicked_plane, targets, clicked_pos );
+	if ( clicked_button != nullptr ) {
+		clicked_button->on_click();
+	}
+
 }

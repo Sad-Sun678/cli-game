@@ -11,297 +11,335 @@
 #include <algorithm>
 
 struct UiManager{
-    GardenScreen garden_screen;
-    ShopScreen shop_screen;
-    DialogManager dialog_manager;
-    GameScreens open_screen;
-    NavCluster nav_cluster;
-    ncplane *main_screen;
-    notcurses *terminal;
-    CellPosition clicked_pos;
-    bool screens_ready;
+	GardenScreen garden_screen;
+	ShopScreen shop_screen;
+	DialogManager dialog_manager;
+	GameScreens open_screen;
+	NavCluster nav_cluster;
+	ncplane *main_screen;
+	notcurses *terminal;
+	CellPosition clicked_pos;
+	bool screens_ready;
 };
 
-void set_plot_at_selected_true(UiManager &ui_manager, CellPosition &cell_position){
-    get_plot_at(ui_manager.garden_screen.garden, cell_position).selected = true;
+void set_plot_at_selected_true( UiManager &ui_manager, CellPosition &cell_position ) {
+	get_plot_at( ui_manager.garden_screen.garden, cell_position ).selected = true;
 }
 
 void handle_harvest_prompt_display( UiManager &ui_manager, Plot &selected_plot ) {
-    DialogManager &dialog_manager = ui_manager.dialog_manager;
-    GardenScreen &garden_screen = ui_manager.garden_screen; 
 
-    if( selected_plot.pot.has_value() ) {
+	DialogManager &dialog_manager = ui_manager.dialog_manager;
+	GardenScreen &garden_screen = ui_manager.garden_screen; 
 
-        if( selected_plot.pot.value().occupied ) {
+	if ( selected_plot.pot.has_value() ) {
 
-            if( selected_plot.pot.value().plant.has_value() ) {
+		if ( selected_plot.pot.value().occupied ) {
 
-                if( selected_plot.pot.value().plant.value().lifecycle == Lifecycle::harvest ) {
+			if ( selected_plot.pot.value().plant.has_value() ) {
 
-                    dialog_manager.dialog_box.at( GameScreens::garden ).at( Prompt::harvest_prompt ).open = true;
-                } else {
+				if ( selected_plot.pot.value().plant.value().lifecycle == Lifecycle::harvest ) {
+					dialog_manager.dialog_box.at( GameScreens::garden ).at( Prompt::harvest_prompt ).open = true;
+				} else {
+					deselect_plot( garden_screen.garden, garden_screen.pending_plot );
+				}
 
-                    deselect_plot( garden_screen.garden, garden_screen.pending_plot );
+			}
 
-                }
+		}
 
-            }
-
-        }
-
-    }
-    
-}
-
-void prompt_harvest_if_ready(UiManager &ui_manager, Plot &selected_plot){
-    DialogManager &dialog_manager = ui_manager.dialog_manager; 
-    if(selected_plot.occupied && !dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::harvest_prompt).open){
-        handle_harvest_prompt_display(ui_manager, selected_plot);
-    }
-}
-
-void display_planting_prompt_if_dialog_not_open(DialogManager &dialog_manager){
-    if (!dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::planting_prompt).open){
-        dialog_manager.dialog_box.at(GameScreens::garden).at(Prompt::planting_prompt).open = true;
-    }
-}
-
-void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot){
-
-    Garden &garden = ui_manager.garden_screen.garden;
-    DialogManager &dialog_manager = ui_manager.dialog_manager;
-    CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
-
-    if ( !check_if_any_plots_selected( garden )) {
-
-        pending_plot = clicked_plot;
-
-        set_plot_at_selected_true( ui_manager, pending_plot );
-
-        Plot &selected_plot = get_plot_at( garden, pending_plot );
-
-        if( selected_plot.occupied ) {
-
-            if( is_plot_harvestable( ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x] ) ) {
-
-                prompt_harvest_if_ready( ui_manager, selected_plot );
-
-            }
-
-            if( is_plot_harvested( garden.plots[pending_plot.y][pending_plot.x] ) ) {
-                
-                display_planting_prompt_if_dialog_not_open( dialog_manager );
-
-            }
-
-        } else {
-
-            display_planting_prompt_if_dialog_not_open( dialog_manager );
-
-        }
-
-    }
+	}
 
 }
 
-std::vector<UiInteractable> build_plot_interactables(UiManager &ui_manager){
-    std::vector<UiInteractable> plot_button_vector;
-    UiInteractable plot_button;
+void prompt_harvest_if_ready( UiManager &ui_manager, Plot &selected_plot ) {
 
-    plot_button.enabled = true;
+	DialogManager &dialog_manager = ui_manager.dialog_manager; 
+	if ( selected_plot.occupied && !dialog_manager.dialog_box.at( GameScreens::garden ).at( Prompt::harvest_prompt ).open ) {
+		handle_harvest_prompt_display( ui_manager, selected_plot );
+	}
 
-    Garden &garden = ui_manager.garden_screen.garden;
-
-    for(size_t i = 0; i < garden.plots.size(); i++){
-
-        for(size_t j = 0; j < garden.plots[i].size(); j++){
-
-            CellPosition plot_position = {static_cast<int>(i),static_cast<int>(j)};
-            plot_button.hitbox = {plot_position, {1, 1}};
-            // plot_position is copied into the lambda, so each plot's button remembers its own cell
-            plot_button.on_click = [&ui_manager, plot_position](){handle_plot_button_click(ui_manager, plot_position);};
-            plot_button_vector.push_back(plot_button);
-
-        }
-    }
-
-    return plot_button_vector;
 }
 
-void init_garden_interactables(UiManager &ui_manager){
-    Garden &garden = ui_manager.garden_screen.garden;
+void display_planting_prompt_if_dialog_not_open( DialogManager &dialog_manager ) {
 
-    std::vector<UiInteractable> interactables = build_plot_interactables(ui_manager);
+	if ( !dialog_manager.dialog_box.at( GameScreens::garden ).at( Prompt::planting_prompt ).open ) {
+		dialog_manager.dialog_box.at( GameScreens::garden ).at( Prompt::planting_prompt ).open = true;
+	}
 
-    int vec_idx = 0;
-
-    for(size_t i = 0; i < garden.plots.size(); i++){
-        for(size_t j = 0; j < garden.plots[i].size(); j++){
-            garden.plots[i][j].plot_button = interactables[vec_idx];
-            vec_idx ++;
-        }
-    }
-}
-Garden init_garden(ncplane *screen){
-    Garden garden;
-    Size &garden_size = garden.layout.garden_rect.size;
-    fill_garden_with_plots(garden_size.rows, garden_size.cols,garden);
-    init_garden_panel(screen,garden);
-
-    return garden;
 }
 
-void handle_harvest_dialog_choice_yes(GardenScreen &garden_screen, Player &player, DialogBox &dialog){
-    Garden &garden = garden_screen.garden;
-    Harvest harvest = harvest_plot(garden.plots[garden_screen.pending_plot.y][garden_screen.pending_plot.x]);
-    put_harvest_in_player_inventory(harvest, player);
-    garden.plots[garden_screen.pending_plot.y][garden_screen.pending_plot.x].pot.value().occupied = false;
-    deselect_plot(garden, garden_screen.pending_plot);
-    hide_dialog_panel(dialog);
+void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot ) {
+
+	Garden &garden = ui_manager.garden_screen.garden;
+	DialogManager &dialog_manager = ui_manager.dialog_manager;
+	CellPosition &pending_plot = ui_manager.garden_screen.pending_plot;
+
+	if ( !check_if_any_plots_selected( garden ) ) {
+
+		pending_plot = clicked_plot;
+
+		set_plot_at_selected_true( ui_manager, pending_plot );
+
+		Plot &selected_plot = get_plot_at( garden, pending_plot );
+
+		if ( selected_plot.occupied ) {
+
+			if ( is_plot_harvestable( ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x] ) ) {
+				prompt_harvest_if_ready( ui_manager, selected_plot );
+			}
+
+			if ( is_plot_harvested( garden.plots[pending_plot.y][pending_plot.x] ) ) {
+				display_planting_prompt_if_dialog_not_open( dialog_manager );
+			}
+
+		} else {
+			display_planting_prompt_if_dialog_not_open( dialog_manager );
+		}
+
+	}
+
 }
 
-void handle_harvest_dialog_choice_no(GardenScreen &garden_screen, DialogBox &dialog){
-    Garden &garden = garden_screen.garden;
-    deselect_plot(garden, garden_screen.pending_plot);
-    hide_dialog_panel(dialog);
+std::vector<UiInteractable> build_plot_interactables( UiManager &ui_manager ) {
+
+	std::vector<UiInteractable> plot_button_vector;
+	UiInteractable plot_button;
+
+	plot_button.enabled = true;
+
+	Garden &garden = ui_manager.garden_screen.garden;
+
+	for ( size_t i = 0; i < garden.plots.size(); i++ ) {
+
+		for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
+
+			CellPosition plot_position = {static_cast<int>( i ),static_cast<int>( j )};
+			plot_button.hitbox = {plot_position, {1, 1}};
+			// plot_position is copied into the lambda, so each plot's button remembers its own cell
+			plot_button.on_click = [&ui_manager, plot_position](){handle_plot_button_click( ui_manager, plot_position );};
+			plot_button_vector.push_back( plot_button );
+
+		}
+
+	}
+
+	return plot_button_vector;
+
+}
+
+void init_garden_interactables( UiManager &ui_manager ) {
+
+	Garden &garden = ui_manager.garden_screen.garden;
+
+	std::vector<UiInteractable> interactables = build_plot_interactables( ui_manager );
+
+	int vec_idx = 0;
+
+	for ( size_t i = 0; i < garden.plots.size(); i++ ) {
+
+		for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
+
+			garden.plots[i][j].plot_button = interactables[vec_idx];
+			vec_idx ++;
+
+		}
+
+	}
+
+}
+
+Garden init_garden( ncplane *screen ) {
+
+	Garden garden;
+	Size &garden_size = garden.layout.garden_rect.size;
+	fill_garden_with_plots( garden_size.rows, garden_size.cols,garden );
+	init_garden_panel( screen,garden );
+
+	return garden;
+
+}
+
+void handle_harvest_dialog_choice_yes( GardenScreen &garden_screen, Player &player, DialogBox &dialog ) {
+
+	Garden &garden = garden_screen.garden;
+	Harvest harvest = harvest_plot( garden.plots[garden_screen.pending_plot.y][garden_screen.pending_plot.x] );
+	put_harvest_in_player_inventory( harvest, player );
+	garden.plots[garden_screen.pending_plot.y][garden_screen.pending_plot.x].pot.value().occupied = false;
+	deselect_plot( garden, garden_screen.pending_plot );
+	hide_dialog_panel( dialog );
+
+}
+
+void handle_harvest_dialog_choice_no( GardenScreen &garden_screen, DialogBox &dialog ) {
+
+	Garden &garden = garden_screen.garden;
+	deselect_plot( garden, garden_screen.pending_plot );
+	hide_dialog_panel( dialog );
+
 }            
+
 void handle_planting_dialog_choice_yes( GardenScreen &garden_screen, DialogBox &dialog, Player &player ) {
-    const CellPosition &pending_plot = garden_screen.pending_plot;
-    Garden &garden = garden_screen.garden;
-    try{
-        //copy selected pot
-        if( player.seed_pouch.size() > 0 ) {
 
-            Seed selected_seed = player.seed_pouch.at( garden.active_seed_index );
+	const CellPosition &pending_plot = garden_screen.pending_plot;
+	Garden &garden = garden_screen.garden;
+	try{
 
-            if( garden.plots[pending_plot.y][pending_plot.x].pot.has_value() ) {
+		//copy selected pot
+		if ( player.seed_pouch.size() > 0 ) {
 
-                sow_seed( selected_seed, garden.plots[pending_plot.y][pending_plot.x].pot.value() );
-                garden.plots[pending_plot.y][pending_plot.x].pot.value().occupied = true;
-                //remove seed from inventory 
-                player.seed_pouch.erase( garden.active_seed_index + player.seed_pouch.begin() );
+			Seed selected_seed = player.seed_pouch.at( garden.active_seed_index );
 
-                refresh_seed_selector_menu( player, garden, garden_screen.root, garden_screen.seeds_menu );
-    
-            } else if( player.pots.size() > 0 ) {
-                //set flag and assign
+			if ( garden.plots[pending_plot.y][pending_plot.x].pot.has_value() ) {
 
-                Pot selected_pot = player.pots.at( player.selected_pot );
+				sow_seed( selected_seed, garden.plots[pending_plot.y][pending_plot.x].pot.value() );
+				garden.plots[pending_plot.y][pending_plot.x].pot.value().occupied = true;
+				//remove seed from inventory 
+				player.seed_pouch.erase( garden.active_seed_index + player.seed_pouch.begin() );
 
-                garden.plots[pending_plot.y][pending_plot.x].occupied = true;
-                garden.plots[pending_plot.y][pending_plot.x].pot = selected_pot;
-                //remove pot from inventory 
-                player.pots.erase( player.selected_pot + player.pots.begin() );
-            }
+				refresh_seed_selector_menu( player, garden, garden_screen.root, garden_screen.seeds_menu );
 
-        }
+			} else if ( player.pots.size() > 0 ) {
 
-        
-        //reset panel to normal 
-        deselect_plot( garden, pending_plot ); 
-        hide_dialog_panel( dialog );
+				//set flag and assign
 
-    } catch ( const std::out_of_range& error ) {
+				Pot selected_pot = player.pots.at( player.selected_pot );
 
-        std::cerr<< "Error caught: " << error.what() << std::endl;
+				garden.plots[pending_plot.y][pending_plot.x].occupied = true;
+				garden.plots[pending_plot.y][pending_plot.x].pot = selected_pot;
+				//remove pot from inventory 
+				player.pots.erase( player.selected_pot + player.pots.begin() );
 
-    }
+			}
+
+		}
+
+		//reset panel to normal 
+		deselect_plot( garden, pending_plot ); 
+		hide_dialog_panel( dialog );
+
+	} catch ( const std::out_of_range& error ) {
+		std::cerr<< "Error caught: " << error.what() << std::endl;
+	}
 
 }
 
-void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot, DialogBox &dialog) {
-    deselect_plot(garden, pending_plot);
-    hide_dialog_panel(dialog);
+void handle_planting_dialog_choice_no( Garden &garden, CellPosition &pending_plot, DialogBox &dialog ) {
+
+	deselect_plot( garden, pending_plot );
+	hide_dialog_panel( dialog );
+
 }
 
-void init_garden_screen_for_ui_manager(UiManager &ui_manager, Player &player){
-    //TODO remove rect from sig, use layout struct to get garden rect. 
-    ui_manager.garden_screen.garden = init_garden(ui_manager.garden_screen.root);
-    init_garden_interactables(ui_manager);
-    ui_manager.garden_screen.seeds_menu = build_seed_selector_menu(player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root);
+void init_garden_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
+
+	//TODO remove rect from sig, use layout struct to get garden rect. 
+	ui_manager.garden_screen.garden = init_garden( ui_manager.garden_screen.root );
+	init_garden_interactables( ui_manager );
+	ui_manager.garden_screen.seeds_menu = build_seed_selector_menu( player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root );
+
 }
 
-void init_dialog_boxes_for_ui_manager(UiManager &ui_manager){
-        std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
-        ui_manager.dialog_manager = init_dialog_manager(dialog_filenames);
-        register_dialog_boxes(ui_manager.main_screen,ui_manager.dialog_manager);
+void init_dialog_boxes_for_ui_manager( UiManager &ui_manager ) {
+
+		std::vector<std::string> dialog_filenames = {"src/dialog_text.txt"};
+		ui_manager.dialog_manager = init_dialog_manager( dialog_filenames );
+		register_dialog_boxes( ui_manager.main_screen,ui_manager.dialog_manager );
+
 };
 
-void open_shop_screen(UiManager *ui_manager){
-    hide_screen_root(ui_manager -> garden_screen.root);
-    show_screen_root(ui_manager -> shop_screen.root);
-    ui_manager -> open_screen = GameScreens::shop;
-}
-void open_garden_screen(UiManager *ui_manager){
-    hide_screen_root(ui_manager -> shop_screen.root);
-    show_screen_root(ui_manager -> garden_screen.root);
-    ui_manager -> open_screen = GameScreens::garden;
+void open_shop_screen( UiManager *ui_manager ) {
+
+	hide_screen_root( ui_manager -> garden_screen.root );
+	show_screen_root( ui_manager -> shop_screen.root );
+	ui_manager -> open_screen = GameScreens::shop;
+
 }
 
-std::function<void()> determine_nav_option_lambda(NavOption &nav_option, UiManager &ui_manager){
-    switch(nav_option.nav_id){
-        case(NavId::shop):{
-            return [&ui_manager](){open_shop_screen(&ui_manager);};
-        }
-        case(NavId::garden):{
-            return [&ui_manager](){open_garden_screen(&ui_manager);};
-        }
-        case(NavId::none):{
-            return [](){};
-        }
-    }
-    return [](){};
+void open_garden_screen( UiManager *ui_manager ) {
+
+	hide_screen_root( ui_manager -> shop_screen.root );
+	show_screen_root( ui_manager -> garden_screen.root );
+	ui_manager -> open_screen = GameScreens::garden;
+
+}
+
+std::function<void()> determine_nav_option_lambda( NavOption &nav_option, UiManager &ui_manager ) {
+
+	switch ( nav_option.nav_id ) {
+
+		case( NavId::shop ):{
+			return [&ui_manager](){open_shop_screen( &ui_manager );};
+		}
+
+		case( NavId::garden ):{
+			return [&ui_manager](){open_garden_screen( &ui_manager );};
+		}
+
+		case( NavId::none ):{
+			return [](){};
+		}
+
+	}
+
+	return [](){};
+
 };
 
+void init_nav_cluster_for_ui_manager( UiManager &ui_manager ) {
 
-void init_nav_cluster_for_ui_manager(UiManager &ui_manager){
-    std::vector<NavOption> options;
-    // every button is as wide as the longest label, so this has to be set before any are built
-    ui_manager.nav_cluster.layout.button_size.cols = decide_nav_button_width();
+	std::vector<NavOption> options;
+	// every button is as wide as the longest label, so this has to be set before any are built
+	ui_manager.nav_cluster.layout.button_size.cols = decide_nav_button_width();
 
-    for(int i = 0; i < static_cast<int>(NavId::none); i++){
+	for ( int i = 0; i < static_cast<int>( NavId::none ); i++ ) {
 
-        Rect option_rect = position_nav_cluster_option(i, ui_manager.nav_cluster.layout);
+		Rect option_rect = position_nav_cluster_option( i, ui_manager.nav_cluster.layout );
 
 
-        u_int64_t background_color = pick_random_background_color();
-        std::string button_label = return_string_from_enum_index(i); 
-        ncplane *plane = init_nav_option_plane(ui_manager.main_screen,option_rect, button_label);
-        NavId nav_id = static_cast<NavId>(i);
+		u_int64_t background_color = pick_random_background_color();
+		std::string button_label = return_string_from_enum_index( i ); 
+		ncplane *plane = init_nav_option_plane( ui_manager.main_screen,option_rect, button_label );
+		NavId nav_id = static_cast<NavId>( i );
 
-        options.push_back(build_nav_option(plane, option_rect, background_color, button_label, nav_id));
-        
-        NavId key = options[i].nav_id;
-        NavOption &option = options[i];
-        options[i].button.on_click = determine_nav_option_lambda(option, ui_manager);
-        ui_manager.nav_cluster.nav_planes[key] = option;
-    }
+		options.push_back( build_nav_option( plane, option_rect, background_color, button_label, nav_id ) );
+		
+		NavId key = options[i].nav_id;
+		NavOption &option = options[i];
+		options[i].button.on_click = determine_nav_option_lambda( option, ui_manager );
+		ui_manager.nav_cluster.nav_planes[key] = option;
+
+	}
+
 }
-void init_shop_screen_for_ui_manager(UiManager &ui_manager){
-    init_shop_screen(ui_manager.shop_screen, ui_manager.shop_screen.root);
+
+void init_shop_screen_for_ui_manager( UiManager &ui_manager ) {
+	init_shop_screen( ui_manager.shop_screen, ui_manager.shop_screen.root );
 }
-void init_ui_manager(UiManager &ui_manager, Player &player){
 
-    ui_manager.terminal = init_ncurses();
+void init_ui_manager( UiManager &ui_manager, Player &player ) {
 
-    if(handle_ncurses_fail_open(ui_manager.terminal) == 0){
-        notcurses_mice_enable(ui_manager.terminal, NCMICE_BUTTON_EVENT);
-        ui_manager.main_screen = notcurses_stdplane(ui_manager.terminal);
-        ui_manager.garden_screen.root = create_screen_root(ui_manager.main_screen, "garden root");
-        ui_manager.shop_screen.root = create_screen_root(ui_manager.main_screen, "shop root");
-        //default for ui man is garden screen open
-        ui_manager.open_screen = GameScreens::garden;
-        hide_screen_root(ui_manager.shop_screen.root);
+	ui_manager.terminal = init_ncurses();
 
-        init_garden_screen_for_ui_manager(ui_manager, player);
+	if ( handle_ncurses_fail_open( ui_manager.terminal ) == 0 ) {
 
-        init_shop_screen_for_ui_manager(ui_manager);
+		notcurses_mice_enable( ui_manager.terminal, NCMICE_BUTTON_EVENT );
+		ui_manager.main_screen = notcurses_stdplane( ui_manager.terminal );
+		ui_manager.garden_screen.root = create_screen_root( ui_manager.main_screen, "garden root" );
+		ui_manager.shop_screen.root = create_screen_root( ui_manager.main_screen, "shop root" );
+		//default for ui man is garden screen open
+		ui_manager.open_screen = GameScreens::garden;
+		hide_screen_root( ui_manager.shop_screen.root );
 
-        init_dialog_boxes_for_ui_manager(ui_manager);
+		init_garden_screen_for_ui_manager( ui_manager, player );
 
-        init_nav_cluster_for_ui_manager(ui_manager);
+		init_shop_screen_for_ui_manager( ui_manager );
 
-    } else {
-        throw std::runtime_error("not curses failed to open! you're cooked! :(");
-    }
+		init_dialog_boxes_for_ui_manager( ui_manager );
+
+		init_nav_cluster_for_ui_manager( ui_manager );
+
+	} else {
+		throw std::runtime_error( "not curses failed to open! you're cooked! :(" );
+	}
+
 }

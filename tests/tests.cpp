@@ -59,72 +59,72 @@
 
 
 
-Plot init_harvest_plot_test_case_data(){
-    UiInteractable plot_button = {
-        .hitbox = {{0, 0}, {1, 1}},
-        .label = "H",
-        .enabled = true,
-        .on_click = [](){}
-    };
+Plot init_harvest_plot_test_case_data() {
 
-    Plot plot = {
-    .position = {0,0},
-    .pot = init_debug_pot(),
-    .index = 0,
-    .occupied = true,
-    .selected = true,
-    .plot_button = plot_button
-    };
+	UiInteractable plot_button = {
+		.hitbox = {{0, 0}, {1, 1}},
+		.label = "H",
+		.enabled = true,
+		.on_click = [](){}
+	};
 
-    Player player = {
-        .name = "weed bob",
-        .weed_amount = 0.0f,
-        .money = 0.0f,
-        .seed_pouch = {},
-        .harvest_vector = {}
-    };
+	Plot plot = {
+	.position = {0,0},
+	.pot = init_debug_pot(),
+	.index = 0,
+	.occupied = true,
+	.selected = true,
+	.plot_button = plot_button
+	};
 
-    Genetics genetics;
+	Player player = {
+		.name = "weed bob",
+		.weed_amount = 0.0f,
+		.money = 0.0f,
+		.seed_pouch = {},
+		.harvest_vector = {}
+	};
 
-    Flower flower = {
-        .size = generate_rand_float({2.0f,3.5f}),
-        .quality = 100.0f,
-        .growth_progress = 100.0f,
-        .tier = generate_rand_int({1, 3}),
-        .quantity = 1,
-        .flower_type = FlowerType::bud
-    };
+	Genetics genetics;
 
-    SoilComposition soil_comp = {
-        .brand = Brand::Vigora,
-        .additives = NULL,
-        .additive_count = 0,
-        .N = 0,
-        .P = 0,
-        .K = 0,
-        .in_pot = false
-    };
+	Flower flower = {
+		.size = generate_rand_float( {2.0f,3.5f} ),
+		.quality = 100.0f,
+		.growth_progress = 100.0f,
+		.tier = generate_rand_int( {1, 3} ),
+		.quantity = 1,
+		.flower_type = FlowerType::bud
+	};
 
-    GrowthConditions growth_conditions;
-    growth_conditions.soil_comp = soil_comp;
+	SoilComposition soil_comp = {
+		.brand = Brand::Vigora,
+		.additives = NULL,
+		.additive_count = 0,
+		.N = 0,
+		.P = 0,
+		.K = 0,
+		.in_pot = false
+	};
+
+	GrowthConditions growth_conditions;
+	growth_conditions.soil_comp = soil_comp;
 
 
 
-    Plant plant;
-    plant.lifecycle = Lifecycle::harvest;
-    plant.branch_count = 2;
-    plant.genetics = genetics;
-    plant.flower_count = 10;
-    
-    for(int i = 0; i < plant.flower_count; i++){
-        plant.flowers.push_back(flower);
-    }    
+	Plant plant;
+	plant.lifecycle = Lifecycle::harvest;
+	plant.branch_count = 2;
+	plant.genetics = genetics;
+	plant.flower_count = 10;
+	
+	for ( int i = 0; i < plant.flower_count; i++ ) {
+		plant.flowers.push_back( flower );
+	}    
 
-    assign_data_to_plot(plot, plant, growth_conditions);
-    return plot;
+	assign_data_to_plot( plot, plant, growth_conditions );
+	return plot;
 
 }
-
 
 // TEST_CASE("init_harvest_plot_test_case_data returns a Plot with a flowered Plant with soil in a harvestable state"){
 //     Plot plot = init_harvest_plot_test_case_data();
@@ -136,7 +136,7 @@ Plot init_harvest_plot_test_case_data(){
 //     CHECK(flower_vec.size() >= 1);
 //     CHECK(plant_lifecycle == Lifecycle::harvest);
 //     CHECK(conditions.soil_comp.in_pot == true);
-    
+	
 // }
 
 
@@ -145,7 +145,7 @@ Plot init_harvest_plot_test_case_data(){
 // TEST_CASE("put_harvest sets the plant and pots harvest flags"){
 //     Plot plot = init_harvest_plot_test_case_data();
 //     Harvest harvest;
-    
+	
 
 //     //This is what it means when a plot's plant has been harvested...
 //     //Plot should remain occupied after harvesting as the pot is left there, 
@@ -154,56 +154,73 @@ Plot init_harvest_plot_test_case_data(){
 //     //Pot should no longer have soil in it as its dug up in the harvest
 //     //A non null non zero harvest is returned
 //     // boogaloo 
-    
+	
 
-    
+	
 // }
 
 
-TEST_CASE("check if plot is occupied after a harvest"){
-    Plot plot = init_harvest_plot_test_case_data();
-    Harvest harvest = harvest_plot(plot);
-    CHECK(plot.occupied == true);
-}
-TEST_CASE("check if the plants lifecycle was changed to harvested after a harvest"){
-    Plot plot = init_harvest_plot_test_case_data();
-    Harvest harvest = harvest_plot(plot);
-    CHECK(plot.pot.plant.lifecycle == Lifecycle::harvested); 
-}
-TEST_CASE("check if harvested bool flag was set true after a harvest"){
-    Plot plot = init_harvest_plot_test_case_data();
-    Harvest harvest = harvest_plot(plot);   
-    CHECK(plot.pot.plant.harvested == true);
-}
-TEST_CASE("check if the soil is removed from pot after a harvest"){
-    Plot plot = init_harvest_plot_test_case_data();
-    Harvest harvest = harvest_plot(plot);
-    CHECK(plot.pot.conditions.soil_comp.in_pot == false);
-}
-TEST_CASE("harvest_plot accounts for every flower on the plant"){
-    Plot plot = init_harvest_plot_test_case_data();
-    int flowers_on_plant = static_cast<int>(plot.pot.plant.flowers.size());
+TEST_CASE( "check if plot is occupied after a harvest" ) {
 
-    Harvest harvest = harvest_plot(plot);
+	Plot plot = init_harvest_plot_test_case_data();
+	Harvest harvest = harvest_plot( plot );
+	CHECK( plot.occupied == true );
 
-    // Each harvest flower is the average of one tier, and its quantity
-    // is how many plant flowers went into that tier.
-    int flowers_in_harvest = 0;
-    for(const Flower &tier_flower : harvest.flowers){
-        flowers_in_harvest += tier_flower.quantity;
-    }
-    CHECK(flowers_in_harvest == flowers_on_plant);
-}
-TEST_CASE("harvest_plot gives back nothing from a plant with zero flowers"){
-    Plot plot = init_harvest_plot_test_case_data();
-    plot.pot.plant.flowers.clear();
-    plot.pot.plant.flower_count = 0;
-
-    Harvest harvest = harvest_plot(plot);
-
-    CHECK(harvest.flowers.empty());
 }
 
+TEST_CASE( "check if the plants lifecycle was changed to harvested after a harvest" ) {
+
+	Plot plot = init_harvest_plot_test_case_data();
+	Harvest harvest = harvest_plot( plot );
+	CHECK( plot.pot.plant.lifecycle == Lifecycle::harvested ); 
+
+}
+
+TEST_CASE( "check if harvested bool flag was set true after a harvest" ) {
+
+	Plot plot = init_harvest_plot_test_case_data();
+	Harvest harvest = harvest_plot( plot );   
+	CHECK( plot.pot.plant.harvested == true );
+
+}
+
+TEST_CASE( "check if the soil is removed from pot after a harvest" ) {
+
+	Plot plot = init_harvest_plot_test_case_data();
+	Harvest harvest = harvest_plot( plot );
+	CHECK( plot.pot.conditions.soil_comp.in_pot == false );
+
+}
+
+TEST_CASE( "harvest_plot accounts for every flower on the plant" ) {
+
+	Plot plot = init_harvest_plot_test_case_data();
+	int flowers_on_plant = static_cast<int>( plot.pot.plant.flowers.size() );
+
+	Harvest harvest = harvest_plot( plot );
+
+	// Each harvest flower is the average of one tier, and its quantity
+	// is how many plant flowers went into that tier.
+	int flowers_in_harvest = 0;
+	for ( const Flower &tier_flower : harvest.flowers ) {
+		flowers_in_harvest += tier_flower.quantity;
+	}
+
+	CHECK( flowers_in_harvest == flowers_on_plant );
+
+}
+
+TEST_CASE( "harvest_plot gives back nothing from a plant with zero flowers" ) {
+
+	Plot plot = init_harvest_plot_test_case_data();
+	plot.pot.plant.flowers.clear();
+	plot.pot.plant.flower_count = 0;
+
+	Harvest harvest = harvest_plot( plot );
+
+	CHECK( harvest.flowers.empty() );
+
+}
 
 // ---- is_plot_harvestable ----
 // Rules (Jimmy, 2026-10-06): harvestable only at Lifecycle::harvest, only on an
@@ -212,94 +229,112 @@ TEST_CASE("harvest_plot gives back nothing from a plant with zero flowers"){
 
 
 
-TEST_CASE("is_plot_harvestable is true for an occupied plot with soil at the harvest stage"){
-    Plot plot = init_harvest_plot_test_case_data();
+TEST_CASE( "is_plot_harvestable is true for an occupied plot with soil at the harvest stage" ) {
 
-    CHECK(is_plot_harvestable(plot) == true);
+	Plot plot = init_harvest_plot_test_case_data();
+
+	CHECK( is_plot_harvestable( plot ) == true );
+
 }
 
-TEST_CASE("is_plot_harvestable is false at every stage other than harvest"){
-    Plot plot = init_harvest_plot_test_case_data();
-    Lifecycle &lifecycle = plot.pot.plant.lifecycle;
+TEST_CASE( "is_plot_harvestable is false at every stage other than harvest" ) {
 
-    lifecycle = Lifecycle::seedling;
-    CHECK(is_plot_harvestable(plot) == false);
+	Plot plot = init_harvest_plot_test_case_data();
+	Lifecycle &lifecycle = plot.pot.plant.lifecycle;
 
-    lifecycle = Lifecycle::vegitative;
-    CHECK(is_plot_harvestable(plot) == false);
+	lifecycle = Lifecycle::seedling;
+	CHECK( is_plot_harvestable( plot ) == false );
 
-    lifecycle = Lifecycle::preflower;
-    CHECK(is_plot_harvestable(plot) == false);
+	lifecycle = Lifecycle::vegitative;
+	CHECK( is_plot_harvestable( plot ) == false );
 
-    lifecycle = Lifecycle::flowering;
-    CHECK(is_plot_harvestable(plot) == false);
+	lifecycle = Lifecycle::preflower;
+	CHECK( is_plot_harvestable( plot ) == false );
 
-    lifecycle = Lifecycle::harvested;
-    CHECK(is_plot_harvestable(plot) == false);
+	lifecycle = Lifecycle::flowering;
+	CHECK( is_plot_harvestable( plot ) == false );
+
+	lifecycle = Lifecycle::harvested;
+	CHECK( is_plot_harvestable( plot ) == false );
+
 }
 
-TEST_CASE("is_plot_harvestable is false for an empty plot"){
-    Plot plot = init_harvest_plot_test_case_data();
-    plot.occupied = false;
+TEST_CASE( "is_plot_harvestable is false for an empty plot" ) {
 
-    CHECK(is_plot_harvestable(plot) == false);
+	Plot plot = init_harvest_plot_test_case_data();
+	plot.occupied = false;
+
+	CHECK( is_plot_harvestable( plot ) == false );
+
 }
 
-TEST_CASE("is_plot_harvestable is false when there is no soil in the pot"){
-    Plot plot = init_harvest_plot_test_case_data();
-    plot.pot.conditions.soil_comp.in_pot = false;
+TEST_CASE( "is_plot_harvestable is false when there is no soil in the pot" ) {
 
-    CHECK(is_plot_harvestable(plot) == false);
+	Plot plot = init_harvest_plot_test_case_data();
+	plot.pot.conditions.soil_comp.in_pot = false;
+
+	CHECK( is_plot_harvestable( plot ) == false );
+
 }
 
-TEST_CASE("is_plot_harvestable is true for a male plant at the harvest stage"){
-    Plot plot = init_harvest_plot_test_case_data();
-    plot.pot.plant.gender = Gender::male;
+TEST_CASE( "is_plot_harvestable is true for a male plant at the harvest stage" ) {
 
-    CHECK(is_plot_harvestable(plot) == true);
+	Plot plot = init_harvest_plot_test_case_data();
+	plot.pot.plant.gender = Gender::male;
+
+	CHECK( is_plot_harvestable( plot ) == true );
+
 }
 
-TEST_CASE("is_plot_harvestable is true for a female plant at the harvest stage"){
-    Plot plot = init_harvest_plot_test_case_data();
-    plot.pot.plant.gender = Gender::female;
+TEST_CASE( "is_plot_harvestable is true for a female plant at the harvest stage" ) {
 
-    CHECK(is_plot_harvestable(plot) == true);
+	Plot plot = init_harvest_plot_test_case_data();
+	plot.pot.plant.gender = Gender::female;
+
+	CHECK( is_plot_harvestable( plot ) == true );
+
 }
 
-TEST_CASE("is_plot_harvestable is true for a plant at the harvest stage with zero flowers"){
-    Plot plot = init_harvest_plot_test_case_data();
-    plot.pot.plant.flowers.clear();
-    plot.pot.plant.flower_count = 0;
+TEST_CASE( "is_plot_harvestable is true for a plant at the harvest stage with zero flowers" ) {
 
-    CHECK(is_plot_harvestable(plot) == true);
-}
-TEST_CASE("calculate_total_drug_value returns non zero float with a 2.0 gram female flower"){
-    Plot plot = init_harvest_plot_test_case_data();
-    WeedPriceData weed_price_data = {
-        .street_price = 16.0f,
-        .grams_sold_during_moving_period = 0.0f,
-        .oversupply_price_discount = 0.0f
-    };
-    plot.pot.plant.gender = Gender::female;
-    CHECK(calculate_single_flower_value(plot.pot.plant.flowers[0], weed_price_data) >= 0.1f);
+	Plot plot = init_harvest_plot_test_case_data();
+	plot.pot.plant.flowers.clear();
+	plot.pot.plant.flower_count = 0;
+
+	CHECK( is_plot_harvestable( plot ) == true );
+
 }
 
-TEST_CASE("calculate_total_drug_value returns a zero float with a 2 gram male flower"){
-    Flower new_flower{
-    .size = 0.0f,
-    .quality = 0,
-    .growth_progress = 0.0f,
-    .tier = 0,
-    .quantity = 1,
-    .flower_type = FlowerType::pollen
-    };
+TEST_CASE( "calculate_total_drug_value returns non zero float with a 2.0 gram female flower" ) {
 
-    WeedPriceData weed_price_data {
-        .street_price = 16.0f,
-        .grams_sold_during_moving_period = 0.0f,
-        .oversupply_price_discount = 0.0f
-    };
-    
-    CHECK(calculate_single_flower_value(new_flower, weed_price_data) == 0.0f);
-    
+	Plot plot = init_harvest_plot_test_case_data();
+	WeedPriceData weed_price_data = {
+		.street_price = 16.0f,
+		.grams_sold_during_moving_period = 0.0f,
+		.oversupply_price_discount = 0.0f
+	};
+	plot.pot.plant.gender = Gender::female;
+	CHECK( calculate_single_flower_value( plot.pot.plant.flowers[0], weed_price_data ) >= 0.1f );
+
+}
+
+TEST_CASE( "calculate_total_drug_value returns a zero float with a 2 gram male flower" ) {
+
+	Flower new_flower{
+	.size = 0.0f,
+	.quality = 0,
+	.growth_progress = 0.0f,
+	.tier = 0,
+	.quantity = 1,
+	.flower_type = FlowerType::pollen
+	};
+
+	WeedPriceData weed_price_data {
+		.street_price = 16.0f,
+		.grams_sold_during_moving_period = 0.0f,
+		.oversupply_price_discount = 0.0f
+	};
+	
+	CHECK( calculate_single_flower_value( new_flower, weed_price_data ) == 0.0f );
+
 }
