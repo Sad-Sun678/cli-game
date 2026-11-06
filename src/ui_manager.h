@@ -8,6 +8,7 @@
 #include <ui_types.h>
 #include <shop_screen.h>
 #include <notcurses/notcurses.h>
+#include <algorithm>
 
 struct UiManager{
     GardenScreen garden_screen;
@@ -149,34 +150,51 @@ void handle_harvest_dialog_choice_no(GardenScreen &garden_screen, DialogBox &dia
     Garden &garden = garden_screen.garden;
     deselect_plot(garden, garden_screen.pending_plot);
     hide_dialog_panel(dialog);
-}
+}            
+void handle_planting_dialog_choice_yes( GardenScreen &garden_screen, DialogBox &dialog, Player &player ) {
+    const CellPosition &pending_plot = garden_screen.pending_plot;
+    Garden &garden = garden_screen.garden;
+    try{
+        //copy selected pot
+        if( player.seed_pouch.size() > 0 ) {
 
-void handle_planting_dialog_choice_yes( Garden &garden, CellPosition &pending_plot, DialogBox &dialog, Player &player ) {
+            Seed selected_seed = player.seed_pouch.at( garden.active_seed_index );
 
-    if( player.pots.size() > 0 ) {
+            if( garden.plots[pending_plot.y][pending_plot.x].pot.has_value() ) {
 
-        try{
-            //copy selected pot
-            Pot selected_pot = player.pots.at( player.selected_pot );
-            
-            //set flag and assign
-            garden.plots[pending_plot.y][pending_plot.x].occupied = true;
-            garden.plots[pending_plot.y][pending_plot.x].pot = selected_pot;
-            //remove pot from inventory 
-            player.pots.erase( player.selected_pot + player.pots.begin() );
-            //reset panel to normal 
-            deselect_plot( garden, pending_plot );
-            hide_dialog_panel( dialog );
+                sow_seed( selected_seed, garden.plots[pending_plot.y][pending_plot.x].pot.value() );
+                garden.plots[pending_plot.y][pending_plot.x].pot.value().occupied = true;
+                //remove seed from inventory 
+                player.seed_pouch.erase( garden.active_seed_index + player.seed_pouch.begin() );
 
-        } catch ( const std::out_of_range& error ) {
+                refresh_seed_selector_menu( player, garden, garden_screen.root, garden_screen.seeds_menu );
+    
+            } else if( player.pots.size() > 0 ) {
+                //set flag and assign
 
-            std::cerr<< "Error caught: " << error.what() << std::endl;
+                Pot selected_pot = player.pots.at( player.selected_pot );
+
+                garden.plots[pending_plot.y][pending_plot.x].occupied = true;
+                garden.plots[pending_plot.y][pending_plot.x].pot = selected_pot;
+                //remove pot from inventory 
+                player.pots.erase( player.selected_pot + player.pots.begin() );
+            }
 
         }
+
         
+        //reset panel to normal 
+        deselect_plot( garden, pending_plot ); 
+        hide_dialog_panel( dialog );
+
+    } catch ( const std::out_of_range& error ) {
+
+        std::cerr<< "Error caught: " << error.what() << std::endl;
+
     }
 
 }
+
 void handle_planting_dialog_choice_no(Garden &garden, CellPosition &pending_plot, DialogBox &dialog) {
     deselect_plot(garden, pending_plot);
     hide_dialog_panel(dialog);

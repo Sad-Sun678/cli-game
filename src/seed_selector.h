@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+
 struct SeedOption{
     Seed seed;
     size_t player_pouch_index;
@@ -52,13 +53,17 @@ void init_option_on_click(SeedOption &option, Garden &garden){
     option.button.on_click = [&garden, &option](){set_active_seed_index(garden ,option.player_pouch_index);};
 }
 
-UiInteractable build_seed_option_button(SeedOption &seed_option, Garden &garden, size_t &index){
+
+
+UiInteractable build_seed_option_button(SeedOption &seed_option, Garden &garden, Player &player, size_t &index){
     UiInteractable button;
     button.enabled = true;
     button.hitbox = {{0, 0}, seed_option.rect.size}; // the button fills its whole plane
     button.label = seed_option.seed.name;
     // index is copied into the lambda, so it stays valid after the caller's loop ends
-    button.on_click = [&garden, index](){garden.active_seed_index = index;};
+    // TODO: EXTRACT UGLY UGLY LAMBDA BODY INTO FUNCTION. 
+    button.on_click = [&garden, index, &player](){garden.active_seed_index = index;
+                                                  garden.active_seed = player.seed_pouch[garden.active_seed_index]; };
     return button;
 }
 
@@ -83,7 +88,7 @@ void init_base_seed_options(Player &player, ncplane *screen, Garden &garden, See
 
         init_seed_option_base(player.seed_pouch[i],rect,i,option);
         init_option_plane(option, screen, index);
-        option.button = build_seed_option_button(option, garden, i);
+        option.button = build_seed_option_button( option, garden, player, i );
 
         // pushed last, so the copy in the vector carries the finished plane and button
         menu.plantable_seeds.push_back(option);
@@ -96,9 +101,23 @@ void init_base_seed_options(Player &player, ncplane *screen, Garden &garden, See
 
 SeedPouchSelectorMenu build_seed_selector_menu(Player &player, Garden &garden, ncplane *screen){
     SeedPouchSelectorMenu menu;
-    if(player.seed_pouch.size() >= 1){
+    if(player.seed_pouch.size() > 0){
         init_base_seed_options(player, screen, garden, menu);
     }
     return menu;
+
+}
+
+void refresh_seed_selector_menu( Player &player, Garden &garden, ncplane *screen, SeedPouchSelectorMenu &pouch_selector_menu ) {
+
+    for( auto& option : pouch_selector_menu.plantable_seeds ){
+        ncplane_destroy( option.panel );
+    }
+
+    pouch_selector_menu.plantable_seeds.clear();
+
+    pouch_selector_menu = build_seed_selector_menu( player, garden, screen );
+
+    garden.active_seed_index = 0;
 
 }
