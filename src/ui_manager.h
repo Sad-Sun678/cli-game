@@ -236,7 +236,8 @@ void handle_planting_dialog_choice_yes( GardenScreen &garden_screen, DialogBox &
 			if ( player_has_seeds( player ) ) {
 
 				sow_selected_seed_into_pot( pot_on_plot, player, active_seed_index );
-				refresh_seed_selector_menu( player, garden, garden_screen.root, garden_screen.seeds_menu );
+				// A seed has been removed so flag for refresh is set & is checked every game tick
+				garden_screen.seeds_menu.needs_refresh = true;
 
 			}
 
@@ -258,7 +259,6 @@ void handle_planting_dialog_choice_no( Garden &garden, CellPosition &pending_plo
 
 void init_garden_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
 
-	//TODO remove rect from sig, use layout struct to get garden rect. 
 	ui_manager.garden_screen.garden = init_garden( ui_manager.garden_screen.root );
 	init_garden_interactables( ui_manager );
 	ui_manager.garden_screen.seeds_menu = build_seed_selector_menu( player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root );
@@ -271,7 +271,7 @@ void init_dialog_boxes_for_ui_manager( UiManager &ui_manager ) {
 		ui_manager.dialog_manager = init_dialog_manager( dialog_filenames );
 		register_dialog_boxes( ui_manager.main_screen,ui_manager.dialog_manager );
 
-};
+}
 
 void open_shop_screen( UiManager *ui_manager ) {
 

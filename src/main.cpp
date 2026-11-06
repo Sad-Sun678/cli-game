@@ -83,6 +83,10 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 
 			case( GameScreens::garden ) : {
 
+				if ( game_manager.ui_manager.garden_screen.seeds_menu.needs_refresh ) {
+					refresh_seed_selector_menu( player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root, ui_manager.garden_screen.seeds_menu );
+				}
+
 				draw_garden_panel( ui_manager.garden_screen.garden );
 				draw_seed_option_buttons( ui_manager.garden_screen );
 				draw_player_stat_panel( stat_panel,player );
@@ -164,14 +168,14 @@ void handle_input_timeout( timespec &timepoint ) {
 
 int main() {
 
-	Seed debug_seed;
-	debug_seed.name = "Debug_Seed";
+
 
 	GameManager game_manager;
 	game_manager.player = create_player();
 
-	for ( int i = 0; i < 2; i++ ) {
-
+	for ( int i = 0; i < 5; i++ ) {
+		Seed debug_seed;
+		debug_seed.name = "Debug_Seed_" + std::to_string(i);
 		Pot pot = init_debug_pot();
 		
 		push_debug_seed( game_manager.player.seed_pouch, debug_seed );   

@@ -26,6 +26,7 @@ struct SeedPouchSelectorMenuLayout{
 struct SeedPouchSelectorMenu{
 	std::vector<SeedOption> plantable_seeds;
 	SeedPouchSelectorMenuLayout layout;
+	bool needs_refresh = false;
 };
 
 SeedOption build_seed_option( Seed &seed, size_t &player_pouch_index, Rect &rect, UiInteractable &button, size_t &menu_index ) {
