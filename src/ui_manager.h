@@ -7,6 +7,7 @@
 #include <player.h>
 #include <ui_types.h>
 #include <shop_screen.h>
+#include <stat_panel.h>
 #include <notcurses/notcurses.h>
 #include <algorithm>
 
@@ -16,11 +17,24 @@ struct UiManager{
 	DialogManager dialog_manager;
 	GameScreens open_screen;
 	NavCluster nav_cluster;
+	StatPanel player_stat_panel;
 	ncplane *main_screen;
 	notcurses *terminal;
 	CellPosition clicked_pos;
 	bool screens_ready;
 };
+
+void init_player_stat_panel( UiManager &ui_manager ) {
+
+	ncplane *screen = ui_manager.main_screen;
+
+	struct ncplane_options player_plane_opts = build_ncplane_options( 0, 0, 3, 20, "player_stats" );
+
+	ncplane *player_plane = ncplane_create( screen, &player_plane_opts );
+
+	ui_manager.player_stat_panel.player_plane = player_plane;
+
+}
 
 void set_plot_at_selected_true( UiManager &ui_manager, CellPosition &cell_position ) {
 	get_plot_at( ui_manager.garden_screen.garden, cell_position ).selected = true;

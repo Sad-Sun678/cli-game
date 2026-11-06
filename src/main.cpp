@@ -19,10 +19,8 @@
 
 using namespace std::chrono;
 
-void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono::_V2::steady_clock::time_point &last_event_time, GameManager &game_manager, ncplane* stat_panel ) {
+void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono::_V2::steady_clock::time_point &last_event_time, GameManager &game_manager ) {
 
-	//TODO 
-	//REMOVE STAT PANEL FROM SIG AND HAVE UI MANAGER TRACK IT FROM THE GARDENSCREEN MANAGER
 	UiManager &ui_manager = game_manager.ui_manager;
 	Player &player = game_manager.player;
 	InventoryDisplay &inventory_display = ui_manager.shop_screen.shop_cluster.inventory_display;
@@ -43,7 +41,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 
 				draw_garden_panel( ui_manager.garden_screen.garden );
 				draw_seed_option_buttons( ui_manager.garden_screen );
-				draw_player_stat_panel( stat_panel,player );
+				draw_player_stat_panel( ui_manager.player_stat_panel.player_plane, player );
 				std::string active_garden_seed_idx = std::to_string( ui_manager.garden_screen.garden.active_seed_index );
 				std::string debug_string = "Active Index: " + active_garden_seed_idx;
 				std::string amount = std::to_string( player.pots.size() );
@@ -59,7 +57,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 
 				refresh_inventory_display( inventory_display, player, ui_manager.shop_screen.root );
 				wipe_shop_screen( ui_manager );
-				draw_player_stat_panel( stat_panel,player );
+				draw_player_stat_panel( ui_manager.player_stat_panel.player_plane, player );
 				draw_shop_screen( ui_manager );
 				draw_inventory_display( inventory_display );
 
@@ -115,7 +113,7 @@ int main() {
 
 		struct timespec timepoint = {};
 
-		ncplane *stat_panel = init_player_stat_panel( ui_manager.main_screen );
+		init_player_stat_panel( ui_manager );
 		// ncplane *shop_button_panel = init_shop_button_panel(ui_manager.main_screen);
 
 		ncplane_putstr_yx( ui_manager.main_screen, 0, 50,"cli-game. Click anywhere, press q to quit." );
@@ -132,7 +130,7 @@ int main() {
 
 			ncinput input{};
 			//run game tick. 
-			run_game_tick( now, last_game_event_time, game_manager, stat_panel );
+			run_game_tick( now, last_game_event_time, game_manager );
 
 			notcurses_render( ui_manager.terminal );
 
@@ -150,11 +148,8 @@ int main() {
 
 				// input.y / input.x are the clicked cell, counted from the top-left of the terminal.
 				ui_manager.clicked_pos = {input.y, input.x};
-				handle_click( ui_manager, ui_manager.clicked_pos );
 
-				if ( translate_abs( stat_panel, ui_manager.clicked_pos ) == true ) {
-					ncplane_putstr_yx( ui_manager.main_screen, 10, 0, "Clicked on player stat panel!" );
-				}
+				handle_click( ui_manager, ui_manager.clicked_pos );
 
 				handle_dialog_draws( ui_manager.dialog_manager );
 

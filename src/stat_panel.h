@@ -4,14 +4,9 @@
 #include <player.h>
 #include <string>
 
-ncplane *init_player_stat_panel( ncplane *screen ) {
-
-	struct ncplane_options player_plane_opts = build_ncplane_options( 0, 0, 3, 20, "player_stats" );
-	ncplane *player_plane = ncplane_create( screen, &player_plane_opts );
-	
-	return player_plane;
-
-}
+struct StatPanel {
+	ncplane *player_plane;
+};
 
 void draw_player_stat_panel( ncplane *player_stat_panel, Player &player ) {
 
