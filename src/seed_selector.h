@@ -58,6 +58,13 @@ void init_option_on_click( SeedOption &option, Garden &garden ) {
 	option.button.on_click = [&garden, &option](){set_active_seed_index( garden ,option.player_pouch_index );};
 }
 
+void handle_seed_pouch_click( Garden &garden, std::vector<Seed> &seed_pouch, size_t active_seed_index ) {
+
+	garden.active_seed_index = active_seed_index;
+	garden.active_seed = seed_pouch[active_seed_index];
+
+}
+
 UiInteractable build_seed_option_button( SeedOption &seed_option, Garden &garden, Player &player, size_t &index ) {
 
 	UiInteractable button;
@@ -65,9 +72,7 @@ UiInteractable build_seed_option_button( SeedOption &seed_option, Garden &garden
 	button.hitbox = {{0, 0}, seed_option.rect.size}; // the button fills its whole plane
 	button.label = seed_option.seed.name;
 	// index is copied into the lambda, so it stays valid after the caller's loop ends
-	// TODO: EXTRACT UGLY UGLY LAMBDA BODY INTO FUNCTION. 
-	button.on_click = [&garden, index, &player](){garden.active_seed_index = index;
-												  garden.active_seed = player.seed_pouch[garden.active_seed_index]; };
+	button.on_click = [&garden, index, &player](){ handle_seed_pouch_click( garden, player.seed_pouch, index ); };
 	return button;
 
 }
