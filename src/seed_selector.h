@@ -85,30 +85,45 @@ void init_option_plane( SeedOption &option, ncplane *screen, int &index ) {
 
 }
 
-void init_base_seed_options( Player &player, ncplane *screen, Garden &garden, SeedPouchSelectorMenu &menu ) {
+Rect build_seed_packet_rect( int row_count, int column_count, SeedPouchSelectorMenu &menu ) {
 
-	int y_offset = 0;
-	for ( size_t i = 0; i < player.seed_pouch.size(); i++ ) {
+	Rect rect;
+
+	rect.position.y = menu.layout.start_position.y + ( menu.layout.seed_button_size.rows * row_count );
+	rect.position.x = menu.layout.start_position.x + ( menu.layout.seed_button_size.cols * column_count );
+	rect.size = menu.layout.seed_button_size;
+
+	return rect;
+
+}
+
+void init_base_seed_options( Player &player, ncplane *screen, Garden &garden, SeedPouchSelectorMenu &menu ) {
+	//TODO max counts here need to be drawing their values from some kind of layout struct,
+	// leaving them in function is fine for a little bit but will become imposible to position against later. 
+
+	size_t max_row_count = 4;
+	size_t column_count = 0;
+
+	for ( size_t i = 0, row_count = 0; i < player.seed_pouch.size(); i++, row_count++ ) {
+
+		if ( row_count > max_row_count - 1 ) {
+
+			column_count += 1;
+			row_count = 0;
+
+		}
+
+		int index = static_cast<int>( i );
 
 		SeedOption option;
-		int index = static_cast<int>( i );
-		Rect rect = {
-			.position{
-				.y = menu.layout.start_position.y + y_offset,
-				.x = menu.layout.start_position.x
-			},
-			.size = menu.layout.seed_button_size
-		};
-
-		init_seed_option_base( player.seed_pouch[i],rect,i,option );
+		Rect rect = build_seed_packet_rect( static_cast<int>( row_count ), static_cast<int>( column_count ), menu );
+		init_seed_option_base( player.seed_pouch[i], rect, i, option );
 		init_option_plane( option, screen, index );
 		option.button = build_seed_option_button( option, garden, player, i );
 
 		// pushed last, so the copy in the vector carries the finished plane and button
 		menu.plantable_seeds.push_back( option );
-
-		y_offset += menu.layout.seed_button_size.rows;
-
+		
 	};
 
 }
@@ -116,6 +131,7 @@ void init_base_seed_options( Player &player, ncplane *screen, Garden &garden, Se
 SeedPouchSelectorMenu build_seed_selector_menu( Player &player, Garden &garden, ncplane *screen ) {
 
 	SeedPouchSelectorMenu menu;
+	
 	if ( player.seed_pouch.size() > 0 ) {
 		init_base_seed_options( player, screen, garden, menu );
 	}

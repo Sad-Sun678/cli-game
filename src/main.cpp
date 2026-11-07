@@ -106,14 +106,12 @@ int main() {
 
 	UiManager &ui_manager = game_manager.ui_manager;
 	init_ui_manager( ui_manager, game_manager.player );
-	// Done here, not in init_shop_screen, because the sell button needs the player and economy,
-	// which UiManager can't see. All live in game_manager, so the lambdas' references stay valid.
 
 	if ( handle_ncurses_fail_open( ui_manager.terminal ) == 0 ) {
 
 		struct timespec timepoint = {};
 
-		init_player_stat_panel( ui_manager );
+		// init_player_stat_panel( ui_manager );
 		// ncplane *shop_button_panel = init_shop_button_panel(ui_manager.main_screen);
 
 		ncplane_putstr_yx( ui_manager.main_screen, 0, 50,"cli-game. Click anywhere, press q to quit." );

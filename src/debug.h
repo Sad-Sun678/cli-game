@@ -41,7 +41,7 @@ void push_debug_seed( std::vector<Seed> &seed_pouch, Seed &seed ) {
 
 void init_debug_inventory( std::vector<Seed> &player_seed_pouch, std::vector<Pot> &player_pots ) {
 
-	for ( int i = 0; i < 5; i++ ) {
+	for ( int i = 0; i < 10; i++ ) {
 		Seed debug_seed;
 		debug_seed.name = "Debug_Seed_" + std::to_string(i);
 		Pot pot = init_debug_pot();

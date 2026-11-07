@@ -376,6 +376,8 @@ void init_ui_manager( UiManager &ui_manager, Player &player ) {
 
 		init_dialog_boxes_for_ui_manager( ui_manager );
 
+		init_player_stat_panel( ui_manager );
+
 		init_nav_cluster_for_ui_manager( ui_manager );
 
 	} else {
