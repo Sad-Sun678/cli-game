@@ -192,6 +192,7 @@ Rect make_display_counter_rect( const SellClusterLayout &cluster_layout ) {
 Rect build_sell_option_rect( SellOption &sell_option, const SellClusterLayout &cluster_layout ) {
 
 	Rect rect; 
+	
 	switch ( sell_option.label ) {
 
 		case( SellLabel::add ):{
@@ -257,7 +258,6 @@ SellCounter build_sell_counter( const SellClusterLayout &cluster_layout ) {
 	counter.amount = 0.0f;
 	counter.label = float_to_string( counter.amount );
 	counter.background_color = NCCHANNELS_INITIALIZER( 255,255,255,0,0,0 );
-	// counter.panel = ncplane_create(screen, &options);
 	return counter;
 
 }
@@ -297,6 +297,7 @@ void init_amount_buttons( IncrementOptions &increment_cluster, const SellCluster
 		rect.position.y = layout.starting_pos.y + layout.button_gap * 2 + layout.counter_display_size.rows + layout.sell_button_size.rows;
 		rect.size.rows = layout.operator_button_size.rows;
 		rect.size.cols = calculated_subdivided_button_width( layout.sell_button_size.cols, 5 );
+
 		if ( i == 0 ) {
 			increment = 1.0f;
 		} else {
@@ -304,12 +305,14 @@ void init_amount_buttons( IncrementOptions &increment_cluster, const SellCluster
 		}
 
 		std::string panel_id = "increment_button_" + std::to_string( i );
+
 		AmountButton amount_button = build_amount_button( rect, increment );
 		struct ncplane_options options = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, panel_id.c_str() );
+
 		amount_button.panel = ncplane_create( screen, &options );
 		amount_button.button.hitbox = {{0,0}, amount_button.rect.size};
-
 		amount_button.button.enabled = true;
+
 		increment_cluster.amount_buttons.push_back( amount_button );
 
 		offset += layout.increment_button_size.cols + layout.button_gap;
