@@ -1,7 +1,7 @@
 #pragma once
 
 // Debug scaffolding: starting player, test inventory, on-screen debug text.
-// Kept in one file so it can be deleted in one go.
+// Kept in one file so it can be changed in one space. 
 
 #include <string>
 #include <vector>
@@ -46,7 +46,7 @@ void init_debug_inventory( std::vector<Seed> &player_seed_pouch, std::vector<Pot
 		debug_seed.name = "Debug_Seed_" + std::to_string(i);
 		Pot pot = init_debug_pot();
 		
-		push_debug_seed( player_seed_pouch, debug_seed );   
+		push_debug_seed( player_seed_pouch, debug_seed );
 		push_debug_pot( player_pots, pot );
 
 	};
