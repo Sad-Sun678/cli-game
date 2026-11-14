@@ -3,6 +3,7 @@
 #ifndef ECONOMY_H
 #define ECONOMY_H
 #include <variant>
+#include <vector>
 #include <player.h>
 
 
@@ -16,6 +17,13 @@ struct WeedPriceData{
 };
 struct Economy{
 	WeedPriceData weed_price_data;
+};
+struct ShopInventory{
+	std::vector<Pot> pot_stocks = {};
+	std::vector<Seed> seed_stocks = {};
+};
+struct Shop{
+	ShopInventory inventory;
 };
 
 float calculate_single_flower_value( Flower &flower, WeedPriceData &weed_price_data ) {

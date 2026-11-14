@@ -19,6 +19,9 @@ One entry point, `src/main.cpp` — the notcurses TUI (player, menu bar, render 
   `dialog.h` → `ui_manager.h` (`UiManager` + garden/dialog glue) → `game_manager.h`
   (`GameManager`: `UiManager` + `Player`) → `click_input.h`
   (hit-testing → `ClickIntent`) and `button_bindings.h` (`ButtonBinding` system).
+- Shop screen, split 2026-11-13: `increment_options.h` (step-size buttons, shared) →
+  `sell_cluster.h` and `buy_cluster.h` → `shop_screen.h` (`ShopCluster`, `ShopScreen`,
+  init, and the sell-side draws). `Shop` / `ShopInventory` live in `economy.h`.
 
 `~/Cpp/weed` is a **separate, unrelated project** — an SDL3 prototype that helped spawn
 this idea. Do not read it for reference, edit it, or try to reconcile the two.
