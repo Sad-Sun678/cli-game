@@ -17,7 +17,6 @@ struct ShopScreen{
 	ncplane *root; // full-terminal parent of every shop plane; moved off-screen to hide the screen
 	GameScreens key = GameScreens::shop;
 	ShopCluster shop_cluster;
-	BuyCluster buy_cluster;
 	std::vector<Shop> shops;
 	size_t active_shop_index = 0;
 };
@@ -38,11 +37,40 @@ void init_shop_screen( ShopScreen &shop_screen, ncplane *screen ) {
 	Shop shop; 
 
 	for ( int i = 0; i < 10; i++) {
-		shop.inventory.pot_stocks.push_back( init_debug_pot() );
+		shop.inventory.items.push_back( init_debug_pot() );
 	}
 
 	shop_screen.shops.push_back(shop); 
-	shop_screen.buy_cluster = build_buy_cluster( shop_screen.shops.at( shop_screen.active_shop_index ) ,screen );
+	shop_screen.shop_cluster.buy_options = construct_buy_cluster( shop_screen.shops.at( shop_screen.active_shop_index ) ,screen );
+
+	for ( size_t i = 0; i < shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.size(); i++ ) {
+
+		ShopListing &listing = shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.at( i );
+
+		for ( size_t k = 0; k < listing.operator_buttons.size(); k++ ) {
+
+			switch( listing.operator_buttons.at(k).slot ) {
+
+				case( shop_button_minus ) : {
+					listing.operator_buttons.at(k).button.on_click = [ &listing ](){ if (listing.amount_label != 0 ) { listing.amount_label -= 1; listing.needs_refresh = true; } };
+					break;
+				}
+				case( shop_button_plus ) : {
+					listing.operator_buttons.at(k).button.on_click = [ &listing ](){ listing.amount_label += 1; listing.needs_refresh = true; };
+					break;
+				}
+				case( shop_button_amount_counter ) : {
+					break;
+				}
+				case( shop_button_total_slot_count ) : {
+					break;
+				}
+
+			}
+
+		} 
+
+	}
 
 }
 

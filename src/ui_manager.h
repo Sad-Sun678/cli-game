@@ -406,7 +406,7 @@ void draw_shop_screen( UiManager &ui_manager ) {
 	draw_action_buttons( cluster );
 	draw_sell_amount_increment_buttons( cluster );
 	draw_sell_counter( cluster );
-	draw_buy_cluster( ui_manager.shop_screen.buy_cluster );
+	draw_buy_cluster( ui_manager.shop_screen.shop_cluster.buy_options );
 
 }
 

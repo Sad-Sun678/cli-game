@@ -4,8 +4,10 @@
 #include <economy.h>
 #include <increment_options.h>
 #include <vector>
+#include <variant>
 #include <string>
 #include <algorithm>
+
 
 //TODO START CONSTRUCTION ON FOR SALE SIDE OF SHOP SCREEN - {*4}
 
@@ -16,40 +18,64 @@ struct BuyClusterLayout{
 	Size checkout_button_size = {6, 15};
 	int button_padding = 1;
 	int row_cap = 4;
-};
-
-struct SeedButton{
-	Seed seed = {};
-	Rect rect = {};
-	UiInteractable button;
-	IncrementOptions increment_options;
+	int name_bar_rows = 1; // the grey item-name bar that sits above each listing's buttons
 };
 
 // Left-to-right layout of a pot button. Each value is an index into PotButton's
 // component_rects / component_plane_ptrs. Unscoped so it converts to size_t for .at().
-enum PotButtonSlot : size_t {
-	pot_slot_minus = 0,
-	pot_slot_counter = 1,
-	pot_slot_plus = 2,
-	pot_slot_count = 3
+enum ShopButtonSlot : size_t {
+	shop_button_minus = 0,
+	shop_button_amount_counter = 1,
+	shop_button_plus = 2,
+	shop_button_total_slot_count = 3
 };
 
 struct OperatorButton{
 	UiInteractable button;
-	PotButtonSlot slot = pot_slot_minus;
+	ShopButtonSlot slot = shop_button_minus;
 };
 
-struct PotButton{
-	Pot pot = {};
+struct ShopListing{
+	std::variant<Seed, Pot> item;
 	std::vector<Rect> component_rects;
 	std::vector<OperatorButton> operator_buttons;
-	std::vector<ncplane*> component_plane_ptrs; 
+	std::vector<ncplane*> component_plane_ptrs;
+	Rect name_bar_rect = {};
+	ncplane *name_bar_plane = nullptr;
 	int amount_label = 0;
+	bool needs_refresh = false;
 };
 
+std::string get_shop_item_name( const std::variant<Seed, Pot> &item ) {
+
+	if ( std::holds_alternative<Pot>( item ) ) {
+		return std::get<Pot>( item ).name;
+	}
+
+	return std::get<Seed>( item ).name;
+
+}
+
+// Top row of a listing. Each listing is a name bar, then its buttons, then padding.
+int calculate_listing_top_y( const BuyClusterLayout &layout, int row_count ) {
+
+	int listing_height = layout.name_bar_rows + layout.amount_button_size.rows + layout.button_padding;
+	return layout.starting_pos.y + ( listing_height * row_count );
+
+}
+
+Rect build_name_bar_rect( const BuyClusterLayout &layout, int row_count ) {
+
+	Rect name_bar_rect;
+	name_bar_rect.position = { .y = calculate_listing_top_y( layout, row_count ), .x = layout.starting_pos.x };
+	// as wide as the -, counter and + buttons put together
+	name_bar_rect.size = { .rows = layout.name_bar_rows, .cols = layout.amount_button_size.cols * 2 + layout.counter_display_size.cols };
+	return name_bar_rect;
+
+}
+
 struct ForSaleButtons{
-	std::vector<SeedButton> seed_buttons = {};
-	std::vector<PotButton> pot_buttons = {};
+	std::vector<ShopListing> listings = {};
 	//need to track some kind of index so I know what the player is 
 };
 
@@ -58,32 +84,32 @@ struct BuyCluster{
 	bool needs_refresh = false;
 };
 
-void assign_pot_button_rects( BuyClusterLayout &layout, int row_count, std::vector<Rect> &rects) {
+void init_listing_rects( BuyClusterLayout &layout, int row_count, std::vector<Rect> &rects) {
 
-	rects.resize( pot_slot_count );
+	rects.resize( shop_button_total_slot_count );
 
-	int row_y = layout.starting_pos.y + ( ( layout.amount_button_size.rows + layout.button_padding ) * row_count );
+	int row_y = calculate_listing_top_y( layout, row_count ) + layout.name_bar_rows;
 
-	Rect &minus_rect = rects.at( pot_slot_minus );
+	Rect &minus_rect = rects.at( shop_button_minus );
 	minus_rect.position = { .y = row_y, .x = layout.starting_pos.x };
 	minus_rect.size = layout.amount_button_size;
 
-	Rect &counter_rect = rects.at( pot_slot_counter );
+	Rect &counter_rect = rects.at( shop_button_amount_counter );
 	counter_rect.position = { .y = row_y, .x = layout.starting_pos.x + layout.amount_button_size.cols };
 	counter_rect.size = layout.counter_display_size;
 
-	Rect &plus_rect = rects.at( pot_slot_plus );
+	Rect &plus_rect = rects.at( shop_button_plus );
 	plus_rect.position = { .y = row_y, .x = layout.starting_pos.x + layout.amount_button_size.cols + layout.counter_display_size.cols };
 	plus_rect.size = layout.amount_button_size;
 
 }
 
-OperatorButton build_pot_operator_button( const PotButton &pot_button, PotButtonSlot slot, const std::string &label ) {
+OperatorButton build_operator_button( ShopListing &shop_listing, ShopButtonSlot slot, const std::string &label ) {
 
 	OperatorButton operator_button;
 
 	operator_button.slot = slot;
-	operator_button.button.hitbox = pot_button.component_rects.at( slot );
+	operator_button.button.hitbox = {{0,0}, shop_listing.component_rects.at(slot).size};
 	operator_button.button.enabled = true;
 	operator_button.button.label = label;
 	operator_button.button.on_click = [](){};
@@ -92,82 +118,99 @@ OperatorButton build_pot_operator_button( const PotButton &pot_button, PotButton
 
 }
 
-void assign_pot_operator_buttons( PotButton &pot_button ) {
-
-	pot_button.operator_buttons.push_back( build_pot_operator_button( pot_button, pot_slot_minus, "-" ) );
-	pot_button.operator_buttons.push_back( build_pot_operator_button( pot_button, pot_slot_plus, "+" ) );
-
+void assign_operator_buttons( ShopListing &shop_listing ) {
+	std::string amount_label = std::to_string(shop_listing.amount_label);
+	shop_listing.operator_buttons.push_back( build_operator_button( shop_listing, shop_button_minus, "-" ) );
+	shop_listing.operator_buttons.push_back( build_operator_button( shop_listing, shop_button_amount_counter, amount_label ) );
+	shop_listing.operator_buttons.push_back( build_operator_button( shop_listing, shop_button_plus, "+" ) );
 }
 
-void init_pot_button_plane( PotButton &pot_button , ncplane *screen ) {
+void init_listing_button_planes( ShopListing &shop_listing , ncplane *screen ) {
 
-	for( size_t j = 0; j < pot_button.component_rects.size(); j++ ) {
+	for( size_t j = 0; j < shop_listing.component_rects.size(); j++ ) {
 
-		Rect &rect = pot_button.component_rects.at( j );
-		std::string plane_id = "component_planes_of_pot_button_" + std::to_string( j ); // this is kind of a pointless name for debugging purposes
+		Rect &rect = shop_listing.component_rects.at( j );
+		std::string plane_id = "component_planes_of_listing_button_" + std::to_string( j ); // this is kind of a pointless name for debugging purposes
 		struct ncplane_options plane_options = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, plane_id.c_str() );
-		pot_button.component_plane_ptrs.push_back( ncplane_create( screen, &plane_options ) );
+		shop_listing.component_plane_ptrs.push_back( ncplane_create( screen, &plane_options ) );
 
 	}
 
+	Rect &name_rect = shop_listing.name_bar_rect;
+	struct ncplane_options name_bar_options = build_ncplane_options( name_rect.position.y, name_rect.position.x, name_rect.size.rows, name_rect.size.cols, "listing_name_bar" );
+	shop_listing.name_bar_plane = ncplane_create( screen, &name_bar_options );
+
 }
 
-BuyCluster build_buy_cluster( Shop &shop, ncplane *screen ) {
+BuyCluster construct_buy_cluster( Shop &shop, ncplane *screen ) {
 
 	BuyCluster cluster;
 	BuyClusterLayout layout;
-	ForSaleButtons &for_sale_buttons = cluster.for_sale_buttons;
+	ForSaleButtons &buttons = cluster.for_sale_buttons;
 
+	for( size_t i = 0, row_count = 0; i < shop.inventory.items.size(); i++, row_count++ ) {
 
-	for( size_t i = 0, row_count = 0; i < shop.inventory.pot_stocks.size(); i++, row_count++ ) {
-
-		PotButton pot_button;
+		ShopListing listing_button;
+		auto &item_at_index = shop.inventory.items.at( i );
 
 		if ( static_cast<int>( row_count ) > layout.row_cap ) {
-			//exit conditon
 			break;
 		}
 
-		Pot &pot = shop.inventory.pot_stocks.at( i );
+		listing_button.item = item_at_index;
+		init_listing_rects( layout, static_cast<int>( row_count ), listing_button.component_rects );
+		listing_button.name_bar_rect = build_name_bar_rect( layout, static_cast<int>( row_count ) );
+		assign_operator_buttons( listing_button );
 
-		pot_button.pot = pot;
-		assign_pot_button_rects( layout, static_cast<int>( row_count ), pot_button.component_rects );
-		assign_pot_operator_buttons( pot_button );
-
-		for_sale_buttons.pot_buttons.push_back( pot_button );
-	}   
-
-	for( size_t i = 0; i < for_sale_buttons.pot_buttons.size(); i++ ) {
-
-		PotButton &pot_button = for_sale_buttons.pot_buttons.at( i ); 
-
-		init_pot_button_plane( pot_button, screen );
+		buttons.listings.push_back( listing_button );
 
 	}
 
-	return cluster;
+	for( size_t i = 0; i < buttons.listings.size(); i++ ) {
+		ShopListing &listing_button = buttons.listings.at( i );
+		init_listing_button_planes( listing_button, screen);
+	}
 
+	return cluster; 
 }
 
 void draw_buy_cluster(BuyCluster &buy_cluster) {
 
 	int color_offset = 75;
 
-	for(size_t i = 0; i < buy_cluster.for_sale_buttons.pot_buttons.size(); i++){
+	for ( ShopListing &listing : buy_cluster.for_sale_buttons.listings ) {
 
-		for ( size_t j = 0; j < buy_cluster.for_sale_buttons.pot_buttons.at( i ).component_plane_ptrs.size(); j++ ) {
-			int offset = color_offset * static_cast<int>( j );
-			ncplane_set_base( buy_cluster.for_sale_buttons.pot_buttons.at( i ).component_plane_ptrs.at( j ), " ", 0, NCCHANNELS_INITIALIZER(255,255,255,255,255,std::min(255 , offset )));
+		// The +/- clicks only change amount_label and raise needs_refresh. The counter's text is
+		// rebuilt here, and its plane erased first so a shorter number doesn't leave old digits behind.
+		if ( listing.needs_refresh ) {
+			listing.operator_buttons.at( shop_button_amount_counter ).button.label = std::to_string( listing.amount_label );
+			ncplane_erase( listing.component_plane_ptrs.at( shop_button_amount_counter ) );
+			listing.needs_refresh = false;
 		}
 
-		for ( size_t k = 0; k < buy_cluster.for_sale_buttons.pot_buttons.at( i ).operator_buttons.size(); k++ ) {
-			
-			int label_y = calculate_centered_x( buy_cluster.for_sale_buttons.pot_buttons.at( i ).operator_buttons.at( k ).button.hitbox.size.rows, 1 ); // holy dot operator, batman!
-			int label_x = calculate_centered_x( buy_cluster.for_sale_buttons.pot_buttons.at( i ).operator_buttons.at( k ).button.hitbox.size.cols, 1 );
-			std::string label = buy_cluster.for_sale_buttons.pot_buttons.at( i ).operator_buttons.at( k ).button.label;
+		//set background
+		for ( size_t j = 0; j < listing.component_plane_ptrs.size(); j++ ) {
+			int offset = color_offset * static_cast<int>( j );
+			ncplane_set_base( listing.component_plane_ptrs.at( j ), " ", 0, NCCHANNELS_INITIALIZER(255,255,255,255,255,std::min(255 , offset )));
+		}
 
-			PotButtonSlot slot = buy_cluster.for_sale_buttons.pot_buttons.at( i ).operator_buttons.at( k ).slot;
-			ncplane* button_parent = buy_cluster.for_sale_buttons.pot_buttons.at( i ).component_plane_ptrs.at( slot );
+		// grey name bar, white text. set_base colours the empty cells; set_channels colours the
+		// cells putstr writes, so the text gets white-on-grey instead of the default colours.
+		uint64_t name_bar_channels = NCCHANNELS_INITIALIZER( 255,255,255, 110,110,110 );
+		std::string item_name = get_shop_item_name( listing.item );
+		ncplane_set_base( listing.name_bar_plane, " ", 0, name_bar_channels );
+		ncplane_set_channels( listing.name_bar_plane, name_bar_channels );
+		int name_x = calculate_centered_x( listing.name_bar_rect.size.cols, static_cast<int>( item_name.length() ) );
+		ncplane_putstr_yx( listing.name_bar_plane, 0, name_x, item_name.c_str() );
+
+		// draw the -, counter and + labels
+		for ( OperatorButton &operator_button : listing.operator_buttons ) {
+
+			const std::string &label = operator_button.button.label;
+			int label_y = calculate_centered_x( operator_button.button.hitbox.size.rows, 1 );
+			int label_x = calculate_centered_x( operator_button.button.hitbox.size.cols, static_cast<int>( label.length() ) );
+
+			ncplane* button_parent = listing.component_plane_ptrs.at( operator_button.slot );
 			ncplane_putstr_yx( button_parent, label_y, label_x, label.c_str() );
 
 		}

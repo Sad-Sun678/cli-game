@@ -75,6 +75,16 @@ void add_shop_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &ta
 		targets.push_back( {increment_option.panel, &increment_option.button} );
 	}
 
+	for ( size_t i = 0; i < ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.size(); i++ ) {
+
+		ShopListing &listing = ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.at(i);
+
+		for( size_t k = 0; k < listing.operator_buttons.size(); k++ ) {
+			OperatorButton &operator_button = listing.operator_buttons.at(k);
+			targets.push_back( { listing.component_plane_ptrs.at( operator_button.slot ), &operator_button.button } );
+		}
+	} 
+
 }
 
 // Everything that can be clicked right now. Built fresh on every click so no pointer

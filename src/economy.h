@@ -19,8 +19,7 @@ struct Economy{
 	WeedPriceData weed_price_data;
 };
 struct ShopInventory{
-	std::vector<Pot> pot_stocks = {};
-	std::vector<Seed> seed_stocks = {};
+	std::vector<std::variant<Seed, Pot>> items = {}; 
 };
 struct Shop{
 	ShopInventory inventory;
