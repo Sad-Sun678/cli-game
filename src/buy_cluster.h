@@ -200,68 +200,99 @@ BuyCluster construct_buy_cluster( Shop &shop, ncplane *screen ) {
 	return cluster; 
 }
 
-void draw_buy_cluster(BuyCluster &buy_cluster) {
-	// refactor this for the love of god, each draw can be its own contained function easily... 
+void calculate_single_item_price( ShopListing &listing ) {
+	/* calculates and assigns the total price of one item listing */
+	float &listing_total_price = listing.price_display.total_price;
+
+	if ( std::holds_alternative<Pot>( listing.item ) ){
+		listing_total_price = static_cast<float>(listing.amount_label) * std::get<Pot>(listing.item).value;
+	} else if ( std::holds_alternative<Seed>( listing.item ) ){
+		listing_total_price = static_cast<float>(listing.amount_label) * std::get<Seed>(listing.item).value;
+	}
+
+}
+
+/* clears components of shop listing and updates text fields that are read for text display */
+void refresh_listing( ShopListing &listing ) {
+
+	// The +/- clicks only change amount_label and raise needs_refresh. The counter's text is
+	// rebuilt here, and its plane erased first so a shorter number doesn't leave old digits behind.
+	calculate_single_item_price( listing ); //maybe extract this call outside of a draw function for clarity..  maybe..
+	listing.operator_buttons.at( shop_button_amount_counter ).button.label = std::to_string( listing.amount_label );
+	ncplane_erase( listing.component_plane_ptrs.at( shop_button_amount_counter ) );
+	ncplane_erase( listing.price_display.plane );
+	listing.needs_refresh = false;
+}
+
+void draw_stepper( ShopListing &listing, int &color_offset ) {
+	// ~ here comes the draw_stepper, i'm the lyrical_gangster ~
+
+	for ( size_t j = 0; j < listing.component_plane_ptrs.size(); j++ ) {
+
+		int offset = color_offset * static_cast<int>( j );
+		ncplane_set_base( listing.component_plane_ptrs.at( j ), " ", 0, NCCHANNELS_INITIALIZER(255,255,255,255,255,std::min( 255 , offset )));
+
+	}
+
+	// draw the -, counter and + labels
+	for ( OperatorButton &operator_button : listing.operator_buttons ) {
+
+		const std::string &label = operator_button.button.label;
+		int label_y = calculate_centered_x( operator_button.button.hitbox.size.rows, 1 );
+		int label_x = calculate_centered_x( operator_button.button.hitbox.size.cols, static_cast<int>( label.length() ) );
+		ncplane* button_parent = listing.component_plane_ptrs.at( operator_button.slot );
+		ncplane_putstr_yx( button_parent, label_y, label_x, label.c_str() );
+
+	}
+
+}
+
+void draw_name_bar( ShopListing &listing ) {
+
+	uint64_t name_bar_channels = NCCHANNELS_INITIALIZER( 255,255,255, 110,110,110 );
+	std::string item_name = get_shop_item_name( listing.item );
+	int name_x = calculate_centered_x( listing.name_bar_rect.size.cols, static_cast<int>( item_name.length() ) );
+
+	ncplane_set_base( listing.name_bar_plane, " ", 0, name_bar_channels );
+	ncplane_set_channels( listing.name_bar_plane, name_bar_channels );
+	ncplane_putstr_yx( listing.name_bar_plane, 0, name_x, item_name.c_str() );
+
+}
+
+void draw_listing_price_displays( ShopListing &listing, const BuyClusterLayout &layout ) {
+
+	uint64_t price_display_bg_channels = NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 100, 100 );
+	uint64_t price_display_text_channels = NCCHANNELS_INITIALIZER( 255, 255, 255, 110, 110, 110 );
+
+	std::string price_label = float_to_string( listing.price_display.total_price );
+	price_label = "$" + price_label;
+
+	std::string price_display_header_text = " Item total ";
+
+	ncplane_set_base( listing.price_display.plane, " ", 0, price_display_bg_channels );
+
+	ncplane_set_channels( listing.price_display.plane, price_display_bg_channels );
+	ncplane_putstr_yx( listing.price_display.plane, calculate_centered_x( listing.price_display.rect.size.rows + layout.price_display_text_center_y_offset, 1 ), calculate_centered_x( listing.price_display.rect.size.cols, static_cast<int>( price_label.length() ) ), price_label.c_str() );
+	
+	ncplane_set_channels( listing.price_display.plane, price_display_text_channels );
+	ncplane_putstr_yx( listing.price_display.plane, calculate_centered_x( listing.price_display.rect.size.rows - layout.price_display_header_center_y_offset, 1), calculate_centered_x( listing.price_display.rect.size.cols, static_cast<int>( price_display_header_text.length() ) ), price_display_header_text.c_str() );
+
+}
+
+void draw_buy_cluster( BuyCluster &buy_cluster ) {
+
 	int color_offset = 75;
 
 	for ( ShopListing &listing : buy_cluster.for_sale_buttons.listings ) {
 
-		// The +/- clicks only change amount_label and raise needs_refresh. The counter's text is
-		// rebuilt here, and its plane erased first so a shorter number doesn't leave old digits behind.
 		if ( listing.needs_refresh ) {
-			listing.operator_buttons.at( shop_button_amount_counter ).button.label = std::to_string( listing.amount_label );
-			ncplane_erase( listing.component_plane_ptrs.at( shop_button_amount_counter ) );
-			ncplane_erase( listing.price_display.plane );
-			listing.needs_refresh = false;
+			refresh_listing( listing );
 		}
 
-		//set background
-		for ( size_t j = 0; j < listing.component_plane_ptrs.size(); j++ ) {
-			int offset = color_offset * static_cast<int>( j );
-			ncplane_set_base( listing.component_plane_ptrs.at( j ), " ", 0, NCCHANNELS_INITIALIZER(255,255,255,255,255,std::min( 255 , offset )));
-		}
+		draw_stepper( listing, color_offset );
+		draw_name_bar( listing );
+		draw_listing_price_displays( listing , buy_cluster.layout );
 
-		// grey name bar, white text. set_base colours the empty cells; set_channels colours the
-		// cells putstr writes, so the text gets white-on-grey instead of the default colours.
-		uint64_t name_bar_channels = NCCHANNELS_INITIALIZER( 255,255,255, 110,110,110 );
-		std::string item_name = get_shop_item_name( listing.item );
-		ncplane_set_base( listing.name_bar_plane, " ", 0, name_bar_channels );
-		ncplane_set_channels( listing.name_bar_plane, name_bar_channels );
-		int name_x = calculate_centered_x( listing.name_bar_rect.size.cols, static_cast<int>( item_name.length() ) );
-		ncplane_putstr_yx( listing.name_bar_plane, 0, name_x, item_name.c_str() );
-
-		// draw the -, counter and + labels
-		for ( OperatorButton &operator_button : listing.operator_buttons ) {
-
-			const std::string &label = operator_button.button.label;
-			int label_y = calculate_centered_x( operator_button.button.hitbox.size.rows, 1 );
-			int label_x = calculate_centered_x( operator_button.button.hitbox.size.cols, static_cast<int>( label.length() ) );
-
-			ncplane* button_parent = listing.component_plane_ptrs.at( operator_button.slot );
-			ncplane_putstr_yx( button_parent, label_y, label_x, label.c_str() );
-
-		}
-		// Draw ListingPriceDisplays 
-		uint64_t price_display_bg_channels = NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 100, 100 );
-		uint64_t price_display_text_channels = NCCHANNELS_INITIALIZER( 255, 255, 255, 110, 110, 110 );
-		ncplane_set_base( listing.price_display.plane, " ", 0, price_display_bg_channels );
-		ncplane_set_channels( listing.price_display.plane, price_display_bg_channels );
-		float &total_price = listing.price_display.total_price;
-
-		if ( std::holds_alternative<Pot>( listing.item ) ){
-			total_price = static_cast<float>(listing.amount_label) * std::get<Pot>(listing.item).value;
-		} else if ( std::holds_alternative<Seed>( listing.item ) ){
-			total_price = static_cast<float>(listing.amount_label) * std::get<Seed>(listing.item).value;
-		}
-
-		std::string price_label = float_to_string( listing.price_display.total_price );
-		
-		price_label = "$" + price_label;
-
-		std::string price_display_header_text = " Item total ";
-		ncplane_putstr_yx( listing.price_display.plane, calculate_centered_x( listing.price_display.rect.size.rows + buy_cluster.layout.price_display_text_center_y_offset, 1 ), calculate_centered_x( listing.price_display.rect.size.cols, static_cast<int>( price_label.length() ) ), price_label.c_str() );
-		ncplane_set_channels( listing.price_display.plane, price_display_text_channels );
-		ncplane_putstr_yx( listing.price_display.plane, calculate_centered_x( listing.price_display.rect.size.rows - buy_cluster.layout.price_display_header_center_y_offset, 1), calculate_centered_x( listing.price_display.rect.size.cols, static_cast<int>( price_display_header_text.length() ) ), price_display_header_text.c_str() );
 	}
-	
+
 }
