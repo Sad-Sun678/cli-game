@@ -16,6 +16,9 @@ struct BuyClusterLayout{
 	Size amount_button_size = {3,5};
 	Size counter_display_size = {3, 10};
 	Size checkout_button_size = {6, 15};
+	int price_display_cols = 12;
+	int price_display_text_center_y_offset = 2;
+	int price_display_header_center_y_offset = 2;
 	int button_padding = 1;
 	int row_cap = 4;
 	int name_bar_rows = 1; // the grey item-name bar that sits above each listing's buttons
@@ -35,11 +38,18 @@ struct OperatorButton{
 	ShopButtonSlot slot = shop_button_minus;
 };
 
+struct ListingPriceDisplay{
+	float total_price = 0.0f;
+	Rect rect = {};
+	ncplane *plane = nullptr;
+};
+
 struct ShopListing{
 	std::variant<Seed, Pot> item;
 	std::vector<Rect> component_rects;
 	std::vector<OperatorButton> operator_buttons;
 	std::vector<ncplane*> component_plane_ptrs;
+	ListingPriceDisplay price_display;
 	Rect name_bar_rect = {};
 	ncplane *name_bar_plane = nullptr;
 	int amount_label = 0;
@@ -82,8 +92,10 @@ struct ForSaleButtons{
 struct BuyCluster{
 	ForSaleButtons for_sale_buttons;
 	bool needs_refresh = false;
+	BuyClusterLayout layout;
 };
 
+/* Rect vector goes in empty and manually assigns the plus, minus and counter rects */
 void init_listing_rects( BuyClusterLayout &layout, int row_count, std::vector<Rect> &rects) {
 
 	rects.resize( shop_button_total_slot_count );
@@ -151,6 +163,7 @@ BuyCluster construct_buy_cluster( Shop &shop, ncplane *screen ) {
 	for( size_t i = 0, row_count = 0; i < shop.inventory.items.size(); i++, row_count++ ) {
 
 		ShopListing listing_button;
+		ListingPriceDisplay price_display;
 		auto &item_at_index = shop.inventory.items.at( i );
 
 		if ( static_cast<int>( row_count ) > layout.row_cap ) {
@@ -162,6 +175,16 @@ BuyCluster construct_buy_cluster( Shop &shop, ncplane *screen ) {
 		listing_button.name_bar_rect = build_name_bar_rect( layout, static_cast<int>( row_count ) );
 		assign_operator_buttons( listing_button );
 
+		const Rect &plus_rect = listing_button.component_rects.back();
+
+		Rect price_display_rect = {};
+		price_display_rect.position = {.y = listing_button.name_bar_rect.position.y, .x = plus_rect.position.x + plus_rect.size.cols};
+		price_display_rect.size = {.rows = plus_rect.size.rows + listing_button.name_bar_rect.size.rows, .cols = layout.price_display_cols };
+
+		price_display.rect = price_display_rect; 
+
+		listing_button.price_display = price_display;
+
 		buttons.listings.push_back( listing_button );
 
 	}
@@ -169,13 +192,16 @@ BuyCluster construct_buy_cluster( Shop &shop, ncplane *screen ) {
 	for( size_t i = 0; i < buttons.listings.size(); i++ ) {
 		ShopListing &listing_button = buttons.listings.at( i );
 		init_listing_button_planes( listing_button, screen);
+		const Rect &listing_plane_rect =  listing_button.price_display.rect;
+		struct ncplane_options listing_plane_options = build_ncplane_options( listing_plane_rect.position.y, listing_plane_rect.position.x, listing_plane_rect.size.rows, listing_plane_rect.size.cols, "listing_price_display");
+		listing_button.price_display.plane = ncplane_create( screen, &listing_plane_options );
 	}
 
 	return cluster; 
 }
 
 void draw_buy_cluster(BuyCluster &buy_cluster) {
-
+	// refactor this for the love of god, each draw can be its own contained function easily... 
 	int color_offset = 75;
 
 	for ( ShopListing &listing : buy_cluster.for_sale_buttons.listings ) {
@@ -185,13 +211,14 @@ void draw_buy_cluster(BuyCluster &buy_cluster) {
 		if ( listing.needs_refresh ) {
 			listing.operator_buttons.at( shop_button_amount_counter ).button.label = std::to_string( listing.amount_label );
 			ncplane_erase( listing.component_plane_ptrs.at( shop_button_amount_counter ) );
+			ncplane_erase( listing.price_display.plane );
 			listing.needs_refresh = false;
 		}
 
 		//set background
 		for ( size_t j = 0; j < listing.component_plane_ptrs.size(); j++ ) {
 			int offset = color_offset * static_cast<int>( j );
-			ncplane_set_base( listing.component_plane_ptrs.at( j ), " ", 0, NCCHANNELS_INITIALIZER(255,255,255,255,255,std::min(255 , offset )));
+			ncplane_set_base( listing.component_plane_ptrs.at( j ), " ", 0, NCCHANNELS_INITIALIZER(255,255,255,255,255,std::min( 255 , offset )));
 		}
 
 		// grey name bar, white text. set_base colours the empty cells; set_channels colours the
@@ -214,7 +241,27 @@ void draw_buy_cluster(BuyCluster &buy_cluster) {
 			ncplane_putstr_yx( button_parent, label_y, label_x, label.c_str() );
 
 		}
+		// Draw ListingPriceDisplays 
+		uint64_t price_display_bg_channels = NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 100, 100 );
+		uint64_t price_display_text_channels = NCCHANNELS_INITIALIZER( 255, 255, 255, 110, 110, 110 );
+		ncplane_set_base( listing.price_display.plane, " ", 0, price_display_bg_channels );
+		ncplane_set_channels( listing.price_display.plane, price_display_bg_channels );
+		float &total_price = listing.price_display.total_price;
 
+		if ( std::holds_alternative<Pot>( listing.item ) ){
+			total_price = static_cast<float>(listing.amount_label) * std::get<Pot>(listing.item).value;
+		} else if ( std::holds_alternative<Seed>( listing.item ) ){
+			total_price = static_cast<float>(listing.amount_label) * std::get<Seed>(listing.item).value;
+		}
+
+		std::string price_label = float_to_string( listing.price_display.total_price );
+		
+		price_label = "$" + price_label;
+
+		std::string price_display_header_text = " Item total ";
+		ncplane_putstr_yx( listing.price_display.plane, calculate_centered_x( listing.price_display.rect.size.rows + buy_cluster.layout.price_display_text_center_y_offset, 1 ), calculate_centered_x( listing.price_display.rect.size.cols, static_cast<int>( price_label.length() ) ), price_label.c_str() );
+		ncplane_set_channels( listing.price_display.plane, price_display_text_channels );
+		ncplane_putstr_yx( listing.price_display.plane, calculate_centered_x( listing.price_display.rect.size.rows - buy_cluster.layout.price_display_header_center_y_offset, 1), calculate_centered_x( listing.price_display.rect.size.cols, static_cast<int>( price_display_header_text.length() ) ), price_display_header_text.c_str() );
 	}
-
+	
 }

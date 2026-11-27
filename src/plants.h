@@ -121,7 +121,7 @@ struct Plant{
 };
 struct Pot{
 	std::string name;
-	float value;
+	float value = 3.25f;
 	float water_level;
 	std::optional<Plant> plant = std::nullopt; 
 	GrowthConditions conditions; 

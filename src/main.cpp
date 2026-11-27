@@ -114,7 +114,7 @@ int main() {
 		ncplane_putstr_yx( ui_manager.main_screen, 0, 50,"cli-game. Click anywhere, press q to quit." );
 		notcurses_render( ui_manager.terminal );
 
-		assign_all_button_actions(game_manager);
+		assign_all_button_actions( game_manager );
 
 		bool running = true;
 
