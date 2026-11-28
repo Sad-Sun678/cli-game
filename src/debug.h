@@ -22,7 +22,7 @@ Player create_player() {
 
 	Player player;
 	player.name = "John Ouid";
-	player.money = 0.0f;
+	player.money = 100.0f;
 	player.weed_amount = 0.0f;
 	player.seed_pouch = {};
 	player.harvest_vector = {};

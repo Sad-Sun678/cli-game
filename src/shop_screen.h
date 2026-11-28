@@ -56,10 +56,19 @@ void init_shop_screen( ShopScreen &shop_screen, ncplane *screen ) {
 					break;
 				}
 				case( shop_button_plus ) : {
-					listing.operator_buttons.at(k).button.on_click = [ &listing ](){ listing.amount_label += 1; listing.needs_refresh = true; };
+					listing.operator_buttons.at(k).button.on_click = [ &listing ](){ listing.amount_label += 1 ;  listing.needs_refresh = true; };
 					break;
 				}
 				case( shop_button_amount_counter ) : {
+					break;
+				}
+				case( shop_button_name_bar ) : {
+					break;
+				}
+				case( shop_button_listing_price_display ) : {
+					break;
+				}
+				case( shop_button_listing_purchase ) : { listing.operator_buttons.at(k).button.on_click = [ &listing, &shop_screen ](){ listing.purchase_clicked = true; listing.needs_refresh = true; };
 					break;
 				}
 				case( shop_button_total_slot_count ) : {

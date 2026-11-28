@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <variant>
 #include <player.h>
 
 #include <ui_types.h>
@@ -16,6 +17,7 @@
 #include <shop_screen.h>
 #include <stat_panel.h>
 #include <debug.h>
+
 
 using namespace std::chrono;
 
@@ -61,6 +63,31 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				draw_shop_screen( ui_manager );
 				draw_inventory_display( inventory_display );
 
+				for ( ShopListing& listing : ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings ) {
+
+					if ( listing.purchase_clicked ) {
+
+						if ( player.money >= ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.at( ui_manager.shop_screen.active_shop_index ).total_price ) {
+
+							player.money -= ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.at( listing.index ).total_price;
+							listing.purchase_clicked = false;
+							// calculate_listing_total( listing ); 
+							//TODO give player item
+							if( std::holds_alternative<Pot>( listing.item ) ) {
+								for( int i = 0; i < listing.amount_label; i++ ) {
+									player.pots.push_back( std::get<Pot>(listing.item) );
+								}
+								listing.amount_label = 0;
+								listing.needs_refresh = true;
+							}
+
+						} else {
+							listing.purchase_clicked = false;
+						}
+					}
+
+
+				}
 				break;
 
 			}
