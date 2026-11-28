@@ -36,20 +36,21 @@ enum class Prompt{
 
 // Channel pairs for ncplane_set_base: white text on each background color.
 enum class BackgroundColor : uint64_t{
-	green  = NCCHANNELS_INITIALIZER( 255, 255, 255,   0, 100,   0 ),
-	purple = NCCHANNELS_INITIALIZER( 255, 255, 255, 217,   0, 255 ),
-	orange = NCCHANNELS_INITIALIZER( 255, 255, 255, 255, 140,   0 ),
-	blue   = NCCHANNELS_INITIALIZER( 255, 255, 255,   0,   0, 200 ),
-	red    = NCCHANNELS_INITIALIZER( 255, 255, 255, 200,   0,   0 ),
-	yellow = NCCHANNELS_INITIALIZER( 255, 255, 255, 200, 170,   0 ),
-	cyan   = NCCHANNELS_INITIALIZER( 255, 255, 255,   0, 150, 170 ),
-	gray   = NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 100, 100 ),
-	black  = NCCHANNELS_INITIALIZER( 255, 255, 255,   0,   0,   0 )
+	green       = NCCHANNELS_INITIALIZER( 255, 255, 255,   0, 100,   0 ),
+	purple      = NCCHANNELS_INITIALIZER( 255, 255, 255, 217,   0, 255 ),
+	orange      = NCCHANNELS_INITIALIZER( 255, 255, 255, 255, 140,   0 ),
+	blue        = NCCHANNELS_INITIALIZER( 255, 255, 255,   0,   0, 200 ),
+	red         = NCCHANNELS_INITIALIZER( 255, 255, 255, 200,   0,   0 ),
+	yellow      = NCCHANNELS_INITIALIZER( 255, 255, 255, 200, 170,   0 ),
+	cyan        = NCCHANNELS_INITIALIZER( 255, 255, 255,   0, 150, 170 ),
+	light_grey  = NCCHANNELS_INITIALIZER( 255, 255, 255, 110, 110, 110 ),
+	grey        = NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 100, 100 ),
+	black       = NCCHANNELS_INITIALIZER( 255, 255, 255,   0,   0,   0 )
 };
 
 // Every BackgroundColor in order, so colors can be counted and picked by index.
 // Keep in sync with the enum when adding a color.
-constexpr std::array<BackgroundColor, 9> ALL_BACKGROUND_COLORS = {
+constexpr std::array<BackgroundColor, 10> ALL_BACKGROUND_COLORS = {
 	BackgroundColor::green,
 	BackgroundColor::purple,
 	BackgroundColor::orange,
@@ -57,7 +58,8 @@ constexpr std::array<BackgroundColor, 9> ALL_BACKGROUND_COLORS = {
 	BackgroundColor::red,
 	BackgroundColor::yellow,
 	BackgroundColor::cyan,
-	BackgroundColor::gray,
+	BackgroundColor::light_grey,
+	BackgroundColor::grey,
 	BackgroundColor::black
 };
 
