@@ -5,8 +5,10 @@
 #include <terminal.h>
 #include <dialog.h>
 #include <player.h>
+#include <drying_screen.h>
 #include <ui_types.h>
 #include <shop_screen.h>
+#include <drying_screen.h>
 #include <stat_panel.h>
 #include <notcurses/notcurses.h>
 #include <algorithm>
@@ -14,6 +16,7 @@
 struct UiManager{
 	GardenScreen garden_screen;
 	ShopScreen shop_screen;
+	DryingScreen drying_screen;
 	DialogManager dialog_manager;
 	GameScreens open_screen;
 	NavCluster nav_cluster;
@@ -289,6 +292,7 @@ void init_dialog_boxes_for_ui_manager( UiManager &ui_manager ) {
 
 void open_shop_screen( UiManager *ui_manager ) {
 
+	hide_screen_root( ui_manager -> drying_screen.root );
 	hide_screen_root( ui_manager -> garden_screen.root );
 	show_screen_root( ui_manager -> shop_screen.root );
 	ui_manager -> open_screen = GameScreens::shop;
@@ -298,9 +302,17 @@ void open_shop_screen( UiManager *ui_manager ) {
 void open_garden_screen( UiManager *ui_manager ) {
 
 	hide_screen_root( ui_manager -> shop_screen.root );
+	hide_screen_root( ui_manager -> drying_screen.root);
 	show_screen_root( ui_manager -> garden_screen.root );
 	ui_manager -> open_screen = GameScreens::garden;
 
+}
+void open_drying_screen( UiManager *ui_manager ) {
+
+	hide_screen_root( ui_manager -> garden_screen.root );
+	hide_screen_root( ui_manager -> shop_screen.root );
+	show_screen_root( ui_manager -> drying_screen.root );
+	ui_manager -> open_screen = GameScreens::drying;
 }
 
 std::function<void()> determine_nav_option_lambda( NavOption &nav_option, UiManager &ui_manager ) {
@@ -313,6 +325,10 @@ std::function<void()> determine_nav_option_lambda( NavOption &nav_option, UiMana
 
 		case( NavId::garden ):{
 			return [&ui_manager](){open_garden_screen( &ui_manager );};
+		}
+
+		case( NavId::drying ):{
+			return [&ui_manager](){open_drying_screen( &ui_manager );};
 		}
 
 		case( NavId::none ):{
@@ -366,9 +382,11 @@ void init_ui_manager( UiManager &ui_manager, Player &player ) {
 		ui_manager.main_screen = notcurses_stdplane( ui_manager.terminal );
 		ui_manager.garden_screen.root = create_screen_root( ui_manager.main_screen, "garden root" );
 		ui_manager.shop_screen.root = create_screen_root( ui_manager.main_screen, "shop root" );
+		ui_manager.drying_screen.root = create_screen_root( ui_manager.main_screen, "drying root" );
 		//default for ui man is garden screen open
 		ui_manager.open_screen = GameScreens::garden;
 		hide_screen_root( ui_manager.shop_screen.root );
+		hide_screen_root( ui_manager.drying_screen.root );
 
 		init_garden_screen_for_ui_manager( ui_manager, player );
 

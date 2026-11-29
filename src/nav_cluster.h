@@ -36,6 +36,7 @@ std::string return_string_from_enum_index( int enum_index ) {
 
 		case NavId::shop : return "Shop"; break; 
 		case NavId::garden : return "Garden"; break;
+		case NavId::drying : return "Drying"; break;
 		case NavId::none : return "Error"; break;
 
 	}
@@ -126,6 +127,12 @@ UiInteractable build_interactable_for_nav_option( NavId &nav_id ) {
 			nav_button.enabled = true;
 			break;
 
+		}
+
+		case( NavId::drying ):{
+			nav_button.label = "drying";
+			nav_button.enabled = true;
+			break;
 		}
 
 		case( NavId::none ):{

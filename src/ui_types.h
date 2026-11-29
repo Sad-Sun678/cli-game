@@ -19,12 +19,14 @@ inline std::string float_to_string( float value, int precision = 2 ) {
 enum class GameScreens{
 	garden,
 	shop,
+	drying,
 	none
 };
 
 enum class NavId{
 	shop,
 	garden,
+	drying,
 	none
 };
 

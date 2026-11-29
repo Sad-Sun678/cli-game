@@ -34,13 +34,8 @@ void init_shop_screen( ShopScreen &shop_screen, ncplane *screen ) {
 	shop_screen.key = GameScreens::shop;
 	shop_screen.shop_cluster = build_shop_cluster( screen );
 
-	Shop shop; 
-	Seed seed; 
-	seed.name = "Shop Seed";
-	seed.value = 50.0f;
-	for ( int i = 0; i < 10; i++) {
-		shop.inventory.items.push_back( seed );
-	}
+	Shop shop;
+	init_debug_shop_inventory( shop.inventory );
 
 	shop_screen.shops.push_back(shop); 
 	shop_screen.shop_cluster.buy_options = construct_buy_cluster( shop_screen.shops.at( shop_screen.active_shop_index ) ,screen );

@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <player.h>
+#include <economy.h>
 #include <ui_types.h>
 
 Pot init_debug_pot() {
@@ -50,6 +51,43 @@ void init_debug_inventory( std::vector<Seed> &player_seed_pouch, std::vector<Pot
 		push_debug_pot( player_pots, pot );
 
 	};
+
+}
+
+// Pots only differ by name and price for now: the growth sim doesn't read Pot::conditions yet.
+void init_debug_shop_inventory( ShopInventory &inventory ) {
+
+	Seed fast_seed;
+	fast_seed.name = "Fast Bloom";
+	fast_seed.value = 25.0f;
+	fast_seed.genetics.name = "Fast Bloom";
+	fast_seed.genetics.growth_mult = 1.5f;
+	fast_seed.genetics.grow_time = 70.0f;
+	fast_seed.genetics.max_flower_size = 300.0f;
+	fast_seed.genetics.hardiness_val = 0.8f;
+
+	Seed heavy_seed;
+	heavy_seed.name = "Heavy Yield";
+	heavy_seed.value = 60.0f;
+	heavy_seed.genetics.name = "Heavy Yield";
+	heavy_seed.genetics.growth_mult = 0.8f;
+	heavy_seed.genetics.grow_time = 140.0f;
+	heavy_seed.genetics.branch_mult = 1.5f;
+	heavy_seed.genetics.max_flower_size = 800.0f;
+	heavy_seed.genetics.hardiness_val = 1.2f;
+
+	Pot plastic_pot = init_debug_pot();
+	plastic_pot.name = "Plastic Pot";
+	plastic_pot.value = 5.0f;
+
+	Pot clay_pot = init_debug_pot();
+	clay_pot.name = "Clay Pot";
+	clay_pot.value = 15.0f;
+
+	inventory.items.push_back( fast_seed );
+	inventory.items.push_back( heavy_seed );
+	inventory.items.push_back( plastic_pot );
+	inventory.items.push_back( clay_pot );
 
 }
 

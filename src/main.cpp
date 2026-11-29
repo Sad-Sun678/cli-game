@@ -6,7 +6,7 @@
 #include <ctime>
 #include <variant>
 #include <player.h>
-
+#include <drying_screen.h>
 #include <ui_types.h>
 #include <garden.h>
 #include <dialog.h>
@@ -66,6 +66,10 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 
 				break;
 
+			}
+
+			case( GameScreens::drying ) : {
+				break;
 			}
 
 			case( GameScreens::none ) : {

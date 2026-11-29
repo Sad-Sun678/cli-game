@@ -98,7 +98,7 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 
 	switch ( ui_manager.open_screen ) {
 
-		case( GameScreens::garden ):{
+		case( GameScreens::garden ) : {
 
 			add_garden_click_targets( ui_manager, targets );
 			add_seed_option_click_targets( ui_manager, targets );
@@ -106,14 +106,18 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 
 		}
 
-		case( GameScreens::shop ):{
+		case( GameScreens::shop ) : {
 
 			add_shop_click_targets( ui_manager, targets );
 			break;
 
 		}
 
-		case( GameScreens::none ):{
+		case ( GameScreens::drying ) : {
+			break;
+		}
+
+		case( GameScreens::none ) : {
 			break;
 		}
 
