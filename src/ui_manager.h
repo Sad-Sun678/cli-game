@@ -372,6 +372,10 @@ void init_shop_screen_for_ui_manager( UiManager &ui_manager ) {
 	init_shop_screen( ui_manager.shop_screen, ui_manager.shop_screen.root );
 }
 
+void init_drying_screen_for_ui_manager( UiManager &ui_manager ) {
+	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root );
+}
+
 void init_ui_manager( UiManager &ui_manager, Player &player ) {
 
 	ui_manager.terminal = init_ncurses();
@@ -391,6 +395,8 @@ void init_ui_manager( UiManager &ui_manager, Player &player ) {
 		init_garden_screen_for_ui_manager( ui_manager, player );
 
 		init_shop_screen_for_ui_manager( ui_manager );
+
+		init_drying_screen_for_ui_manager( ui_manager );
 
 		init_dialog_boxes_for_ui_manager( ui_manager );
 
