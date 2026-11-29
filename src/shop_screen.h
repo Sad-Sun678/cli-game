@@ -35,9 +35,11 @@ void init_shop_screen( ShopScreen &shop_screen, ncplane *screen ) {
 	shop_screen.shop_cluster = build_shop_cluster( screen );
 
 	Shop shop; 
-
+	Seed seed; 
+	seed.name = "Shop Seed";
+	seed.value = 50.0f;
 	for ( int i = 0; i < 10; i++) {
-		shop.inventory.items.push_back( init_debug_pot() );
+		shop.inventory.items.push_back( seed );
 	}
 
 	shop_screen.shops.push_back(shop); 

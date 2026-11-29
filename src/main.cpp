@@ -40,7 +40,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				if ( game_manager.ui_manager.garden_screen.seeds_menu.needs_refresh ) {
 					refresh_seed_selector_menu( player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root, ui_manager.garden_screen.seeds_menu );
 				}
-
+				//update plantable seeds
 				draw_garden_panel( ui_manager.garden_screen.garden );
 				draw_seed_option_buttons( ui_manager.garden_screen );
 				draw_player_stat_panel( ui_manager.player_stat_panel.player_plane, player );
@@ -62,32 +62,8 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				draw_player_stat_panel( ui_manager.player_stat_panel.player_plane, player );
 				draw_shop_screen( ui_manager );
 				draw_inventory_display( inventory_display );
+				handle_player_purchase( ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings, player, ui_manager.garden_screen.seeds_menu.needs_refresh );
 
-				for ( ShopListing& listing : ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings ) {
-
-					if ( listing.purchase_clicked ) {
-
-						if ( player.money >= ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.at( ui_manager.shop_screen.active_shop_index ).total_price ) {
-
-							player.money -= ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings.at( listing.index ).total_price;
-							listing.purchase_clicked = false;
-							// calculate_listing_total( listing ); 
-							//TODO give player item
-							if( std::holds_alternative<Pot>( listing.item ) ) {
-								for( int i = 0; i < listing.amount_label; i++ ) {
-									player.pots.push_back( std::get<Pot>(listing.item) );
-								}
-								listing.amount_label = 0;
-								listing.needs_refresh = true;
-							}
-
-						} else {
-							listing.purchase_clicked = false;
-						}
-					}
-
-
-				}
 				break;
 
 			}

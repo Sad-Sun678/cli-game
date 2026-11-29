@@ -152,4 +152,6 @@ void refresh_seed_selector_menu( Player &player, Garden &garden, ncplane *screen
 
 	garden.active_seed_index = 0;
 
+	
+
 }

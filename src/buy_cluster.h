@@ -2,6 +2,7 @@
 #include <ui_types.h>
 #include <plants.h>
 #include <economy.h>
+#include <player.h>
 #include <increment_options.h>
 #include <vector>
 #include <variant>
@@ -323,6 +324,53 @@ void draw_buy_cluster( BuyCluster &buy_cluster ) {
 			show_purchase_button( listing.component_plane_ptrs.at( shop_button_listing_purchase ), listing.component_rects.at( shop_button_listing_purchase ) );
 		} else {
 			hide_purchase_button( listing.component_plane_ptrs.at( shop_button_listing_purchase ) );
+		}
+
+	}
+
+}
+
+void give_player_item( ShopListing &listing, Player &player, bool &garden_needs_refresh ) {
+
+	if ( std::holds_alternative<Pot>( listing.item ) ) {
+
+		for ( int i = 0; i < listing.amount_label; i++ ) {
+			player.pots.push_back( std::get<Pot>(listing.item) );
+		}
+
+	} else if (std::holds_alternative<Seed>( listing.item ) ) {
+
+		for ( int i = 0; i < listing.amount_label; i++ ) { 
+			player.seed_pouch.push_back( std::get<Seed>( listing.item ) );
+		}
+		garden_needs_refresh = true;
+	}
+
+}
+void clear_listing( ShopListing &listing ){
+	listing.amount_label = 0;
+	listing.needs_refresh = true;
+}
+void try_buy_item( ShopListing &listing, Player &player, bool &garden_needs_refresh ) {
+
+	if ( player.money >= listing.total_price) {
+
+		player.money -= listing.total_price;
+		listing.purchase_clicked = false;
+		give_player_item( listing, player, garden_needs_refresh );
+		clear_listing( listing );
+		
+	} else {
+		listing.purchase_clicked = false;
+	}
+
+}
+void handle_player_purchase( std::vector<ShopListing> &shop_listings, Player &player, bool &garden_needs_refresh ) {
+
+	for ( ShopListing& listing : shop_listings ) {
+
+		if ( listing.purchase_clicked ) {
+			try_buy_item( listing, player, garden_needs_refresh );
 		}
 
 	}
