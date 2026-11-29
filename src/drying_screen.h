@@ -22,14 +22,8 @@ struct DryingSlotLayout{
 	};
 	
 };
-
 struct DryingScreenLayout{
 	DryingSlotLayout drying_slot = {};
-};
-enum DryingRackComponentType : size_t {
-	background_panel = 0,
-	cover_panel = 1,
-	total_component_slot_count = 2,
 };
 struct DryingSlotButtonComponent{
 	UiInteractable button;
@@ -44,12 +38,16 @@ struct DryingRack{
 	std::vector<DryingSlot> slots = {};
 	size_t drying_slots = 16;
 };
-
 struct DryingScreen{
 	ncplane *root = nullptr;
 	GameScreens key = GameScreens::drying;
 	DryingRack drying_rack = {};
 	DryingScreenLayout layout = {};	
+};
+enum DryingRackComponentType : size_t {
+	background_panel = 0,
+	cover_panel = 1,
+	total_component_slot_count = 2,
 };
 DryingSlotButtonComponent build_drying_slot_component( DryingRackComponentType component_slot, DryingRack &drying_rack, std::string label , size_t rack_slot) {
 
@@ -63,6 +61,7 @@ DryingSlotButtonComponent build_drying_slot_component( DryingRackComponentType c
 
 	return component;
 }
+
 void init_drying_slots( DryingScreen &drying_screen ) {
 	for (size_t i = 0; i < drying_screen.drying_rack.drying_slots; i++) {
 		DryingSlot slot;
@@ -109,9 +108,9 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen ) {
 	int y_offset = 0;
 	int slot_gap = layout.drying_slot.slot_gap;
 	// fill slot data
-	for( size_t i = 0; i < drying_screen.drying_rack.slots.size(); i++ ){
+	for ( size_t i = 0; i < drying_screen.drying_rack.slots.size(); i++ ){
 		// place slots horizontally with space until row cap, return to starting x and continues at a lower y when row cap reached  
-		if( i != 0 && i % layout.drying_slot.column_cap == 0 ) { 
+		if ( i != 0 && i % layout.drying_slot.column_cap == 0 ) { 
 			x_offset = 0;
 			slot_gap = 1;
 			y_offset += layout.drying_slot.background_rect_size.rows + slot_gap;
@@ -149,7 +148,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 			switch( drying_screen.drying_rack.slots.at( i ).button_components.at( j ).type ) {
 
 				case( background_panel ) : {
-					ncplane_set_base( drying_screen.drying_rack.slots.at( i ).component_plane_ptrs.at( background_panel ), " ", 0, NCCHANNELS_INITIALIZER(255,255,255,255,0,0));
+					ncplane_set_base( drying_screen.drying_rack.slots.at( i ).component_plane_ptrs.at( background_panel ), " ", 0, NCCHANNELS_INITIALIZER(255, 255, 255, 255, 0, 0 ) );
 					break;
 				}
 
