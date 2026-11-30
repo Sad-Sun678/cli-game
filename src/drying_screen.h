@@ -8,7 +8,10 @@ enum DryingRackComponentType : size_t {
 	cover_panel = 1,
 	total_component_slot_count = 2,
 };
-
+enum PopupComponentType : size_t {
+	weed_select = 0,
+	total_component_count = 1
+};
 struct DryingSlotLayout{
 	int starting_pos_y = 4;
 	int starting_pos_x = 75;
@@ -33,15 +36,29 @@ struct DryingScreenLayout{
 };
 struct DryingSlotButtonComponent{
 	UiInteractable button;
-	DryingRackComponentType type;	
+	DryingRackComponentType type;
 };
 struct DryingSlot{
 	std::vector<Rect> component_rects = {};
 	std::vector<ncplane*> component_plane_ptrs = {};
 	std::vector<DryingSlotButtonComponent> button_components = {};
 };
-struct DryingInteractionBox{
+struct PopupInteractable{
+	ncplane *plane;
+	PopupComponentType type;
+	Rect rect;
+	UiInteractable button;
+};
+struct DropDownItem{
+	Rect rect;
+	ncplane *plane;
+	std::string text;
+};
+struct DryingPopup{
 	ncplane *background;
+	Rect rect;
+	std::vector<PopupInteractable> interactable_components;
+	std::vector<DropDownItem> drop_down_items;
 };
 struct DryingRack{
 	std::vector<DryingSlot> slots = {};
@@ -51,7 +68,7 @@ struct DryingScreen{
 	ncplane *root = nullptr;
 	GameScreens key = GameScreens::drying;
 	std::vector<DryingRack> drying_racks = {};
-	DryingInteractionBox drying_amount_popup = {};
+	DryingPopup drying_amount_popup = {};
 	bool amount_popup_open = false;
 	size_t selected_rack = 0;
 	int drying_rack_count = 1;
@@ -115,6 +132,61 @@ void init_drying_screen_component_plane( Rect &rect, std::string label, ncplane 
 	component_plane_ptrs.push_back( component_rect_plane );
 }
 
+void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
+
+	// construct dialog popup
+
+	// TODO Extract popup setup, plane instantiation, etc into functions once finished constructing logic here 
+	Rect popup_rect = {
+		.position = {
+			.y = 15,
+			.x = 35
+		}, 
+		.size = {
+			.rows = 7,
+			.cols = 60
+		}
+	};
+
+	std::string popup_text = "Select weed to be put in drying rack";
+
+	Rect popup_weed_selection_subrect = {
+		.position = {
+			.y = popup_rect.position.y + 2,
+			.x = popup_rect.position.x + calculate_centered_x( popup_rect.size.cols, 45 )
+		},
+		.size = {
+			.rows = 3,
+			.cols = 45
+		}
+	};
+
+	Rect popup_text_rect;
+	popup_text_rect.size = { .rows = 1, .cols = static_cast<int>( popup_text.length() ) };
+	popup_text_rect.position = { .y = popup_weed_selection_subrect.position.y, .x = popup_weed_selection_subrect.position.x + calculate_centered_x( popup_weed_selection_subrect.size.cols, popup_text_rect.size.cols ) };
+
+	struct ncplane_options popup_plane_options = build_ncplane_options( popup_rect.position.y, popup_rect.position.x, popup_rect.size.rows, popup_rect.size.cols, "drying amount dialog" );
+	ncplane *popup_plane = ncplane_create( screen , &popup_plane_options );
+	drying_screen.drying_amount_popup.background = popup_plane;//l;..olikkkk <--- Luna walked on my keyboard :3 
+	drying_screen.drying_amount_popup.rect = popup_rect;
+
+	struct ncplane_options weed_select_subrect_options = build_ncplane_options( popup_weed_selection_subrect.position.y, popup_weed_selection_subrect.position.x, popup_weed_selection_subrect.size.rows, popup_weed_selection_subrect.size.cols, "text rect" );
+	ncplane *weed_select_plane = ncplane_create( screen, &weed_select_subrect_options );
+
+	PopupInteractable weed_select_box;
+	weed_select_box.plane = weed_select_plane;
+	weed_select_box.type = PopupComponentType::weed_select;
+	weed_select_box.rect = popup_weed_selection_subrect;
+
+	weed_select_box.button.enabled = true;
+	weed_select_box.button.hitbox = popup_weed_selection_subrect;
+	weed_select_box.button.label = " ";
+	weed_select_box.button.on_click = [](){};
+
+	drying_screen.drying_amount_popup.interactable_components.push_back( weed_select_box );
+
+}
+
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen ) {
 	// init slot 
 	init_drying_slots( drying_screen );
@@ -131,12 +203,14 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen ) {
 	}
 	// fill slot data
 	for ( size_t i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++ ){
+
 		// place slots horizontally with space until row cap, return to starting x and continues at a lower y when row cap reached  
 		if ( i != 0 && i % layout.drying_slot.column_cap == 0 ) { 
 			x_offset = 0;
 			slot_gap = 1;
 			y_offset += layout.drying_slot.background_rect_size.rows + slot_gap;
 		}
+
 		std::vector<Rect> &rects = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).component_rects;
 
 		rects.resize( total_component_slot_count );
@@ -158,28 +232,13 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen ) {
 		}
 
 		// construct dialog popup
-		Rect popup_rect = {
-			.position = {
-				.y = 15,
-				.x = 35
-			}, 
-			.size = {
-				.rows = 6,
-				.cols = 30
-			}
-		};
-
-		struct ncplane_options popup_plane_options = build_ncplane_options( popup_rect.position.y, popup_rect.position.x, popup_rect.size.rows, popup_rect.size.cols, "drying amount dialog" );
-
-		ncplane *popup_plane = ncplane_create( screen , &popup_plane_options );
-
-		drying_screen.drying_amount_popup.background = popup_plane;
+		init_popup( drying_screen, screen );
 	}
 
 }
 
-void draw_drying_screen( DryingScreen &drying_screen ) {
-	//draw rack slots
+void draw_drying_rack( DryingScreen &drying_screen ) {
+	
 	for ( size_t  i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++) {
 
 		for ( size_t j = 0; j < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).button_components.size(); j++ ) {
@@ -205,13 +264,42 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 		}
 
 	}
+}
+void draw_popup( DryingScreen &drying_screen ) {
 
+	ncplane_set_base( drying_screen.drying_amount_popup.background, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 255 ) );
+	ncplane_move_top( drying_screen.drying_amount_popup.background );
+
+	for( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
+		ncplane_set_base( component.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 255, 0, 0 ) );
+		ncplane_move_top( component.plane );
+		std::string popup_text = "Add Weed";
+		if( component.type == PopupComponentType::weed_select ) {
+			ncplane_set_channels(component.plane, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 0 ) );
+			ncplane_putstr_yx( component.plane,  calculate_centered_x( component.rect.size.rows, 1 ),calculate_centered_x( component.rect.size.cols, static_cast<int>( popup_text.length() ) ), popup_text.c_str() );
+		}
+	}
+}
+
+void clear_popup( DryingScreen &drying_screen ) {
+
+	ncplane_erase( drying_screen.drying_amount_popup.background );
+	ncplane_move_bottom( drying_screen.drying_amount_popup.background );
+
+	for( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
+		ncplane_move_bottom( component.plane );
+		ncplane_erase( component.plane );
+	}
+
+}
+
+void draw_drying_screen( DryingScreen &drying_screen ) {
+	//draw rack slots
+	draw_drying_rack( drying_screen );
 	if ( drying_screen.amount_popup_open ) {
-		ncplane_set_base( drying_screen.drying_amount_popup.background, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 255 ) );
-		ncplane_move_top( drying_screen.drying_amount_popup.background );
+		draw_popup( drying_screen );
 	} else {
-		ncplane_erase( drying_screen.drying_amount_popup.background );
-		ncplane_move_bottom( drying_screen.drying_amount_popup.background );
+		clear_popup( drying_screen );
 	}
 
 }
