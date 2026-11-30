@@ -231,9 +231,9 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen ) {
 			drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).button_components.push_back( build_drying_slot_component( static_cast<DryingRackComponentType>(k), drying_screen.drying_racks.at( drying_screen.selected_rack ), " ", i ) );
 		}
 
-		// construct dialog popup
-		init_popup( drying_screen, screen );
 	}
+	init_popup( drying_screen, screen );
+
 
 }
 
