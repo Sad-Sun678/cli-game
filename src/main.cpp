@@ -111,6 +111,7 @@ int main() {
 	game_manager.player = create_player();
 
 	init_debug_inventory( game_manager.player.seed_pouch, game_manager.player.pots );
+	init_debug_harvests( game_manager.player );
 
 	UiManager &ui_manager = game_manager.ui_manager;
 	init_ui_manager( ui_manager, game_manager.player );

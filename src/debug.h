@@ -54,6 +54,39 @@ void init_debug_inventory( std::vector<Seed> &player_seed_pouch, std::vector<Pot
 
 }
 
+Flower make_debug_flower( int tier, float size, float quality, int quantity ) {
+
+	Flower flower;
+	flower.tier = tier; // 0 is the top tier, 2 the bottom, same as resolve_flower_tier
+	flower.size = size;
+	flower.quality = quality;
+	flower.growth_progress = 100.0f;
+	flower.quantity = quantity;
+	flower.flower_type = FlowerType::bud;
+	return flower;
+
+}
+
+// Two finished harvests so the drying screen's weed picker has rows to draw.
+// The second one has no top tier, the way a real harvest leaves out tiers it didn't produce.
+void init_debug_harvests( Player &player ) {
+
+	Harvest fast_bloom_harvest;
+	fast_bloom_harvest.genetics.name = "Fast Bloom";
+	fast_bloom_harvest.flowers.push_back( make_debug_flower( 0, 2.5f, 90.0f, 4 ) );
+	fast_bloom_harvest.flowers.push_back( make_debug_flower( 1, 1.5f, 65.0f, 10 ) );
+	fast_bloom_harvest.flowers.push_back( make_debug_flower( 2, 0.75f, 35.0f, 6 ) );
+
+	Harvest heavy_yield_harvest;
+	heavy_yield_harvest.genetics.name = "Heavy Yield";
+	heavy_yield_harvest.flowers.push_back( make_debug_flower( 1, 3.0f, 70.0f, 8 ) );
+	heavy_yield_harvest.flowers.push_back( make_debug_flower( 2, 1.25f, 40.0f, 12 ) );
+
+	put_harvest_in_player_inventory( fast_bloom_harvest, player );
+	put_harvest_in_player_inventory( heavy_yield_harvest, player );
+
+}
+
 // Pots only differ by name and price for now: the growth sim doesn't read Pot::conditions yet.
 void init_debug_shop_inventory( ShopInventory &inventory ) {
 
