@@ -88,7 +88,7 @@ void add_shop_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &ta
 }
 void add_drying_rack_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
 	for(size_t i = 0; i < ui_manager.drying_screen.drying_racks.at(ui_manager.drying_screen.selected_rack).slots.size(); i++){
-		for( auto& button : ui_manager.drying_screen.drying_racks.at( ui_manager.drying_screen.selected_rack ).slots.at( i ).button_components ) {
+		for( auto& button : ui_manager.drying_screen.drying_racks.at( ui_manager.drying_screen.selected_rack ).slots.at( i ).clickable_components ) {
 			ClickTarget target;
 			target.button = &button.button;
 			for( ncplane* &plane : ui_manager.drying_screen.drying_racks.at( ui_manager.drying_screen.selected_rack ).slots.at( i ).component_plane_ptrs ){

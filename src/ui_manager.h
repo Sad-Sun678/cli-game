@@ -372,15 +372,16 @@ void init_shop_screen_for_ui_manager( UiManager &ui_manager ) {
 	init_shop_screen( ui_manager.shop_screen, ui_manager.shop_screen.root );
 }
 
-void init_drying_screen_for_ui_manager( UiManager &ui_manager ) {
-	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root );
+void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
+
+	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root, player );
 	//init on clicks
 	DryingScreen &drying_screen = ui_manager.drying_screen;
 
 	for( size_t i = 0; i < ui_manager.drying_screen.drying_racks.size(); i++ ) {
 		for( size_t j = 0; j < ui_manager.drying_screen.drying_racks.at( i ).slots.size(); j++ ) {
-			for(size_t k = 0; k < ui_manager.drying_screen.drying_racks.at( i ).slots.at( j ).button_components.size(); k++ ) {
-				ui_manager.drying_screen.drying_racks.at( i ).slots.at( j ).button_components.at( k ).button.on_click = [&drying_screen](){drying_screen.amount_popup_open = true;};
+			for(size_t k = 0; k < ui_manager.drying_screen.drying_racks.at( i ).slots.at( j ).clickable_components.size(); k++ ) {
+				ui_manager.drying_screen.drying_racks.at( i ).slots.at( j ).clickable_components.at( k ).button.on_click = [&drying_screen](){drying_screen.amount_popup_open = true;};
 			}
 		}
 	}
@@ -406,7 +407,7 @@ void init_ui_manager( UiManager &ui_manager, Player &player ) {
 
 		init_shop_screen_for_ui_manager( ui_manager );
 
-		init_drying_screen_for_ui_manager( ui_manager );
+		init_drying_screen_for_ui_manager( ui_manager, player );
 
 		init_dialog_boxes_for_ui_manager( ui_manager );
 
