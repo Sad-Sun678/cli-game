@@ -43,6 +43,7 @@ struct DryingSlotLayout{
 };
 struct DryingPopupLayout{
 	int selection_rect_y_offset = 2;
+	int inventory_slot_gap = 1;
 	Size selection_rect_size = {
 		.rows = 3,
 		.cols = 45
@@ -54,9 +55,21 @@ struct DryingPopupLayout{
 		},
 		.size = {
 			.rows = 7,
-			.cols = 13
+			.cols = 70
 		}
 	};
+	Rect inventory_rect = {
+		.position = {
+			.y = 4,
+			.x = 0
+		},
+		.size = {
+			.rows = 3,
+			.cols = 40
+		}
+	};
+
+
 };
 struct DryingScreenLayout{
 	DryingSlotLayout slot = {};
@@ -81,12 +94,19 @@ struct DropDownItem{
 	Rect rect;
 	ncplane *plane;
 	std::string text;
+	size_t index;
+	UiInteractable button;
+};
+struct DropDownMenu{
+	std::vector<DropDownItem> drop_down_items = {};
+	bool needs_refresh = false;
 };
 struct DryingPopup{
 	ncplane *background;
 	Rect rect;
+	DropDownMenu drop_down;
+	bool show_drop_down = true; 
 	std::vector<PopupInteractable> interactable_components;
-	std::vector<DropDownItem> drop_down_items;
 };
 struct DryingRack{
 	std::vector<RackSlot> slots = {};
@@ -155,7 +175,7 @@ void init_drying_screen_component_plane( Rect &rect, std::string label, ncplane 
 	component_plane_ptrs.push_back( component_rect_plane );
 }
 
-void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
+void init_popup( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
 	DryingScreenLayout &layout = drying_screen.layout;
 	// construct dialog popup
 
@@ -194,10 +214,40 @@ void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
 
 	drying_screen.drying_amount_popup.interactable_components.push_back( weed_select_box );
 
-
 	// Setup player inventory display
 
+	DropDownMenu menu; 
 
+	for ( size_t i = 0; i < player.harvest_vector.size(); i++ ) {
+
+		DropDownItem item;
+		item.index = i; 
+		item.text = player.harvest_vector.at( i ).genetics.name;
+		item.rect = layout.popup.inventory_rect;
+		
+		//puts inv bars next to rightmost drying slot. 
+		if ( drying_screen.drying_racks.at( drying_screen.selected_rack).slots.size() >= 1 ) {
+			item.rect.position.x = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.front().position.x + layout.slot.background_rect.size.cols;
+		} 
+
+		if ( i != 0 ) {
+			item.rect = menu.drop_down_items.at( i - 1 ).rect; // be careful as shifts to the players harvest without accounting for it will fuck the indexes up 
+			item.rect.position.y += layout.popup.inventory_rect.size.rows + layout.popup.inventory_slot_gap;
+		}
+
+		item.button.enabled = true;
+		item.button.hitbox = item.rect;
+		item.button.label = "";
+		item.button.on_click = [](){};
+
+		menu.drop_down_items.push_back( item );
+	}
+
+	for ( DropDownItem &item : menu.drop_down_items ){
+		struct ncplane_options item_options = build_ncplane_options( item.rect.position.y, item.rect.position.x, item.rect.size.rows, item.rect.size.cols, "popup_inventory_rect" );
+		item.plane  = ncplane_create( screen, &item_options );
+	}
+	drying_screen.drying_amount_popup.drop_down = menu;
 }
 
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
@@ -246,7 +296,7 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 		}
 
 	}
-	init_popup( drying_screen, screen );
+	init_popup( drying_screen, screen, player );
 
 }
 
@@ -310,7 +360,19 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 	//draw rack slots
 	draw_drying_rack( drying_screen );
 	if ( drying_screen.amount_popup_open ) {
+
 		draw_popup( drying_screen );
+
+		if ( drying_screen.drying_amount_popup.show_drop_down ) {
+
+			for ( DropDownItem &item : drying_screen.drying_amount_popup.drop_down.drop_down_items ) {
+				ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
+				int text_len = static_cast<int>( item.text.length() );
+				ncplane_putstr_yx( item.plane, calculate_centered_x( item.rect.size.rows, 1 ), calculate_centered_x( item.rect.size.cols, text_len ), item.text.c_str() );
+			}
+
+		}
+
 	} else {
 		clear_popup( drying_screen );
 	}
