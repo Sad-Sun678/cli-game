@@ -156,3 +156,18 @@ int calculate_centered_starting_pos_x( int parent_box_width, int child_box_width
 void push_debug_text( std::string &text, const CellPosition &pos, ncplane *screen ) {
 	ncplane_putstr_yx( screen, pos.y,pos.x, text.c_str() );
 }
+
+UiInteractable construct_ui_interactable( const Rect &hitbox, const std::string label, const bool enabled, std::function<void()> on_click ) {
+
+	UiInteractable ui_interactable = {
+
+		.hitbox = hitbox,
+		.label = label,
+		.enabled = enabled,
+		.on_click = on_click
+
+	};
+
+	return ui_interactable;
+
+}

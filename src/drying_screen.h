@@ -44,6 +44,7 @@ struct DryingSlotLayout{
 struct DryingPopupLayout{
 	int selection_rect_y_offset = 2;
 	int inventory_slot_gap = 1;
+	int tier_button_gap = 1;
 	Size selection_rect_size = {
 		.rows = 3,
 		.cols = 45
@@ -68,7 +69,10 @@ struct DryingPopupLayout{
 			.cols = 40
 		}
 	};
-
+	Size tier_display_size = {
+		.rows = 3,
+		.cols = 4
+	};
 
 };
 struct DryingScreenLayout{
@@ -84,10 +88,16 @@ struct RackSlot{
 	std::vector<ncplane*> component_plane_ptrs = {};
 	std::vector<RackSlotClickableComponent> clickable_components = {};
 };
+struct TierDisplayButton{
+	std::string text;
+	Rect rect;
+	ncplane* plane;
+	UiInteractable button;
+};
 struct PopupInteractable{
 	ncplane *plane;
 	PopupComponentType type;
-	Rect rect;
+	Rect main_rect;
 	UiInteractable button;
 };
 struct DropDownItem{
@@ -96,6 +106,7 @@ struct DropDownItem{
 	std::string text;
 	size_t index;
 	UiInteractable button;
+	std::vector<TierDisplayButton> tier_buttons;
 };
 struct DropDownMenu{
 	std::vector<DropDownItem> drop_down_items = {};
@@ -175,7 +186,85 @@ void init_drying_screen_component_plane( Rect &rect, std::string label, ncplane 
 	component_plane_ptrs.push_back( component_rect_plane );
 }
 
+TierDisplayButton construct_tier_button( std::string text, Rect rect, ncplane *plane, UiInteractable &button ) {
+	
+	TierDisplayButton tier_button = {
+		.text = text,
+		.rect = rect,
+		.plane = plane,
+		.button = button
+	};
+
+	return tier_button;
+
+};
+
+void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *screen ) {
+
+	DropDownMenu menu; 
+	DryingScreenLayout &layout = drying_screen.layout;
+
+	for ( size_t i = 0; i < player.harvest_vector.size(); i++ ) {
+
+		DropDownItem item;
+		item.index = i; 
+		item.text = player.harvest_vector.at( i ).genetics.name;
+		item.rect = layout.popup.inventory_rect;
+		
+		//puts inv bars next to rightmost drying slot. 
+		if ( drying_screen.drying_racks.at( drying_screen.selected_rack).slots.size() >= 1 ) {
+			item.rect.position.x = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.front().position.x + layout.slot.background_rect.size.cols;
+		} 
+
+		if ( i != 0 ) {
+			item.rect = menu.drop_down_items.at( i - 1 ).rect; // be careful as shifts to the players harvest without accounting for it will fuck the indexes up 
+			item.rect.position.y += layout.popup.inventory_rect.size.rows + layout.popup.inventory_slot_gap;
+		}
+
+		item.button = construct_ui_interactable( { {0,0}, layout.popup.inventory_rect.size }, "", true, [](){} );
+
+		// make tier buttons next to inv bars 
+		int x_offset = 0;
+
+		for ( size_t j = 0; j < player.harvest_vector.at( i ).flowers.size(); j++ ) {
+			
+			Flower &flower = player.harvest_vector.at( i ).flowers.at( j );
+
+			std::string tier_text = "t" + std::to_string( flower.tier ); // *
+
+			int tier_button_gap = layout.popup.tier_button_gap; 
+
+			Rect tier_rect = {
+				.position = {
+					.y = item.rect.position.y,
+					.x = item.rect.position.x + item.rect.size.cols + x_offset + tier_button_gap
+				},
+				.size = layout.popup.tier_display_size
+			};
+
+			x_offset += tier_rect.size.cols + tier_button_gap;
+
+			struct ncplane_options tier_button_plane_opts = build_ncplane_options( tier_rect.position.y, tier_rect.position.x, tier_rect.size.rows, tier_rect.size.cols, "tier_rect" );
+			ncplane *plane = ncplane_create( screen, &tier_button_plane_opts );
+
+			UiInteractable button = construct_ui_interactable( { {0,0}, layout.popup.tier_display_size }, "tier_label", true, [](){} );
+			item.tier_buttons.push_back( construct_tier_button( tier_text, tier_rect, plane, button ) );
+
+		}
+
+		menu.drop_down_items.push_back( item );
+	}
+
+	for ( DropDownItem &item : menu.drop_down_items ){
+		struct ncplane_options item_options = build_ncplane_options( item.rect.position.y, item.rect.position.x, item.rect.size.rows, item.rect.size.cols, "popup_inventory_rect" );
+		item.plane  = ncplane_create( screen, &item_options );
+	}
+	drying_screen.drying_amount_popup.drop_down = menu;
+
+}
+
 void init_popup( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
+
 	DryingScreenLayout &layout = drying_screen.layout;
 	// construct dialog popup
 
@@ -206,7 +295,7 @@ void init_popup( DryingScreen &drying_screen, ncplane *screen, Player &player ) 
 	PopupInteractable weed_select_box;
 	weed_select_box.plane = weed_select_plane;
 	weed_select_box.type = PopupComponentType::weed_select;
-	weed_select_box.rect = popup_weed_selection_subrect;
+	weed_select_box.main_rect = popup_weed_selection_subrect;
 	weed_select_box.button.enabled = true;
 	weed_select_box.button.hitbox = popup_weed_selection_subrect;
 	weed_select_box.button.label = " ";
@@ -216,38 +305,8 @@ void init_popup( DryingScreen &drying_screen, ncplane *screen, Player &player ) 
 
 	// Setup player inventory display
 
-	DropDownMenu menu; 
+init_drop_down_menu( player, drying_screen, screen );
 
-	for ( size_t i = 0; i < player.harvest_vector.size(); i++ ) {
-
-		DropDownItem item;
-		item.index = i; 
-		item.text = player.harvest_vector.at( i ).genetics.name;
-		item.rect = layout.popup.inventory_rect;
-		
-		//puts inv bars next to rightmost drying slot. 
-		if ( drying_screen.drying_racks.at( drying_screen.selected_rack).slots.size() >= 1 ) {
-			item.rect.position.x = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.front().position.x + layout.slot.background_rect.size.cols;
-		} 
-
-		if ( i != 0 ) {
-			item.rect = menu.drop_down_items.at( i - 1 ).rect; // be careful as shifts to the players harvest without accounting for it will fuck the indexes up 
-			item.rect.position.y += layout.popup.inventory_rect.size.rows + layout.popup.inventory_slot_gap;
-		}
-
-		item.button.enabled = true;
-		item.button.hitbox = item.rect;
-		item.button.label = "";
-		item.button.on_click = [](){};
-
-		menu.drop_down_items.push_back( item );
-	}
-
-	for ( DropDownItem &item : menu.drop_down_items ){
-		struct ncplane_options item_options = build_ncplane_options( item.rect.position.y, item.rect.position.x, item.rect.size.rows, item.rect.size.cols, "popup_inventory_rect" );
-		item.plane  = ncplane_create( screen, &item_options );
-	}
-	drying_screen.drying_amount_popup.drop_down = menu;
 }
 
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
@@ -269,7 +328,7 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 	for ( size_t i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++ ){
 
 		// place slots horizontally with space until row cap, return to starting x and continues at a lower y when row cap reached  
-		if ( i != 0 && i % layout.slot.column_cap == 0 ) { 
+		if ( i != 0 && i % layout.slot.column_cap == 0 ) {  // this may need to be OR instead of AND
 			x_offset = 0;
 			slot_gap = 1;
 			y_offset += layout.slot.background_rect.size.rows + slot_gap;
@@ -339,7 +398,7 @@ void draw_popup( DryingScreen &drying_screen ) {
 		std::string popup_text = "Add Weed";
 		if( component.type == PopupComponentType::weed_select ) {
 			ncplane_set_channels(component.plane, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 0 ) );
-			ncplane_putstr_yx( component.plane,  calculate_centered_x( component.rect.size.rows, 1 ),calculate_centered_x( component.rect.size.cols, static_cast<int>( popup_text.length() ) ), popup_text.c_str() );
+			ncplane_putstr_yx( component.plane,  calculate_centered_x( component.main_rect.size.rows, 1 ),calculate_centered_x( component.main_rect.size.cols, static_cast<int>( popup_text.length() ) ), popup_text.c_str() );
 		}
 	}
 }
@@ -369,6 +428,9 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 				ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
 				int text_len = static_cast<int>( item.text.length() );
 				ncplane_putstr_yx( item.plane, calculate_centered_x( item.rect.size.rows, 1 ), calculate_centered_x( item.rect.size.cols, text_len ), item.text.c_str() );
+				for ( TierDisplayButton &tier_button : item.tier_buttons ) {
+					ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
+				}
 			}
 
 		}

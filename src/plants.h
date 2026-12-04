@@ -18,7 +18,8 @@ enum class Brand {
 	MiracleDirt, 
 	Vigora,
 	Hyponix,
-	Antwoods
+	Antwoods,
+	Growmo,
 };
 enum class SoilAdditive {
 	Speed,
@@ -543,9 +544,9 @@ void push_sorted_flowers_to_average( const std::vector<std::vector<Flower>> &nes
 
 		if ( nested_sorted_flower_vectors[i].size() >= 1 ) {
 
-		Flower flower = average_flowers( nested_sorted_flower_vectors[i] );
-		flower.quantity = static_cast<int>( nested_sorted_flower_vectors[i].size() );
-		averaged_harvest.push_back( flower );
+			Flower flower = average_flowers( nested_sorted_flower_vectors[i] );
+			flower.quantity = static_cast<int>( nested_sorted_flower_vectors[i].size() );
+			averaged_harvest.push_back( flower );
 
 		}
 
