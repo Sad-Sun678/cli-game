@@ -152,16 +152,20 @@ struct DryingScreen{
 /* fills drying rack vector with slots based off initialized drying screen rack count and slot counts */
 void fill_drying_slots( DryingScreen &drying_screen ) {
 
-	for( int j = 0; j < drying_screen.drying_rack_count; j++ ) {
+	for ( int j = 0; j < drying_screen.drying_rack_count; j++ ) {
+
 		DryingRack rack;
 		drying_screen.drying_racks.push_back( rack );
+		
 		for ( size_t i = 0; i < drying_screen.drying_racks.at( j ).drying_slots; i++ ) {
+
 			RackSlot slot;
 			drying_screen.drying_racks.at( j ).slots.push_back( slot );
+
 		}
 
 	}
-	
+
 }
 
 RackSlotClickableComponent build_drying_slot_component( DryingRackComponentType component_slot, DryingRack &drying_rack, std::string label , size_t rack_slot ) {
@@ -197,9 +201,11 @@ void init_drying_screen_rects( std::vector<Rect> &rects, DryingScreenLayout layo
 }
 
 void init_drying_screen_component_plane( Rect &rect, std::string label, ncplane *screen, std::vector<ncplane*> &component_plane_ptrs ) {
+
 	struct ncplane_options component_rect_opts = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, label.c_str() );
 	ncplane *component_rect_plane = ncplane_create( screen, &component_rect_opts );
 	component_plane_ptrs.push_back( component_rect_plane );
+
 }
 
 bool reached_column_cap( int row_cap, size_t index ) {
@@ -211,20 +217,21 @@ bool reached_column_cap( int row_cap, size_t index ) {
 /* place slots horizontally with space until row cap, return to starting x and continues placment at a lower y level, w starting x pos when row cap reached  */
 void calculate_drying_slot_offsets( CellPosition &offset, int &slot_gap, size_t index, DryingScreenLayout &layout ) {
 
-	if ( index != 0 && reached_column_cap( layout.slot.row_cap, index ) ) {  
+	if ( index != 0 && reached_column_cap( layout.slot.row_cap, index ) ) {
+
 		offset.x = 0;
 		slot_gap = 1;
 		offset.y += layout.slot.background_rect.size.rows + slot_gap;
+
 	}
 
-	if( ! reached_column_cap( layout.slot.row_cap, index ) ) {
+	if ( ! reached_column_cap( layout.slot.row_cap, index ) ) {
+
 		offset.x += layout.slot.background_rect.size.cols;
 
 	} 
 	
 	slot_gap += 1;
-
-	
 
 }
 
@@ -272,9 +279,7 @@ void init_drying_slots( DryingScreen &drying_screen, ncplane* screen ) {
 	
 	// fill slot data
 	for ( size_t i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++ ){
-
 		init_slot_data( offset, slot_gap, i, drying_screen, screen );
-
 	}
 
 } 
@@ -333,6 +338,7 @@ void init_popup_foreground(  DryingScreen &drying_screen, ncplane *screen ) {
 	UiInteractable button = construct_ui_interactable( popup_weed_selection_subrect, " ", true, [](){} ); 
 
 	drying_screen.drying_amount_popup.interactable_components.push_back( construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button ) );
+
 }
 
 void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
@@ -390,6 +396,7 @@ std::vector<TierDisplayButton> construct_tier_display_buttons( std::vector<Flowe
 	}
 
 	return tier_display_buttons;
+
 }
 
 DropDownItem construct_drop_down_item( Rect &rect, ncplane *plane, std::string text, size_t index, UiInteractable &button ) {
@@ -454,7 +461,7 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 	for ( size_t i = 0; i < player_harvest_size; i++ ) {
 
-		if( player_harvest_size > 0 ) {
+		if ( player_harvest_size > 0 ) {
 			menu.drop_down_items.push_back( build_drop_down_menu_item( drying_screen, i, screen, player ) );
 		}
 
@@ -511,19 +518,19 @@ void draw_popup( DryingScreen &drying_screen ) {
 	ncplane_set_base( drying_screen.drying_amount_popup.background, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 255 ) );
 	ncplane_move_top( drying_screen.drying_amount_popup.background );
 
-	for( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
+	for ( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
 
 		ncplane_set_base( component.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 255, 0, 0 ) );
 		ncplane_move_top( component.plane );
 
 
-		if( component.type == PopupComponentType::weed_select ) {
+		if ( component.type == PopupComponentType::weed_select ) {
 
 			std::string popup_text = "Add Weed";
 			ncplane_set_channels(component.plane, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 0 ) );
 			ncplane_putstr_yx( component.plane,  calculate_centered_x( component.rect.size.rows, 1 ),calculate_centered_x( component.rect.size.cols, static_cast<int>( popup_text.length() ) ), popup_text.c_str() );
 
-		}
+		} 
 
 	}
 
@@ -534,7 +541,7 @@ void clear_popup( DryingScreen &drying_screen ) {
 	ncplane_erase( drying_screen.drying_amount_popup.background );
 	ncplane_move_bottom( drying_screen.drying_amount_popup.background );
 
-	for( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
+	for ( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
 		ncplane_move_bottom( component.plane );
 		ncplane_erase( component.plane );
 	}
@@ -542,8 +549,10 @@ void clear_popup( DryingScreen &drying_screen ) {
 }
 
 void draw_drying_screen( DryingScreen &drying_screen ) {
+	
 	//draw rack slots
 	draw_drying_rack( drying_screen );
+
 	if ( drying_screen.amount_popup_open ) {
 
 		draw_popup( drying_screen );
@@ -551,12 +560,15 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 		if ( drying_screen.drying_amount_popup.show_drop_down ) {
 
 			for ( DropDownItem &item : drying_screen.drying_amount_popup.drop_down.drop_down_items ) {
+
 				ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
 				int text_len = static_cast<int>( item.text.length() );
 				ncplane_putstr_yx( item.plane, calculate_centered_x( item.rect.size.rows, 1 ), calculate_centered_x( item.rect.size.cols, text_len ), item.text.c_str() );
+
 				for ( TierDisplayButton &tier_button : item.tier_buttons ) {
 					ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
 				}
+
 			}
 
 		}
