@@ -199,66 +199,125 @@ TierDisplayButton construct_tier_button( std::string text, Rect rect, ncplane *p
 
 };
 
+void init_tier_button( Flower &flower, DropDownItem &item, DryingScreenLayout &layout, int x_offset, ncplane* screen ) {
+
+	std::string tier_text = "t" + std::to_string( flower.tier ); // * 
+
+	Rect tier_rect = {
+		.position = {
+			.y = item.rect.position.y,
+			.x = item.rect.position.x + item.rect.size.cols + x_offset + layout.popup.tier_button_gap
+		},
+		.size = layout.popup.tier_display_size
+	};
+
+	struct ncplane_options tier_button_plane_opts = build_ncplane_options( tier_rect.position.y, tier_rect.position.x, tier_rect.size.rows, tier_rect.size.cols, "tier_rect" );
+
+	ncplane *plane = ncplane_create( screen, &tier_button_plane_opts );
+
+	UiInteractable button = construct_ui_interactable( { {0,0}, layout.popup.tier_display_size }, "tier_label", true, [](){} );
+
+	item.tier_buttons.push_back( construct_tier_button( tier_text, tier_rect, plane, button ) );
+
+}
+
+std::vector<TierDisplayButton> construct_tier_display_buttons( std::vector<Flower> &flowers,  Rect &item_rect, DryingScreenLayout &layout, ncplane *screen ) {
+
+	std::vector<TierDisplayButton> tier_display_buttons;
+
+	int x_offset = 0;
+
+	for ( size_t i = 0; i < flowers.size(); i++ ) {
+
+		Flower &flower = flowers.at( i );
+
+		std::string tier_text = "t" + std::to_string( flower.tier ); // * 
+
+		Rect tier_rect = {
+			.position = {
+				.y = item_rect.position.y,
+				.x = item_rect.position.x + item_rect.size.cols + x_offset + layout.popup.tier_button_gap
+			},
+			.size = layout.popup.tier_display_size
+		};
+
+		struct ncplane_options tier_button_plane_opts = build_ncplane_options( tier_rect.position.y, tier_rect.position.x, tier_rect.size.rows, tier_rect.size.cols, "tier_rect" );
+
+		ncplane *plane = ncplane_create( screen, &tier_button_plane_opts );
+
+		UiInteractable button = construct_ui_interactable( { {0,0}, layout.popup.tier_display_size }, "tier_label", true, [](){} );
+
+		tier_display_buttons.push_back( construct_tier_button( tier_text, tier_rect, plane, button ) );
+
+		x_offset += layout.popup.tier_display_size.cols + layout.popup.tier_button_gap;
+
+	}
+
+	return tier_display_buttons;
+}
+
+DropDownItem construct_drop_down_item( Rect &rect, ncplane *plane, std::string text, size_t index, UiInteractable &button ) {
+	
+	DropDownItem item;
+
+	item.rect = rect;
+	item.plane = plane;
+	item.text = text;
+	item.index = index;
+	item.button = button;
+
+	return item;
+
+}
+
 void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *screen ) {
 
 	DropDownMenu menu; 
 	DryingScreenLayout &layout = drying_screen.layout;
+	
+	int anchor_y = layout.popup.inventory_rect.position.y;
 
 	for ( size_t i = 0; i < player.harvest_vector.size(); i++ ) {
 
-		DropDownItem item;
-		item.index = i; 
-		item.text = player.harvest_vector.at( i ).genetics.name;
-		item.rect = layout.popup.inventory_rect;
-		
-		//puts inv bars next to rightmost drying slot. 
-		if ( drying_screen.drying_racks.at( drying_screen.selected_rack).slots.size() >= 1 ) {
-			item.rect.position.x = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.front().position.x + layout.slot.background_rect.size.cols;
-		} 
+		Rect drop_down_rect = layout.popup.inventory_rect;
+		drop_down_rect.position.x = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.front().position.x + layout.slot.background_rect.size.cols;
+		drop_down_rect.position.y = anchor_y + ( static_cast<int>( i ) * ( layout.popup.inventory_rect.size.rows + layout.popup.inventory_slot_gap ) );
+		struct ncplane_options drop_down_item_options = build_ncplane_options( drop_down_rect.position.y, drop_down_rect.position.x, drop_down_rect.size.rows, drop_down_rect.size.cols, "popup_inventory_rect" );
+		ncplane* drop_down_plane = ncplane_create( screen, &drop_down_item_options );
+		std::string item_text = player.harvest_vector.at( i ).genetics.name;
+		UiInteractable drop_down_listing_button = construct_ui_interactable( { {0,0}, layout.popup.inventory_rect.size }, "", true, [](){} );
 
-		if ( i != 0 ) {
-			item.rect = menu.drop_down_items.at( i - 1 ).rect; // be careful as shifts to the players harvest without accounting for it will fuck the indexes up 
-			item.rect.position.y += layout.popup.inventory_rect.size.rows + layout.popup.inventory_slot_gap;
-		}
+		DropDownItem drop_down_item = construct_drop_down_item( drop_down_rect, drop_down_plane, item_text, i, drop_down_listing_button );
+		drop_down_item.tier_buttons = construct_tier_display_buttons(  player.harvest_vector.at( i ).flowers, drop_down_rect, layout, screen );
 
-		item.button = construct_ui_interactable( { {0,0}, layout.popup.inventory_rect.size }, "", true, [](){} );
+		// DropDownItem item;
+		// item.index = i; 
+		// item.text = player.harvest_vector.at( i ).genetics.name;
+		// item.rect = layout.popup.inventory_rect;
+		// //puts inv bars next to rightmost drying slot. 
+		// item.rect.position.x = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.front().position.x + layout.slot.background_rect.size.cols;
+		// item.rect.position.y = anchor_y + ( static_cast<int>( i ) * ( layout.popup.inventory_rect.size.rows + layout.popup.inventory_slot_gap ) );
+		// item.button = construct_ui_interactable( { {0,0}, layout.popup.inventory_rect.size }, "", true, [](){} );
 
 		// make tier buttons next to inv bars 
-		int x_offset = 0;
+		// int x_offset = 0;
 
-		for ( size_t j = 0; j < player.harvest_vector.at( i ).flowers.size(); j++ ) {
+		// for ( size_t j = 0; j < player.harvest_vector.at( i ).flowers.size(); j++ ) {
 			
-			Flower &flower = player.harvest_vector.at( i ).flowers.at( j );
+		// 	Flower &flower = player.harvest_vector.at( i ).flowers.at( j );
 
-			std::string tier_text = "t" + std::to_string( flower.tier ); // *
+		// 	init_tier_button( flower, item, layout, x_offset, screen);
 
-			int tier_button_gap = layout.popup.tier_button_gap; 
+		// 	x_offset += layout.popup.tier_display_size.cols + layout.popup.tier_button_gap;
 
-			Rect tier_rect = {
-				.position = {
-					.y = item.rect.position.y,
-					.x = item.rect.position.x + item.rect.size.cols + x_offset + tier_button_gap
-				},
-				.size = layout.popup.tier_display_size
-			};
-
-			x_offset += tier_rect.size.cols + tier_button_gap;
-
-			struct ncplane_options tier_button_plane_opts = build_ncplane_options( tier_rect.position.y, tier_rect.position.x, tier_rect.size.rows, tier_rect.size.cols, "tier_rect" );
-			ncplane *plane = ncplane_create( screen, &tier_button_plane_opts );
-
-			UiInteractable button = construct_ui_interactable( { {0,0}, layout.popup.tier_display_size }, "tier_label", true, [](){} );
-			item.tier_buttons.push_back( construct_tier_button( tier_text, tier_rect, plane, button ) );
-
-		}
-
-		menu.drop_down_items.push_back( item );
+		// }
+		menu.drop_down_items.push_back( drop_down_item );
 	}
 
-	for ( DropDownItem &item : menu.drop_down_items ){
-		struct ncplane_options item_options = build_ncplane_options( item.rect.position.y, item.rect.position.x, item.rect.size.rows, item.rect.size.cols, "popup_inventory_rect" );
-		item.plane  = ncplane_create( screen, &item_options );
-	}
+	// for ( DropDownItem &item : menu.drop_down_items ){
+	// 	struct ncplane_options item_options = build_ncplane_options( item.rect.position.y, item.rect.position.x, item.rect.size.rows, item.rect.size.cols, "popup_inventory_rect" );
+	// 	item.plane  = ncplane_create( screen, &item_options );
+	// }
 	drying_screen.drying_amount_popup.drop_down = menu;
 
 }
