@@ -567,6 +567,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 				for ( TierDisplayButton &tier_button : item.tier_buttons ) {
 					ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
+					ncplane_putstr_yx( tier_button.plane, calculate_centered_x( tier_button.rect.size.rows, 1 ), calculate_centered_x( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );
 				}
 
 			}
