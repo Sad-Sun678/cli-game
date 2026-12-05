@@ -4,6 +4,8 @@
 #include <vector>
 #include <cassert>
 
+// ---- Types: component enums ----
+
 enum DryingRackComponentType : size_t {
 	background_panel = 0,
 	cover_panel = 1,
@@ -13,6 +15,9 @@ enum PopupComponentType : size_t {
 	weed_select = 0,
 	total_component_count = 1
 };
+
+// ---- Types: layout ----
+
 struct DryingSlotLayout{
 	int rack_starting_pos_y = 4;
 	int rack_starting_pos_x = 75;
@@ -79,6 +84,9 @@ struct DryingScreenLayout{
 	DryingSlotLayout slot = {};
 	DryingPopupLayout popup = {} ;
 };
+
+// ---- Types: rack ----
+
 struct RackSlotClickableComponent{
 	UiInteractable button;
 	DryingRackComponentType type;
@@ -88,16 +96,23 @@ struct RackSlot{
 	std::vector<ncplane*> component_plane_ptrs = {};
 	std::vector<RackSlotClickableComponent> clickable_components = {};
 };
-struct TierDisplayButton{
-	std::string text;
-	Rect rect;
-	ncplane* plane;
-	UiInteractable button;
+struct DryingRack{
+	std::vector<RackSlot> slots = {};
+	size_t drying_slots = 1;
 };
+
+// ---- Types: popup and drop-down ----
+
 struct PopupInteractable{
 	ncplane *plane;
 	PopupComponentType type;
 	Rect rect;
+	UiInteractable button;
+};
+struct TierDisplayButton{
+	std::string text;
+	Rect rect;
+	ncplane* plane;
 	UiInteractable button;
 };
 struct DropDownItem{
@@ -118,10 +133,9 @@ struct DryingPopup{
 	bool show_drop_down = true; 
 	std::vector<PopupInteractable> interactable_components;
 };
-struct DryingRack{
-	std::vector<RackSlot> slots = {};
-	size_t drying_slots = 1;
-};
+
+// ---- Types: screen ----
+
 struct DryingScreen{
 	ncplane *root = nullptr;
 	GameScreens key = GameScreens::drying;
@@ -133,18 +147,7 @@ struct DryingScreen{
 	DryingScreenLayout layout = {};	
 };
 
-RackSlotClickableComponent build_drying_slot_component( DryingRackComponentType component_slot, DryingRack &drying_rack, std::string label , size_t rack_slot ) {
-
-	RackSlotClickableComponent component; 
-
-	component.type = component_slot;
-	component.button.enabled = true;
-	component.button.hitbox = { {0,0}, drying_rack.slots.at( rack_slot ).component_rects.at( component_slot ).size };
-	component.button.label = label;
-	component.button.on_click = [](){};
-
-	return component;
-}
+// ---- Rack setup ----
 
 /* fills drying rack vector with slots based off initialized drying screen rack count and slot counts */
 void fill_drying_slots( DryingScreen &drying_screen ) {
@@ -159,6 +162,19 @@ void fill_drying_slots( DryingScreen &drying_screen ) {
 
 	}
 	
+}
+
+RackSlotClickableComponent build_drying_slot_component( DryingRackComponentType component_slot, DryingRack &drying_rack, std::string label , size_t rack_slot ) {
+
+	RackSlotClickableComponent component; 
+
+	component.type = component_slot;
+	component.button.enabled = true;
+	component.button.hitbox = { {0,0}, drying_rack.slots.at( rack_slot ).component_rects.at( component_slot ).size };
+	component.button.label = label;
+	component.button.on_click = [](){};
+
+	return component;
 }
 
 void init_drying_screen_rects( std::vector<Rect> &rects, DryingScreenLayout layout, int y_offset, int x_offset, int slot_gap ) {
@@ -186,6 +202,148 @@ void init_drying_screen_component_plane( Rect &rect, std::string label, ncplane 
 	component_plane_ptrs.push_back( component_rect_plane );
 }
 
+bool reached_column_cap( int row_cap, size_t index ) {
+
+	return index % row_cap == 0;
+
+}
+
+/* place slots horizontally with space until row cap, return to starting x and continues placment at a lower y level, w starting x pos when row cap reached  */
+void calculate_drying_slot_offsets( CellPosition &offset, int &slot_gap, size_t index, DryingScreenLayout &layout ) {
+
+	if ( index != 0 && reached_column_cap( layout.slot.row_cap, index ) ) {  
+		offset.x = 0;
+		slot_gap = 1;
+		offset.y += layout.slot.background_rect.size.rows + slot_gap;
+	}
+
+	if( ! reached_column_cap( layout.slot.row_cap, index ) ) {
+		offset.x += layout.slot.background_rect.size.cols;
+
+	} 
+	
+	slot_gap += 1;
+
+	
+
+}
+
+/* init rects, component planes & component slots for drying slot at target index */
+void init_slot_data( CellPosition &offset, int &slot_gap, size_t index, DryingScreen &drying_screen, ncplane *screen ) {
+
+	DryingScreenLayout &layout = drying_screen.layout;
+	RackSlot &rack_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( index );
+
+	// resize vector 
+	std::vector<Rect> &rects = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( index ).component_rects;
+	rects.resize( total_component_slot_count );
+
+	calculate_drying_slot_offsets( offset, slot_gap, index, layout );
+
+	// Declare & position rects
+	init_drying_screen_rects( rects, layout, offset.y, offset.x, slot_gap );
+
+	// Increment offsets 
+
+	// init planes to vector
+	for ( size_t j = 0; j < rects.size(); j++ ) {
+		init_drying_screen_component_plane( rects.at( j ), "component_rect_of_drying_rack", screen, rack_slot.component_plane_ptrs );
+	}
+
+	// construct button_components & assign
+	for ( size_t k = 0; k < total_component_slot_count; k++ ) {
+		rack_slot.clickable_components.push_back( build_drying_slot_component( static_cast<DryingRackComponentType>( k ), drying_screen.drying_racks.at( drying_screen.selected_rack ), " ", index ) );
+	}
+
+}
+
+void init_drying_slots( DryingScreen &drying_screen, ncplane* screen ) {
+
+	DryingScreenLayout &layout = drying_screen.layout;
+
+	fill_drying_slots( drying_screen );
+
+	CellPosition offset = {
+		.y = 0,
+		.x = 0
+	};
+	
+	int slot_gap = layout.slot.slot_gap;
+	
+	// fill slot data
+	for ( size_t i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++ ){
+
+		init_slot_data( offset, slot_gap, i, drying_screen, screen );
+
+	}
+
+} 
+
+// ---- Popup setup ----
+
+PopupInteractable construct_popup_interactable( ncplane *plane, PopupComponentType type, Rect &rect, UiInteractable &button ) {
+
+	PopupInteractable interactable;
+
+	interactable.plane = plane;
+	interactable.type = type;
+	interactable.rect = rect;
+	interactable.button = button;  
+
+	return interactable;
+
+}
+
+Rect build_weed_select_rect( DryingScreenLayout &layout ) {
+
+	Rect subrect = {
+
+		.position = {
+			.y = layout.popup.dialog_background_rect.position.y + layout.popup.selection_rect_y_offset,
+			.x = layout.popup.dialog_background_rect.position.x + calculate_centered_x( layout.popup.dialog_background_rect.size.cols, layout.popup.selection_rect_size.cols )
+		},
+
+		.size = layout.popup.selection_rect_size
+		
+	};
+
+	return subrect;
+}
+
+void init_popup_background( DryingScreen &drying_screen, ncplane *screen ) {
+
+	DryingScreenLayout &layout = drying_screen.layout;
+	Rect popup_rect = layout.popup.dialog_background_rect;
+
+	struct ncplane_options popup_plane_options = build_ncplane_options( popup_rect.position.y, popup_rect.position.x, popup_rect.size.rows, popup_rect.size.cols, "drying amount dialog" );
+	ncplane *popup_plane = ncplane_create( screen , &popup_plane_options );
+
+	drying_screen.drying_amount_popup.background = popup_plane;//l;..olikkkk <--- Luna walked on my keyboard :3 
+
+}
+
+void init_popup_foreground(  DryingScreen &drying_screen, ncplane *screen ) {
+
+	DryingScreenLayout &layout = drying_screen.layout;
+	Rect popup_weed_selection_subrect = build_weed_select_rect( layout );
+
+	struct ncplane_options weed_select_subrect_options = build_ncplane_options( popup_weed_selection_subrect.position.y, popup_weed_selection_subrect.position.x, popup_weed_selection_subrect.size.rows, popup_weed_selection_subrect.size.cols, "text rect" );
+	ncplane *weed_select_plane = ncplane_create( screen, &weed_select_subrect_options );
+
+	UiInteractable button = construct_ui_interactable( popup_weed_selection_subrect, " ", true, [](){} ); 
+
+	drying_screen.drying_amount_popup.interactable_components.push_back( construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button ) );
+}
+
+void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
+
+	init_popup_background( drying_screen, screen );
+	init_popup_foreground( drying_screen, screen );
+
+}
+
+// ---- Drop-down setup ----
+
 TierDisplayButton construct_tier_button( std::string text, Rect rect, ncplane *plane, UiInteractable &button ) {
 	
 	TierDisplayButton tier_button = {
@@ -198,7 +356,6 @@ TierDisplayButton construct_tier_button( std::string text, Rect rect, ncplane *p
 	return tier_button;
 
 };
-
 
 std::vector<TierDisplayButton> construct_tier_display_buttons( std::vector<Flower> &flowers,  Rect &item_rect, DryingScreenLayout &layout, ncplane *screen ) {
 
@@ -307,143 +464,7 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 }
 
-PopupInteractable construct_popup_interactable( ncplane *plane, PopupComponentType type, Rect &rect, UiInteractable &button ) {
-
-	PopupInteractable interactable;
-
-	interactable.plane = plane;
-	interactable.type = type;
-	interactable.rect = rect;
-	interactable.button = button;  
-
-	return interactable;
-
-}
-
-Rect build_weed_select_rect( DryingScreenLayout &layout ) {
-
-	Rect subrect = {
-
-		.position = {
-			.y = layout.popup.dialog_background_rect.position.y + layout.popup.selection_rect_y_offset,
-			.x = layout.popup.dialog_background_rect.position.x + calculate_centered_x( layout.popup.dialog_background_rect.size.cols, layout.popup.selection_rect_size.cols )
-		},
-
-		.size = layout.popup.selection_rect_size
-		
-	};
-
-	return subrect;
-}
-
-void init_popup_background( DryingScreen &drying_screen, ncplane *screen ) {
-
-	DryingScreenLayout &layout = drying_screen.layout;
-	Rect popup_rect = layout.popup.dialog_background_rect;
-
-	struct ncplane_options popup_plane_options = build_ncplane_options( popup_rect.position.y, popup_rect.position.x, popup_rect.size.rows, popup_rect.size.cols, "drying amount dialog" );
-	ncplane *popup_plane = ncplane_create( screen , &popup_plane_options );
-
-	drying_screen.drying_amount_popup.background = popup_plane;//l;..olikkkk <--- Luna walked on my keyboard :3 
-
-}
-
-void init_popup_foreground(  DryingScreen &drying_screen, ncplane *screen ) {
-
-	DryingScreenLayout &layout = drying_screen.layout;
-	Rect popup_weed_selection_subrect = build_weed_select_rect( layout );
-
-	struct ncplane_options weed_select_subrect_options = build_ncplane_options( popup_weed_selection_subrect.position.y, popup_weed_selection_subrect.position.x, popup_weed_selection_subrect.size.rows, popup_weed_selection_subrect.size.cols, "text rect" );
-	ncplane *weed_select_plane = ncplane_create( screen, &weed_select_subrect_options );
-
-	UiInteractable button = construct_ui_interactable( popup_weed_selection_subrect, " ", true, [](){} ); 
-
-	drying_screen.drying_amount_popup.interactable_components.push_back( construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button ) );
-}
-
-void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
-
-	init_popup_background( drying_screen, screen );
-	init_popup_foreground( drying_screen, screen );
-
-}
-
-bool reached_column_cap( int row_cap, size_t index ) {
-
-	return index % row_cap == 0;
-
-}
-
-/* place slots horizontally with space until row cap, return to starting x and continues placment at a lower y level, w starting x pos when row cap reached  */
-void calculate_drying_slot_offsets( CellPosition &offset, int &slot_gap, size_t index, DryingScreenLayout &layout ) {
-
-	if ( index != 0 && reached_column_cap( layout.slot.row_cap, index ) ) {  
-		offset.x = 0;
-		slot_gap = 1;
-		offset.y += layout.slot.background_rect.size.rows + slot_gap;
-	}
-
-	if( ! reached_column_cap( layout.slot.row_cap, index ) ) {
-		offset.x += layout.slot.background_rect.size.cols;
-
-	} 
-	
-	slot_gap += 1;
-
-	
-
-}
-
-/* init rects, component planes & component slots for drying slot at target index */
-void init_slot_data( CellPosition &offset, int &slot_gap, size_t index, DryingScreen &drying_screen, ncplane *screen ) {
-
-	DryingScreenLayout &layout = drying_screen.layout;
-	RackSlot &rack_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( index );
-
-	// resize vector 
-	std::vector<Rect> &rects = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( index ).component_rects;
-	rects.resize( total_component_slot_count );
-
-	calculate_drying_slot_offsets( offset, slot_gap, index, layout );
-
-	// Declare & position rects
-	init_drying_screen_rects( rects, layout, offset.y, offset.x, slot_gap );
-
-	// Increment offsets 
-
-	// init planes to vector
-	for ( size_t j = 0; j < rects.size(); j++ ) {
-		init_drying_screen_component_plane( rects.at( j ), "component_rect_of_drying_rack", screen, rack_slot.component_plane_ptrs );
-	}
-
-	// construct button_components & assign
-	for ( size_t k = 0; k < total_component_slot_count; k++ ) {
-		rack_slot.clickable_components.push_back( build_drying_slot_component( static_cast<DryingRackComponentType>( k ), drying_screen.drying_racks.at( drying_screen.selected_rack ), " ", index ) );
-	}
-
-}
-
-void init_drying_slots( DryingScreen &drying_screen, ncplane* screen ) {
-
-	DryingScreenLayout &layout = drying_screen.layout;
-
-	fill_drying_slots( drying_screen );
-
-	CellPosition offset = {
-		.y = 0,
-		.x = 0
-	};
-	
-	int slot_gap = layout.slot.slot_gap;
-	
-	// fill slot data
-	for ( size_t i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++ ){
-
-		init_slot_data( offset, slot_gap, i, drying_screen, screen );
-
-	}
-
-} 
+// ---- Screen init ----
 
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
 
@@ -452,6 +473,8 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 	init_drop_down_menu( player, drying_screen, screen );
 
 }
+
+// ---- Drawing ----
 
 void draw_drying_rack( DryingScreen &drying_screen ) {
 	
