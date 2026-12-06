@@ -136,7 +136,8 @@ struct DryingPopup{
 	std::vector<PopupInteractable> interactable_components;
 };
 struct DryingSlotSelection{
-	RackSlot *rack_slot_ptr = nullptr;
+	size_t parent_rack_index = 0;
+	size_t slot_index = 0;
 };
 // ---- Types: screen ----
 
@@ -479,10 +480,11 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 }
 // ---- on_click assignment helpers ----
-DryingSlotSelection construct_drying_slot_selection( RackSlot *rack_slot_ptr ) {
+DryingSlotSelection construct_drying_slot_selection( size_t parent_rack_index, size_t slot_index ) {
 
 	DryingSlotSelection slot_selection = {
-		.rack_slot_ptr = rack_slot_ptr
+		.parent_rack_index = parent_rack_index,
+		.slot_index = slot_index
 	};
 
 	return slot_selection;
@@ -492,18 +494,12 @@ void assign_drying_slot_selection( DryingScreen &drying_screen, DryingSlotSelect
 	drying_screen.selected_slot = selected_slot;
 }
 
-DryingSlotSelection build_slot_selection( RackSlot *slot ) {
+DryingSlotSelection build_slot_selection( DryingScreen &drying_screen, RackSlot &rack_slot ) {
 
-	DryingSlotSelection selection = construct_drying_slot_selection( slot );
+	DryingSlotSelection selection = construct_drying_slot_selection( drying_screen.selected_rack, rack_slot.slot_index );
 	return selection; 
 }
 
-void select_rack_slot( DryingScreen &drying_screen, RackSlot *rack_slot_ptr ) {
-
-	DryingSlotSelection selected_slot = build_slot_selection( rack_slot_ptr );
-	assign_drying_slot_selection( drying_screen, selected_slot );
-
-}
 
 // ---- Screen init ----
 

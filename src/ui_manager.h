@@ -386,7 +386,7 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 
 			for (size_t k = 0; k < slot.clickable_components.size(); k++ ) {
 
-				slot.clickable_components.at( k ).button.on_click = [ &drying_screen, &slot ](){ drying_screen.amount_popup_open = true; select_rack_slot( drying_screen, &slot ); };
+				slot.clickable_components.at( k ).button.on_click = [ &drying_screen, i, j ](){ drying_screen.amount_popup_open = true; drying_screen.selected_slot = build_slot_selection( drying_screen, drying_screen.drying_racks.at( i ).slots.at( j ) ); };
 
 			}
 
