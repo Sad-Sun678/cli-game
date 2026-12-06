@@ -46,6 +46,32 @@ struct DryingSlotLayout{
 	};
 
 };
+struct SpinnerText{
+	std::string increment = "+";
+	std::string decrement = "-";
+};
+
+struct SpinnerLayout{
+	SpinnerText text = {};
+	int ticker_count = 2;
+	Rect ticker_rect = {
+		.position = {
+			.y = 0,
+			.x = 20
+		},
+		.size = {
+			.rows = 3,
+			.cols = 5
+		}
+	};
+
+	Size amount_display_size = {
+		.rows = 3,
+		.cols = 15
+	};
+
+};
+
 struct DryingPopupLayout{
 	int selection_rect_y_offset = 2;
 	int inventory_slot_gap = 1;
@@ -78,8 +104,9 @@ struct DryingPopupLayout{
 		.rows = 3,
 		.cols = 4
 	};
-
+	SpinnerLayout spinner_layout = {};
 };
+
 struct DryingScreenLayout{
 	DryingSlotLayout slot = {};
 	DryingPopupLayout popup = {} ;
@@ -100,7 +127,7 @@ struct RackSlot{
 };
 struct DryingRack{
 	std::vector<RackSlot> slots = {};
-	size_t drying_slots = 1;
+	size_t slot_count = 1;
 };
 
 // ---- Types: popup and drop-down ----
@@ -127,18 +154,38 @@ struct DropDownItem{
 	bool show_tier_buttons = false;
 };
 struct DropDownMenu{
-	std::vector<DropDownItem> drop_down_items = {};
+	std::vector<DropDownItem> items = {};
 	bool needs_refresh = false;
+};
+enum ButtonType : size_t {
+	ticker,
+	amount_display,
+	enum_max
+};
+struct SpinnerButton{
+	Rect rect;
+	ncplane *plane;
+	std::string text_display;
+	ButtonType button_type = ButtonType::ticker;
+};
+
+struct AmountSpinner{
+	float amount = 0.0f;
+	Rect rect;
+	std::vector<SpinnerButton> spinner_buttons;
 };
 struct DryingPopup{
 	ncplane *background;
-	DropDownMenu drop_down;
-	bool show_drop_down = false; 
+	DropDownMenu drop_down_menu;
+	AmountSpinner amount_spinner;
+	bool show_drop_down = false;
+	bool show_amount_spinner = true; 
 	std::vector<PopupInteractable> interactable_components;
 };
 struct DryingSlotSelection{
 	size_t parent_rack_index = 0;
 	size_t slot_index = 0;
+	int tier = 0;
 };
 // ---- Types: screen ----
 
@@ -166,7 +213,7 @@ void fill_drying_slots( DryingScreen &drying_screen ) {
 		DryingRack rack;
 		drying_screen.drying_racks.push_back( rack );
 		
-		for ( size_t i = 0; i < drying_screen.drying_racks.at( j ).drying_slots; i++ ) {
+		for ( size_t i = 0; i < drying_screen.drying_racks.at( j ).slot_count; i++ ) {
 
 			RackSlot slot;
 			drying_screen.drying_racks.at( j ).slots.push_back( slot );
@@ -477,13 +524,13 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 	DropDownMenu menu; 
 	size_t player_harvest_size = player.harvest_vector.size();
-	
+
 	if( !player.harvest_vector.empty() ) {
 
 		for ( size_t i = 0; i < player_harvest_size; i++ ) {
 
 			DropDownItem item = build_drop_down_menu_item( drying_screen, i, screen, player );
-			menu.drop_down_items.push_back( item );
+			menu.items.push_back( item );
 			drying_screen.initialized_planes.push_back( item.plane );
 
 			for ( TierDisplayButton &tier_button : item.tier_buttons ) {
@@ -494,7 +541,7 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 	}
 
-	drying_screen.drying_amount_popup.drop_down = menu;
+	drying_screen.drying_amount_popup.drop_down_menu = menu;
 
 }
 // ---- on_click assignment helpers ----
@@ -521,11 +568,60 @@ DryingSlotSelection build_slot_selection( DryingScreen &drying_screen, RackSlot 
 
 // ---- Screen init ----
 
+
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
 
 	init_drying_slots( drying_screen, screen );
 	init_popup( drying_screen, screen );
 	init_drop_down_menu( player, drying_screen, screen );
+	
+	// TODO: build spinner 
+	AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
+	SpinnerLayout& spinner_layout = drying_screen.layout.popup.spinner_layout;
+
+	for ( size_t i = 0; i < ButtonType::enum_max; i++ ) {
+
+		SpinnerButton spinner_button;
+
+		spinner_button.button_type = static_cast<ButtonType>( i );
+
+		switch( spinner_button.button_type ) {
+
+			case( ButtonType::ticker ):{
+
+				for ( int j = 0; j < spinner_layout.ticker_count ; j++ ) {
+
+					Rect ticker_rect = spinner_layout.ticker_rect;
+
+					spinner_button.text_display = spinner_layout.text.decrement;
+
+					if ( j != 0 ) {
+						ticker_rect.position.x += ticker_rect.size.cols + spinner_layout.amount_display_size.cols;
+						spinner_button.text_display = spinner_layout.text.increment;
+					}
+
+					struct ncplane_options spinner_button_opts = build_ncplane_options( ticker_rect.position.y, ticker_rect.position.x, ticker_rect.size.rows, ticker_rect.size.cols, "spinner_component");
+					ncplane *spinner_button_plane = ncplane_create( screen, &spinner_button_opts );
+
+					spinner_button.plane = spinner_button_plane;
+					spinner.spinner_buttons.push_back( spinner_button );
+
+				}
+
+				break;
+			}
+
+			case( ButtonType::amount_display ):{
+				break;
+			}
+
+			case( ButtonType::enum_max ):{
+				break;
+			}
+			
+		}
+
+	}
 
 }
 
@@ -607,7 +703,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 		if ( drying_screen.drying_amount_popup.show_drop_down ) {
 
-			for ( DropDownItem &item : drying_screen.drying_amount_popup.drop_down.drop_down_items ) {
+			for ( DropDownItem &item : drying_screen.drying_amount_popup.drop_down_menu.items ) {
 
 				ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
 				int text_len = static_cast<int>( item.text.length() );
@@ -626,6 +722,15 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 			}
 
+		}
+
+		if ( drying_screen.drying_amount_popup.show_amount_spinner ) {
+			//draw spinner 
+			for ( auto& it : drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
+				if ( it.button_type == ButtonType::ticker ) {
+					ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 150,150,150 ) );
+				}
+			}
 		}
 
 	} else {

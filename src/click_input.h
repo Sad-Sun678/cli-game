@@ -117,9 +117,9 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 
 void add_drop_down_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
 
-	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items.size(); i++ ) {
+	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items.size(); i++ ) {
 
-		DropDownItem &item = ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items.at( i );
+		DropDownItem &item = ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items.at( i );
 		
 
 		ClickTarget target = {
@@ -168,7 +168,7 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 				add_popup_click_targets( ui_manager, targets ); 
 				add_drop_down_click_targets( ui_manager, targets ); 
 
-				for( DropDownItem &item : ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items ) {
+				for( DropDownItem &item : ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items ) {
 
 					if ( item.show_tier_buttons ) {
 
