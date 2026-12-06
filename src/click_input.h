@@ -98,6 +98,22 @@ void add_drying_rack_click_targets( UiManager &ui_manager, std::vector<ClickTarg
 		}
 	}
 }
+void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.interactable_components.size(); i++ ) {
+
+		PopupInteractable &interactable = ui_manager.drying_screen.drying_amount_popup.interactable_components.at( i );
+
+		ClickTarget target = {
+			.plane = interactable.plane,
+			.button = &interactable.button
+		};
+
+		targets.push_back( target );
+
+	}
+
+}
 // Everything that can be clicked right now. Built fresh on every click so no pointer
 // outlives the vector it points into.
 std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
@@ -125,9 +141,13 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 		}
 
 		case ( GameScreens::drying ) : {
+
 			add_drying_rack_click_targets( ui_manager, targets );
-			// if popup open 
-			// add_popup_targets() 
+
+			if( ui_manager.drying_screen.amount_popup_open  ) {
+				add_popup_click_targets( ui_manager, targets );
+			}
+			
 			break;
 		}
 

@@ -378,13 +378,26 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 	//init on clicks
 	DryingScreen &drying_screen = ui_manager.drying_screen;
 
-	for( size_t i = 0; i < ui_manager.drying_screen.drying_racks.size(); i++ ) {
-		for( size_t j = 0; j < ui_manager.drying_screen.drying_racks.at( i ).slots.size(); j++ ) {
-			for(size_t k = 0; k < ui_manager.drying_screen.drying_racks.at( i ).slots.at( j ).clickable_components.size(); k++ ) {
-				ui_manager.drying_screen.drying_racks.at( i ).slots.at( j ).clickable_components.at( k ).button.on_click = [&drying_screen](){drying_screen.amount_popup_open = true;};
+	for ( size_t i = 0; i < ui_manager.drying_screen.drying_racks.size(); i++ ) {
+
+		for ( size_t j = 0; j < ui_manager.drying_screen.drying_racks.at( i ).slots.size(); j++ ) {
+
+			RackSlot &slot = ui_manager.drying_screen.drying_racks.at( i ).slots.at( j );
+
+			for (size_t k = 0; k < slot.clickable_components.size(); k++ ) {
+
+				slot.clickable_components.at( k ).button.on_click = [ &drying_screen, &slot ](){ drying_screen.amount_popup_open = true; select_rack_slot( drying_screen, &slot ); };
+
 			}
+
 		}
+
 	}
+
+	for ( PopupInteractable &popup_interactable : ui_manager.drying_screen.drying_amount_popup.interactable_components ) {
+		popup_interactable.button.on_click = [&drying_screen](){ drying_screen.drying_amount_popup.show_drop_down = !drying_screen.drying_amount_popup.show_drop_down; };
+	}
+
 }
 
 void init_ui_manager( UiManager &ui_manager, Player &player ) {

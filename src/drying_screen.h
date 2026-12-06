@@ -95,6 +95,8 @@ struct RackSlot{
 	std::vector<Rect> component_rects = {};
 	std::vector<ncplane*> component_plane_ptrs = {};
 	std::vector<RackSlotClickableComponent> clickable_components = {};
+	size_t parent_rack_index = 0;
+	size_t slot_index = 0;
 };
 struct DryingRack{
 	std::vector<RackSlot> slots = {};
@@ -130,10 +132,12 @@ struct DropDownMenu{
 struct DryingPopup{
 	ncplane *background;
 	DropDownMenu drop_down;
-	bool show_drop_down = true; 
+	bool show_drop_down = false; 
 	std::vector<PopupInteractable> interactable_components;
 };
-
+struct DryingSlotSelection{
+	RackSlot *rack_slot_ptr = nullptr;
+};
 // ---- Types: screen ----
 
 struct DryingScreen{
@@ -145,6 +149,7 @@ struct DryingScreen{
 	size_t selected_rack = 0;
 	int drying_rack_count = 1;
 	DryingScreenLayout layout = {};	
+	DryingSlotSelection selected_slot = {};
 };
 
 // ---- Rack setup ----
@@ -262,6 +267,9 @@ void init_slot_data( CellPosition &offset, int &slot_gap, size_t index, DryingSc
 		rack_slot.clickable_components.push_back( build_drying_slot_component( static_cast<DryingRackComponentType>( k ), drying_screen.drying_racks.at( drying_screen.selected_rack ), " ", index ) );
 	}
 
+	rack_slot.parent_rack_index = drying_screen.selected_rack;
+	rack_slot.slot_index = index;
+
 }
 
 void init_drying_slots( DryingScreen &drying_screen, ncplane* screen ) {
@@ -335,7 +343,7 @@ void init_popup_foreground(  DryingScreen &drying_screen, ncplane *screen ) {
 	struct ncplane_options weed_select_subrect_options = build_ncplane_options( popup_weed_selection_subrect.position.y, popup_weed_selection_subrect.position.x, popup_weed_selection_subrect.size.rows, popup_weed_selection_subrect.size.cols, "text rect" );
 	ncplane *weed_select_plane = ncplane_create( screen, &weed_select_subrect_options );
 
-	UiInteractable button = construct_ui_interactable( popup_weed_selection_subrect, " ", true, [](){} ); 
+	UiInteractable button = construct_ui_interactable( { { 0,0 }, popup_weed_selection_subrect.size }, " ", true, [](){} ); 
 
 	drying_screen.drying_amount_popup.interactable_components.push_back( construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button ) );
 
@@ -468,6 +476,32 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 	}
 
 	drying_screen.drying_amount_popup.drop_down = menu;
+
+}
+// ---- on_click assignment helpers ----
+DryingSlotSelection construct_drying_slot_selection( RackSlot *rack_slot_ptr ) {
+
+	DryingSlotSelection slot_selection = {
+		.rack_slot_ptr = rack_slot_ptr
+	};
+
+	return slot_selection;
+};
+
+void assign_drying_slot_selection( DryingScreen &drying_screen, DryingSlotSelection &selected_slot ) {
+	drying_screen.selected_slot = selected_slot;
+}
+
+DryingSlotSelection build_slot_selection( RackSlot *slot ) {
+
+	DryingSlotSelection selection = construct_drying_slot_selection( slot );
+	return selection; 
+}
+
+void select_rack_slot( DryingScreen &drying_screen, RackSlot *rack_slot_ptr ) {
+
+	DryingSlotSelection selected_slot = build_slot_selection( rack_slot_ptr );
+	assign_drying_slot_selection( drying_screen, selected_slot );
 
 }
 
