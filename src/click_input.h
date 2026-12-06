@@ -172,7 +172,7 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 
 					if ( item.show_tier_buttons ) {
 
-						for ( TierDisplayButton tier_button : item.tier_buttons ) {
+						for ( TierDisplayButton &tier_button : item.tier_buttons ) {
 
 							ClickTarget tier_target = {
 								.plane = tier_button.plane,
