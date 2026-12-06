@@ -69,6 +69,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 			}
 
 			case( GameScreens::drying ) : {
+				wipe_drying_screen( ui_manager );
 				draw_drying_screen( ui_manager.drying_screen );
 				break;
 			}

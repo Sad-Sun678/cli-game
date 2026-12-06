@@ -398,6 +398,17 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 		popup_interactable.button.on_click = [&drying_screen](){ drying_screen.drying_amount_popup.show_drop_down = !drying_screen.drying_amount_popup.show_drop_down; };
 	}
 
+	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items.size(); i++ ) {
+
+		DropDownItem &item = ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items.at( i );
+		item.button.on_click = [ &drying_screen, i ](){ drying_screen.drying_amount_popup.drop_down.drop_down_items.at( i ).show_tier_buttons = !drying_screen.drying_amount_popup.drop_down.drop_down_items.at( i ).show_tier_buttons; };
+
+		for ( TierDisplayButton &tier_button : item.tier_buttons ) {
+			tier_button.button.on_click = [](){};
+		}
+
+	}
+
 }
 
 void init_ui_manager( UiManager &ui_manager, Player &player ) {
@@ -472,5 +483,17 @@ void wipe_shop_screen( UiManager &ui_manager ) {
 	}
 
 	wipe_plane( counter.panel );
+
+}
+
+void wipe_drying_screen( UiManager &ui_manager ) {
+	
+	DryingScreen &drying_screen = ui_manager.drying_screen;
+
+	for ( ncplane *plane : drying_screen.initialized_planes ) {
+
+		wipe_plane( plane );
+		
+	}
 
 }

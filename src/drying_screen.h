@@ -124,6 +124,7 @@ struct DropDownItem{
 	size_t index;
 	UiInteractable button;
 	std::vector<TierDisplayButton> tier_buttons;
+	bool show_tier_buttons = false;
 };
 struct DropDownMenu{
 	std::vector<DropDownItem> drop_down_items = {};
@@ -147,10 +148,12 @@ struct DryingScreen{
 	std::vector<DryingRack> drying_racks = {};
 	DryingPopup drying_amount_popup = {};
 	bool amount_popup_open = false;
+	bool needs_refresh = false;
 	size_t selected_rack = 0;
 	int drying_rack_count = 1;
 	DryingScreenLayout layout = {};	
 	DryingSlotSelection selected_slot = {};
+	std::vector<ncplane*> initialized_planes = {};
 };
 
 // ---- Rack setup ----
@@ -287,8 +290,13 @@ void init_drying_slots( DryingScreen &drying_screen, ncplane* screen ) {
 	int slot_gap = layout.slot.slot_gap;
 	
 	// fill slot data
-	for ( size_t i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++ ){
+	for ( size_t i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++ ) {
 		init_slot_data( offset, slot_gap, i, drying_screen, screen );
+
+		for ( ncplane *plane : drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).component_plane_ptrs ) {
+			drying_screen.initialized_planes.push_back( plane );
+		}
+
 	}
 
 } 
@@ -333,6 +341,7 @@ void init_popup_background( DryingScreen &drying_screen, ncplane *screen ) {
 	ncplane *popup_plane = ncplane_create( screen , &popup_plane_options );
 
 	drying_screen.drying_amount_popup.background = popup_plane;//l;..olikkkk <--- Luna walked on my keyboard :3 
+	drying_screen.initialized_planes.push_back( popup_plane );
 
 }
 
@@ -345,8 +354,9 @@ void init_popup_foreground(  DryingScreen &drying_screen, ncplane *screen ) {
 	ncplane *weed_select_plane = ncplane_create( screen, &weed_select_subrect_options );
 
 	UiInteractable button = construct_ui_interactable( { { 0,0 }, popup_weed_selection_subrect.size }, " ", true, [](){} ); 
-
-	drying_screen.drying_amount_popup.interactable_components.push_back( construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button ) );
+	PopupInteractable popup_interactable = construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button );
+	drying_screen.drying_amount_popup.interactable_components.push_back( popup_interactable );
+	drying_screen.initialized_planes.push_back( popup_interactable.plane );
 
 }
 
@@ -467,11 +477,19 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 	DropDownMenu menu; 
 	size_t player_harvest_size = player.harvest_vector.size();
+	
+	if( !player.harvest_vector.empty() ) {
 
-	for ( size_t i = 0; i < player_harvest_size; i++ ) {
+		for ( size_t i = 0; i < player_harvest_size; i++ ) {
 
-		if ( player_harvest_size > 0 ) {
-			menu.drop_down_items.push_back( build_drop_down_menu_item( drying_screen, i, screen, player ) );
+			DropDownItem item = build_drop_down_menu_item( drying_screen, i, screen, player );
+			menu.drop_down_items.push_back( item );
+			drying_screen.initialized_planes.push_back( item.plane );
+
+			for ( TierDisplayButton &tier_button : item.tier_buttons ) {
+				drying_screen.initialized_planes.push_back( tier_button.plane );
+			}
+
 		}
 
 	}
@@ -595,9 +613,15 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 				int text_len = static_cast<int>( item.text.length() );
 				ncplane_putstr_yx( item.plane, calculate_centered_x( item.rect.size.rows, 1 ), calculate_centered_x( item.rect.size.cols, text_len ), item.text.c_str() );
 
-				for ( TierDisplayButton &tier_button : item.tier_buttons ) {
-					ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
-					ncplane_putstr_yx( tier_button.plane, calculate_centered_x( tier_button.rect.size.rows, 1 ), calculate_centered_x( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );
+				if( item.show_tier_buttons ) {
+
+					for ( TierDisplayButton &tier_button : item.tier_buttons ) {
+
+						ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
+						ncplane_putstr_yx( tier_button.plane, calculate_centered_x( tier_button.rect.size.rows, 1 ), calculate_centered_x( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );
+
+					}
+
 				}
 
 			}

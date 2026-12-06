@@ -114,6 +114,24 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 	}
 
 }
+
+void add_drop_down_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items.size(); i++ ) {
+
+		DropDownItem &item = ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items.at( i );
+		
+
+		ClickTarget target = {
+			.plane = item.plane,
+			.button = &item.button
+		};
+
+		targets.push_back( target );
+
+	}
+
+}
 // Everything that can be clicked right now. Built fresh on every click so no pointer
 // outlives the vector it points into.
 std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
@@ -136,6 +154,7 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 		case( GameScreens::shop ) : {
 
 			add_shop_click_targets( ui_manager, targets );
+
 			break;
 
 		}
@@ -145,9 +164,31 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 			add_drying_rack_click_targets( ui_manager, targets );
 
 			if( ui_manager.drying_screen.amount_popup_open  ) {
-				add_popup_click_targets( ui_manager, targets );
+
+				add_popup_click_targets( ui_manager, targets ); 
+				add_drop_down_click_targets( ui_manager, targets ); 
+
+				for( DropDownItem &item : ui_manager.drying_screen.drying_amount_popup.drop_down.drop_down_items ) {
+
+					if ( item.show_tier_buttons ) {
+
+						for ( TierDisplayButton tier_button : item.tier_buttons ) {
+
+							ClickTarget tier_target = {
+								.plane = tier_button.plane,
+								.button = &tier_button.button
+							};
+
+							targets.push_back( tier_target );
+
+						}
+
+					}
+
+				}
+
 			}
-			
+
 			break;
 		}
 
