@@ -80,8 +80,7 @@ UiInteractable build_seed_option_button( SeedOption &seed_option, Garden &garden
 void init_option_plane( SeedOption &option, ncplane *screen, int &index ) {
 
 	std::string plane_id = "seed_option_" + std::to_string( index );
-	struct ncplane_options plane_opts = build_ncplane_options( option.rect.position.y, option.rect.position.x, option.rect.size.rows, option.rect.size.cols, plane_id.c_str() );
-	option.panel = ncplane_create( screen,&plane_opts );
+	option.panel = build_ncplane( option.rect, plane_id, screen );
 
 }
 

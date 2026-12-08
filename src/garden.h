@@ -157,8 +157,8 @@ void init_garden_panel( ncplane *screen, Garden &garden ) {
 
 	int rows = static_cast<int>( garden.plots.size() );
 	int cols = rows > 0 ? static_cast<int>( garden.plots[0].size() ) : 0;
-	struct ncplane_options garden_plane_opts = build_ncplane_options( garden.layout.garden_rect.position.y, garden.layout.garden_rect.position.x, rows, cols, "garden" );
-	ncplane *garden_plane = ncplane_create( screen, &garden_plane_opts );
+	Rect garden_plane_rect = { .position = garden.layout.garden_rect.position, .size = { rows, cols } };
+	ncplane *garden_plane = build_ncplane( garden_plane_rect, "garden", screen );
 	garden.panel = garden_plane;
 
 }

@@ -62,8 +62,7 @@ bool validate_dialog_key( std::string &key_string, TextStorage &text_storage ) {
 
 void init_dialog_panel( ncplane *screen, DialogBox &dialog ) {
 
-	struct ncplane_options dialog_plane_opts = build_ncplane_options( dialog.rect.position.y, dialog.rect.position.x, dialog.rect.size.rows, dialog.rect.size.cols, "" );
-	ncplane *dialog_plane = ncplane_create( screen, &dialog_plane_opts );
+	ncplane *dialog_plane = build_ncplane( dialog.rect, "", screen );
 	dialog.panel = dialog_plane;
 
 }

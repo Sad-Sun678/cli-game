@@ -183,8 +183,7 @@ void refresh_inventory_display( InventoryDisplay &inventory_display, const Playe
 	for ( InventoryOption &option : fresh_options ) {
 
 		Rect &rect = option.rect;
-		struct ncplane_options options = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, "Inventory Row" );
-		option.panel = ncplane_create( screen, &options );
+		option.panel = build_ncplane( rect, "Inventory Row", screen );
 
 	}
 

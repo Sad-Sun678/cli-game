@@ -152,8 +152,7 @@ void init_listing_button_planes( ShopListing &shop_listing , ncplane *screen ) {
 
 		Rect &rect = shop_listing.component_rects.at( j );
 		std::string plane_id = "component_planes_of_listing_button_" + std::to_string( j ); // this is kind of a pointless name for debugging purposes
-		struct ncplane_options plane_options = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, plane_id.c_str() );
-		shop_listing.component_plane_ptrs.push_back( ncplane_create( screen, &plane_options ) );
+		shop_listing.component_plane_ptrs.push_back( build_ncplane( rect, plane_id, screen ) );
 
 	}
 

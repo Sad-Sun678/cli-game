@@ -258,8 +258,7 @@ void init_drying_screen_rects( std::vector<Rect> &rects, DryingScreenLayout layo
 
 void init_drying_screen_component_plane( Rect &rect, std::string label, ncplane *screen, std::vector<ncplane*> &component_plane_ptrs ) {
 
-	struct ncplane_options component_rect_opts = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, label.c_str() );
-	ncplane *component_rect_plane = ncplane_create( screen, &component_rect_opts );
+	ncplane *component_rect_plane = build_ncplane( rect, label, screen );
 	component_plane_ptrs.push_back( component_rect_plane );
 
 }
@@ -384,8 +383,7 @@ void init_popup_background( DryingScreen &drying_screen, ncplane *screen ) {
 	DryingScreenLayout &layout = drying_screen.layout;
 	Rect popup_rect = layout.popup.dialog_background_rect;
 
-	struct ncplane_options popup_plane_options = build_ncplane_options( popup_rect.position.y, popup_rect.position.x, popup_rect.size.rows, popup_rect.size.cols, "drying amount dialog" );
-	ncplane *popup_plane = ncplane_create( screen , &popup_plane_options );
+	ncplane *popup_plane = build_ncplane( popup_rect, "drying amount dialog", screen );
 
 	drying_screen.drying_amount_popup.background = popup_plane;//l;..olikkkk <--- Luna walked on my keyboard :3 
 	drying_screen.initialized_planes.push_back( popup_plane );
@@ -397,8 +395,7 @@ void init_popup_foreground(  DryingScreen &drying_screen, ncplane *screen ) {
 	DryingScreenLayout &layout = drying_screen.layout;
 	Rect popup_weed_selection_subrect = build_weed_select_rect( layout );
 
-	struct ncplane_options weed_select_subrect_options = build_ncplane_options( popup_weed_selection_subrect.position.y, popup_weed_selection_subrect.position.x, popup_weed_selection_subrect.size.rows, popup_weed_selection_subrect.size.cols, "text rect" );
-	ncplane *weed_select_plane = ncplane_create( screen, &weed_select_subrect_options );
+	ncplane *weed_select_plane = build_ncplane( popup_weed_selection_subrect, "text rect", screen );
 
 	UiInteractable button = construct_ui_interactable( { { 0,0 }, popup_weed_selection_subrect.size }, " ", true, [](){} ); 
 	PopupInteractable popup_interactable = construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button );
@@ -449,9 +446,7 @@ std::vector<TierDisplayButton> construct_tier_display_buttons( std::vector<Flowe
 			.size = layout.popup.tier_display_size
 		};
 
-		struct ncplane_options tier_button_plane_opts = build_ncplane_options( tier_rect.position.y, tier_rect.position.x, tier_rect.size.rows, tier_rect.size.cols, "tier_rect" );
-
-		ncplane *plane = ncplane_create( screen, &tier_button_plane_opts );
+		ncplane *plane = build_ncplane( tier_rect, "tier_rect", screen );
 
 		UiInteractable button = construct_ui_interactable( { {0,0}, layout.popup.tier_display_size }, "tier_label", true, [](){} );
 
@@ -505,8 +500,7 @@ DropDownItem build_drop_down_menu_item( DryingScreen &drying_screen, size_t inde
 
 	Rect drop_down_rect = build_drop_down_rect( drying_screen, index );
 
-	struct ncplane_options drop_down_item_options = build_ncplane_options( drop_down_rect.position.y, drop_down_rect.position.x, drop_down_rect.size.rows, drop_down_rect.size.cols, "popup_inventory_rect" );
-	ncplane* drop_down_plane = ncplane_create( screen, &drop_down_item_options );
+	ncplane* drop_down_plane = build_ncplane( drop_down_rect, "popup_inventory_rect", screen );
 
 	std::string item_text = player.harvest_vector.at( index ).genetics.name;
 
@@ -600,8 +594,7 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 						spinner_button.text_display = spinner_layout.text.increment;
 					}
 
-					struct ncplane_options spinner_button_opts = build_ncplane_options( ticker_rect.position.y, ticker_rect.position.x, ticker_rect.size.rows, ticker_rect.size.cols, "spinner_component");
-					ncplane *spinner_button_plane = ncplane_create( screen, &spinner_button_opts );
+					ncplane *spinner_button_plane = build_ncplane( ticker_rect, "spinner_component", screen );
 
 					spinner_button.plane = spinner_button_plane;
 					spinner.spinner_buttons.push_back( spinner_button );

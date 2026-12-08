@@ -47,8 +47,7 @@ std::string return_string_from_enum_index( int enum_index ) {
 
 ncplane* init_nav_option_plane( ncplane *screen, Rect &rect,std::string &button_label ) {
 
-	struct ncplane_options player_plane_opts = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols,button_label.c_str() ); // 0, 20 , 1 , 6 first position
-	ncplane *player_plane = ncplane_create( screen, &player_plane_opts );
+	ncplane *player_plane = build_ncplane( rect, button_label, screen ); // 0, 20 , 1 , 6 first position
 	
 	return player_plane;
 

@@ -31,9 +31,9 @@ void init_player_stat_panel( UiManager &ui_manager ) {
 
 	ncplane *screen = ui_manager.main_screen;
 
-	struct ncplane_options player_plane_opts = build_ncplane_options( 0, 0, 3, 20, "player_stats" );
+	Rect player_stat_rect = { .position = { 0, 0 }, .size = { 3, 20 } };
 
-	ncplane *player_plane = ncplane_create( screen, &player_plane_opts );
+	ncplane *player_plane = build_ncplane( player_stat_rect, "player_stats", screen );
 
 	ui_manager.player_stat_panel.player_plane = player_plane;
 
