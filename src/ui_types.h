@@ -3,9 +3,11 @@
 #include <notcurses/notcurses.h>
 #include <array>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <stdexcept>
 #include <string>
+#include <iostream>
 
 inline std::string float_to_string( float value, int precision = 2 ) {
 
@@ -123,6 +125,14 @@ struct UiInteractable {
 	bool enabled;
 	std::function<void()> on_click = [](){};
 };
+void handle_failed_plane_init( ncplane *plane, std::string name ) {
+
+	notcurses *not_curses = ncplane_notcurses( plane );
+	notcurses_stop( not_curses );
+	std::cerr << "failed to initialize ncplane, " << name << "\nnotcurses stopped, program aborting... " << std::endl; 
+	std::abort();
+
+}
 struct ncplane_options build_ncplane_options( int y, int x, int rows, int cols, const char *name ) {
 	struct ncplane_options opts = {.y = y,
 								   .x = x,
@@ -135,6 +145,18 @@ struct ncplane_options build_ncplane_options( int y, int x, int rows, int cols, 
 								   .margin_b = 0,
 								   .margin_r = 0};
 	return opts;
+}
+ncplane* build_ncplane( Rect &rect, std::string name, ncplane *screen ) {
+
+	struct ncplane_options opts = build_ncplane_options( rect.position.y, rect.position.x, rect.size.rows, rect.size.cols, name.c_str() );
+	ncplane *plane = ncplane_create( screen, &opts );
+
+	if ( !plane ) {
+		handle_failed_plane_init( screen, name );
+	}
+
+	return plane;
+
 }
 bool translate_abs( ncplane *plane, CellPosition &position ) {
 	return ncplane_translate_abs( plane, &position.y, &position.x );
