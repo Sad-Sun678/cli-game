@@ -239,8 +239,8 @@ void draw_stepper( ShopListing &listing, int &color_offset ) {
 	for ( OperatorButton &operator_button : listing.operator_buttons ) {
 
 		const std::string &label = operator_button.button.label;
-		int label_y = calculate_centered_x( operator_button.button.hitbox.size.rows, 1 );
-		int label_x = calculate_centered_x( operator_button.button.hitbox.size.cols, static_cast<int>( label.length() ) );
+		int label_y = calculate_centered( operator_button.button.hitbox.size.rows, 1 );
+		int label_x = calculate_centered( operator_button.button.hitbox.size.cols, static_cast<int>( label.length() ) );
 		ncplane* button_parent = listing.component_plane_ptrs.at( operator_button.slot );
 		ncplane_putstr_yx( button_parent, label_y, label_x, label.c_str() );
 
@@ -252,7 +252,7 @@ void draw_name_bar( ShopListing &listing ) {
 
 	uint64_t name_bar_channels = static_cast<uint64_t>( BackgroundColor::light_grey );
 	std::string item_name = get_shop_item_name( listing.item );
-	int name_x = calculate_centered_x( listing.component_rects.at( shop_button_name_bar ).size.cols, static_cast<int>( item_name.length() ) );
+	int name_x = calculate_centered( listing.component_rects.at( shop_button_name_bar ).size.cols, static_cast<int>( item_name.length() ) );
 
 	ncplane_set_base( listing.component_plane_ptrs.at( shop_button_name_bar ), " ", 0, name_bar_channels );
 	ncplane_set_channels( listing.component_plane_ptrs.at( shop_button_name_bar ), name_bar_channels );
@@ -274,10 +274,10 @@ void draw_listing_price_display( ShopListing &listing, const BuyClusterLayout &l
 	ncplane_set_base( listing.component_plane_ptrs.at( shop_button_listing_price_display ), " ", 0, price_display_bg_channels );
 
 	ncplane_set_channels( listing.component_plane_ptrs.at( shop_button_listing_price_display ), price_display_bg_channels );
-	ncplane_putstr_yx( listing.component_plane_ptrs.at( shop_button_listing_price_display ), calculate_centered_x( listing.component_rects.at( shop_button_listing_price_display ).size.rows + layout.price_display_text_center_y_offset, 1 ), calculate_centered_x( listing.component_rects.at( shop_button_listing_price_display ).size.cols, static_cast<int>( price_label.length() ) ), price_label.c_str() );
+	ncplane_putstr_yx( listing.component_plane_ptrs.at( shop_button_listing_price_display ), calculate_centered( listing.component_rects.at( shop_button_listing_price_display ).size.rows + layout.price_display_text_center_y_offset, 1 ), calculate_centered( listing.component_rects.at( shop_button_listing_price_display ).size.cols, static_cast<int>( price_label.length() ) ), price_label.c_str() );
 	// hjnnnnnnnnnnnn <-- Cat artifact from charlie :3   
 	ncplane_set_channels( listing.component_plane_ptrs.at( shop_button_listing_price_display ), price_display_text_channels );
-	ncplane_putstr_yx( listing.component_plane_ptrs.at( shop_button_listing_price_display ), calculate_centered_x( listing.component_rects.at( shop_button_listing_price_display ).size.rows - layout.price_display_header_center_y_offset, 1), calculate_centered_x( listing.component_rects.at( shop_button_listing_price_display ).size.cols, static_cast<int>( price_display_header_text.length() ) ), price_display_header_text.c_str() );
+	ncplane_putstr_yx( listing.component_plane_ptrs.at( shop_button_listing_price_display ), calculate_centered( listing.component_rects.at( shop_button_listing_price_display ).size.rows - layout.price_display_header_center_y_offset, 1), calculate_centered( listing.component_rects.at( shop_button_listing_price_display ).size.cols, static_cast<int>( price_display_header_text.length() ) ), price_display_header_text.c_str() );
 
 }
 
@@ -296,7 +296,7 @@ void show_purchase_button( ncplane* purchase_button_plane, Rect &component_rect 
 	ncplane_set_channels( purchase_button_plane, NCCHANNELS_INITIALIZER( 0,0,0, 51,255,102 ) );
 
 	std::string buy_text = "Purchase";
-	ncplane_putstr_yx( purchase_button_plane, calculate_centered_x(component_rect.size.rows, 1 ), calculate_centered_x( component_rect.size.cols, static_cast<int>( buy_text.length() ) ), buy_text.c_str() );
+	ncplane_putstr_yx( purchase_button_plane, calculate_centered(component_rect.size.rows, 1 ), calculate_centered( component_rect.size.cols, static_cast<int>( buy_text.length() ) ), buy_text.c_str() );
 }
 
 void hide_purchase_button( ncplane* purchase_button_plane ) {

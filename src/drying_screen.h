@@ -368,7 +368,7 @@ Rect build_weed_select_rect( DryingScreenLayout &layout ) {
 
 		.position = {
 			.y = layout.popup.dialog_background_rect.position.y + layout.popup.selection_rect_y_offset,
-			.x = layout.popup.dialog_background_rect.position.x + calculate_centered_x( layout.popup.dialog_background_rect.size.cols, layout.popup.selection_rect_size.cols )
+			.x = layout.popup.dialog_background_rect.position.x + calculate_centered( layout.popup.dialog_background_rect.size.cols, layout.popup.selection_rect_size.cols )
 		},
 
 		.size = layout.popup.selection_rect_size
@@ -754,7 +754,7 @@ void draw_popup( DryingScreen &drying_screen ) {
 
 			std::string popup_text = "Add Weed";
 			ncplane_set_channels(component.plane, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 0 ) );
-			ncplane_putstr_yx( component.plane,  calculate_centered_x( component.rect.size.rows, 1 ),calculate_centered_x( component.rect.size.cols, static_cast<int>( popup_text.length() ) ), popup_text.c_str() );
+			ncplane_putstr_yx( component.plane,  calculate_centered( component.rect.size.rows, 1 ),calculate_centered( component.rect.size.cols, static_cast<int>( popup_text.length() ) ), popup_text.c_str() );
 
 		} 
 
@@ -789,14 +789,14 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 				ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
 				int text_len = static_cast<int>( item.text.length() );
-				ncplane_putstr_yx( item.plane, calculate_centered_x( item.rect.size.rows, 1 ), calculate_centered_x( item.rect.size.cols, text_len ), item.text.c_str() );
+				ncplane_putstr_yx( item.plane, calculate_centered( item.rect.size.rows, 1 ), calculate_centered( item.rect.size.cols, text_len ), item.text.c_str() );
 
 				if( item.show_tier_buttons ) {
 
 					for ( TierDisplayButton &tier_button : item.tier_buttons ) {
 
 						ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
-						ncplane_putstr_yx( tier_button.plane, calculate_centered_x( tier_button.rect.size.rows, 1 ), calculate_centered_x( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );
+						ncplane_putstr_yx( tier_button.plane, calculate_centered( tier_button.rect.size.rows, 1 ), calculate_centered( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );
 
 					}
 

@@ -207,8 +207,8 @@ void draw_inventory_display( InventoryDisplay &inventory_display ) {
 		ncplane_set_base( option.panel, " ", 0, color );
 		// also give the text itself the row's colors, or it sits on the default background
 		ncplane_set_channels( option.panel, color );
-		int label_y = calculate_centered_x( option.rect.size.rows, 1 );
-		int label_x = calculate_centered_x( option.rect.size.cols, static_cast<int>( option.label.length() ) );
+		int label_y = calculate_centered( option.rect.size.rows, 1 );
+		int label_x = calculate_centered( option.rect.size.cols, static_cast<int>( option.label.length() ) );
 		ncplane_putstr_yx( option.panel, label_y, label_x, option.label.c_str() );
 
 	}

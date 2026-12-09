@@ -87,8 +87,8 @@ void draw_action_buttons( ShopCluster &cluster ) {
 		SellOption &sell_option = i -> second;
 		std::string label = convert_sell_label_to_string( sell_option.label );
 		// calculate_centered_x works for rows too: the text is 1 row tall
-		int label_y = calculate_centered_x( sell_option.rect.size.rows, 1 );
-		int label_x = calculate_centered_x( sell_option.rect.size.cols, static_cast<int>( label.length() ) );
+		int label_y = calculate_centered( sell_option.rect.size.rows, 1 );
+		int label_x = calculate_centered( sell_option.rect.size.cols, static_cast<int>( label.length() ) );
 
 		ncplane_putstr_yx( sell_option.panel, label_y, label_x, label.c_str() );
 		ncplane_set_base( sell_option.panel, " ", 0, sell_option.background_color );
@@ -104,8 +104,8 @@ void draw_sell_amount_increment_buttons( ShopCluster &cluster ) {
 		bool is_selected = i->amount == cluster.sell_options.increment_cluster.amount_selected;
 		uint64_t button_color = is_selected ? i->selected_color : i->background_color;
 		ncplane_set_base( i->panel, " ", 0, button_color );
-		int label_y = calculate_centered_x( i ->rect.size.rows, 1 );
-		int label_x = calculate_centered_x( i ->rect.size.cols, static_cast<int>( float_to_string( i->amount ).length() ) );
+		int label_y = calculate_centered( i ->rect.size.rows, 1 );
+		int label_x = calculate_centered( i ->rect.size.cols, static_cast<int>( float_to_string( i->amount ).length() ) );
 		ncplane_putstr_yx( i->panel, label_y, label_x, float_to_string( i->amount ).c_str() );
 
 	}
@@ -115,8 +115,8 @@ void draw_sell_amount_increment_buttons( ShopCluster &cluster ) {
 void draw_sell_counter( ShopCluster &cluster ) {
 
 	ncplane_set_base( cluster.sell_options.counter.panel, " ", 0, cluster.sell_options.counter.background_color );
-	int count_y = calculate_centered_x( cluster.sell_options.counter.rect.size.rows, 1 );
-	int count_x = calculate_centered_x( cluster.sell_options.counter.rect.size.cols, static_cast<int>( float_to_string( cluster.sell_options.counter.amount ).length() ) );
+	int count_y = calculate_centered( cluster.sell_options.counter.rect.size.rows, 1 );
+	int count_x = calculate_centered( cluster.sell_options.counter.rect.size.cols, static_cast<int>( float_to_string( cluster.sell_options.counter.amount ).length() ) );
 	ncplane_putstr_yx( cluster.sell_options.counter.panel, count_y, count_x, float_to_string( cluster.sell_options.counter.amount ).c_str() );
 
 }

@@ -450,7 +450,7 @@ void draw_nav_cluster( UiManager &ui_manager ) {
 	for ( auto i = ui_manager.nav_cluster.nav_planes.begin(); i != ui_manager.nav_cluster.nav_planes.end(); i ++ ) {
 
 		NavOption &nav_option = i -> second;
-		int label_x = calculate_centered_x( nav_option.rect.size.cols, static_cast<int>( nav_option.label.length() ) );
+		int label_x = calculate_centered( nav_option.rect.size.cols, static_cast<int>( nav_option.label.length() ) );
 		ncplane_putstr_yx( nav_option.plane, 0, label_x, nav_option.label.c_str() );
 		ncplane_set_base( nav_option.plane, " ", 0, nav_option.background_color );
 

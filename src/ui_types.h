@@ -75,7 +75,7 @@ int count_background_colors() {
 
 // Where text starts so it sits centered in a space container_width cells wide.
 // An odd leftover can't split evenly, so the extra cell goes on the right.
-int calculate_centered_x( int container_width, int text_length ) {
+int calculate_centered( int container_width, int text_length ) {
 	return ( container_width - text_length ) / 2;
 }
 

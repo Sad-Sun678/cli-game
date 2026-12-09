@@ -24,8 +24,8 @@ void draw_seed_option_buttons( GardenScreen &garden_screen ) {
 		}
 
 		CellPosition label_pos = {
-			.y = calculate_centered_x( option.rect.size.rows, 1 ),
-			.x = calculate_centered_x( option.rect.size.cols, static_cast<int>( option.seed.name.length() ) ) 
+			.y = calculate_centered( option.rect.size.rows, 1 ),
+			.x = calculate_centered( option.rect.size.cols, static_cast<int>( option.seed.name.length() ) ) 
 		};
 		ncplane_putstr_yx( option.panel, label_pos.y, label_pos.x, option.seed.name.c_str() );
 
