@@ -170,6 +170,7 @@ struct SpinnerButton{
 	ncplane *plane;
 	std::string text_display;
 	ButtonType button_type = ButtonType::ticker;
+	UiInteractable button;
 };
 
 struct AmountSpinner{
@@ -565,13 +566,14 @@ DryingSlotSelection build_slot_selection( DryingScreen &drying_screen, RackSlot 
 
 // ---- Screen init ----
 
-SpinnerButton construct_spinner_button( ButtonType button_type, ncplane* plane, Rect &rect, std::string text ) {
+SpinnerButton construct_spinner_button( ButtonType button_type, ncplane* plane, Rect &rect, std::string text, UiInteractable interactable ) {
 	
 	SpinnerButton button = {
 		.rect = rect,
 		.plane = plane,
 		.text_display = text,
-		.button_type = button_type
+		.button_type = button_type,
+		.button = interactable
 	};
 
 	return button;
@@ -593,8 +595,8 @@ std::vector<SpinnerButton> build_ticker_buttons( SpinnerLayout &spinner_layout, 
 		} 
 
 		ncplane *spinner_button_plane = build_ncplane( ticker_rect, "spinner_ticker_component", screen );
-
-		buttons.push_back( construct_spinner_button( ButtonType::ticker, spinner_button_plane, ticker_rect, ticker_text ) );
+		UiInteractable spinner_interactable = construct_ui_interactable( { {0,0}, { ticker_rect.size.rows, ticker_rect.size.cols } } , " ", true, [](){} );
+		buttons.push_back( construct_spinner_button( ButtonType::ticker, spinner_button_plane, ticker_rect, ticker_text, spinner_interactable ) );
 
 	}
 
@@ -640,8 +642,8 @@ std::vector<SpinnerButton> build_amount_displays( Rect &decrement_ticker_rect, S
 		}
 
 		ncplane *amount_plane = build_ncplane( display_rect, "spinner_amount_component", screen );
-
-		buttons.push_back( construct_spinner_button( ButtonType::amount_display, amount_plane, display_rect, "0") );
+		UiInteractable amount_interactable = construct_ui_interactable( { { 0,0 },{ display_rect.size.rows, display_rect.size.cols } }, "", true, [](){} );
+		buttons.push_back( construct_spinner_button( ButtonType::amount_display, amount_plane, display_rect, "0", amount_interactable) );
 
 	}
 
@@ -815,6 +817,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 		//draw spinner 
 
 		if ( drying_screen.drying_amount_popup.show_amount_spinner ) {
+
 			int amount_display_count = 0;
 
 			for ( auto& it : drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
@@ -823,9 +826,11 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 				switch( it.button_type ){
 
 					case( ButtonType::ticker ):{
+
 						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 150,150,150 ) );
 						ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols , static_cast<int>( it.text_display.length() ) ), it.text_display.c_str() );
 						break;
+
 					}
 					case( ButtonType::amount_display ):{
 
@@ -835,7 +840,6 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( it.text_display.length() + layout.popup.spinner_layout.text.display_preamble.length() + layout.popup.spinner_layout.text.unit_text.length() ) ), ( layout.popup.spinner_layout.text.display_preamble + it.text_display + layout.popup.spinner_layout.text.unit_text ).c_str() );
 						} else {
 							ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
-
 							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( it.text_display.length() ) ), it.text_display.c_str() );
 						}
 
