@@ -49,6 +49,9 @@ struct DryingSlotLayout{
 struct SpinnerText{
 	std::string increment = "+";
 	std::string decrement = "-";
+	std::string display_preamble = "Have: ";
+	std::string unit_text = "g";
+
 };
 
 struct SpinnerLayout{
@@ -599,6 +602,54 @@ std::vector<SpinnerButton> build_ticker_buttons( SpinnerLayout &spinner_layout, 
 
 }
 
+std::vector<SpinnerButton> build_amount_displays( Rect &decrement_ticker_rect, SpinnerLayout &spinner_layout, ncplane *screen ) {
+
+	std::vector<SpinnerButton> buttons;
+
+	Rect display_rect;
+
+	for( int l = 0; l < spinner_layout.display_count; l++ ) {
+
+		display_rect = {
+
+			.position = {
+				.y = decrement_ticker_rect.position.y,
+				.x = decrement_ticker_rect.position.x + decrement_ticker_rect.size.cols
+			},
+
+			.size = spinner_layout.amount_display_size
+
+		};
+
+		if ( l != 0 ) {
+
+			display_rect = {
+
+				.position = {
+					.y = decrement_ticker_rect.position.y + decrement_ticker_rect.size.rows,
+					.x = decrement_ticker_rect.position.x
+				},
+
+				.size = {
+					.rows = spinner_layout.amount_display_size.rows - 2,
+					.cols = spinner_layout.amount_display_size.cols + (decrement_ticker_rect.size.cols * 2)
+				}
+
+			};
+
+		}
+
+		ncplane *amount_plane = build_ncplane( display_rect, "spinner_amount_component", screen );
+
+		buttons.push_back( construct_spinner_button( ButtonType::amount_display, amount_plane, display_rect, "0") );
+
+	}
+
+	return buttons;
+
+}
+
+
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
 
 	init_drying_slots( drying_screen, screen );
@@ -622,9 +673,7 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 				std::vector<SpinnerButton> ticker_buttons = build_ticker_buttons( spinner_layout, screen );
 
 				for ( SpinnerButton &button : ticker_buttons ) {
-
 					spinner.spinner_buttons.push_back( button );
-
 				}
 
 				break;
@@ -632,62 +681,18 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 
 			case( ButtonType::amount_display ):{
 
-				std::vector<SpinnerButton> buttons;
-
 				size_t spinner_button_vec_size = spinner.spinner_buttons.size();
 
 				for ( size_t k = 0; k < spinner_button_vec_size; k ++ ) {
 
-					SpinnerButton &element = spinner.spinner_buttons.at( k );
+					SpinnerButton element = spinner.spinner_buttons.at( k );
 
-					if ( element.button_type == ButtonType::ticker ) {
+					if ( element.button_type == ButtonType::ticker && element.text_display == spinner_layout.text.decrement ) {
 
-						if ( element.text_display == spinner_layout.text.decrement ) {
-
-							Rect &plus_ticker_rect = element.rect;
-
-							for( size_t l = 0; l < spinner_layout.display_count; l++ ) {
-
-								spinner_button.rect = {
-
-									.position = {
-										.y = plus_ticker_rect.position.y,
-										.x = plus_ticker_rect.position.x + plus_ticker_rect.size.cols
-									},
-
-									.size = spinner_layout.amount_display_size
-
-								};
-
-								if ( l != 0 ) {
-
-									spinner_button.rect = {
-
-										.position = {
-											.y = plus_ticker_rect.position.y + plus_ticker_rect.size.rows,
-											.x = plus_ticker_rect.position.x
-										},
-
-										.size = {
-											.rows = spinner_layout.amount_display_size.rows - 2,
-											.cols = spinner_layout.amount_display_size.cols + (plus_ticker_rect.size.cols * 2)
-										}
-
-									};
-
-
-								}
-
-								ncplane *amount_plane = build_ncplane( spinner_button.rect, "spinner_amount_component", screen );
-
-								spinner_button.plane = amount_plane;
-								buttons.push_back( spinner_button );
-							}
-
-						}
-
-						for ( SpinnerButton &button : buttons ) {
-							spinner.spinner_buttons.push_back( button );
+						std::vector<SpinnerButton> amount_displays = build_amount_displays( element.rect, spinner_layout, screen );
+						
+						for ( SpinnerButton &display : amount_displays ) {
+							spinner.spinner_buttons.push_back( display );
 						}
 
 					}
@@ -695,12 +700,13 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 				}
 
 				break;
+
 			}
 
 			case( ButtonType::enum_max ):{
 				break;
 			}
-			
+
 		}
 
 	}
@@ -775,7 +781,7 @@ void clear_popup( DryingScreen &drying_screen ) {
 }
 
 void draw_drying_screen( DryingScreen &drying_screen ) {
-	
+	DryingScreenLayout &layout = drying_screen.layout;
 	//draw rack slots
 	draw_drying_rack( drying_screen );
 
@@ -809,17 +815,32 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 		//draw spinner 
 
 		if ( drying_screen.drying_amount_popup.show_amount_spinner ) {
+			int amount_display_count = 0;
 
 			for ( auto& it : drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
+
 
 				switch( it.button_type ){
 
 					case( ButtonType::ticker ):{
 						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 150,150,150 ) );
+						ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols , static_cast<int>( it.text_display.length() ) ), it.text_display.c_str() );
 						break;
 					}
 					case( ButtonType::amount_display ):{
-						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 255, 150 ) );
+
+						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 120, 120, 200 ) );
+
+						if ( amount_display_count != 0 ) {
+							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( it.text_display.length() + layout.popup.spinner_layout.text.display_preamble.length() + layout.popup.spinner_layout.text.unit_text.length() ) ), ( layout.popup.spinner_layout.text.display_preamble + it.text_display + layout.popup.spinner_layout.text.unit_text ).c_str() );
+						} else {
+							ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
+
+							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( it.text_display.length() ) ), it.text_display.c_str() );
+						}
+
+						amount_display_count ++;
+
 						break;
 					}
 					case( ButtonType::enum_max ):{
