@@ -162,7 +162,8 @@ struct DropDownMenu{
 };
 enum ButtonType : size_t {
 	ticker,
-	amount_display,
+	spinner_amount_display,
+	item_display,
 	enum_max
 };
 struct SpinnerButton{
@@ -172,18 +173,25 @@ struct SpinnerButton{
 	ButtonType button_type = ButtonType::ticker;
 	UiInteractable button;
 };
-
+struct TextDisplay {
+	Rect rect;
+	ncplane *plane;
+	std::string text;
+}; 
 struct AmountSpinner{
 	float amount = 0.0f;
+	size_t ticker_display_index = 0;
 	Rect rect;
+	TextDisplay selected_text_display;
 	std::vector<SpinnerButton> spinner_buttons;
+
 };
 struct DryingPopup{
 	ncplane *background;
 	DropDownMenu drop_down_menu;
 	AmountSpinner amount_spinner;
 	bool show_drop_down = false;
-	bool show_amount_spinner = true; 
+	bool show_amount_spinner = false; 
 	std::vector<PopupInteractable> interactable_components;
 };
 struct DryingSlotSelection{
@@ -643,7 +651,7 @@ std::vector<SpinnerButton> build_amount_displays( Rect &decrement_ticker_rect, S
 
 		ncplane *amount_plane = build_ncplane( display_rect, "spinner_amount_component", screen );
 		UiInteractable amount_interactable = construct_ui_interactable( { { 0,0 },{ display_rect.size.rows, display_rect.size.cols } }, "", true, [](){} );
-		buttons.push_back( construct_spinner_button( ButtonType::amount_display, amount_plane, display_rect, "0", amount_interactable) );
+		buttons.push_back( construct_spinner_button( ButtonType::spinner_amount_display, amount_plane, display_rect, "0", amount_interactable) );
 
 	}
 
@@ -651,6 +659,17 @@ std::vector<SpinnerButton> build_amount_displays( Rect &decrement_ticker_rect, S
 
 }
 
+TextDisplay construct_text_display( Rect rect, ncplane *plane, std::string text ) {
+	
+	TextDisplay text_display = {
+		.rect = rect,
+		.plane = plane,
+		.text = text
+	};
+
+	return text_display;
+
+};
 
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
 
@@ -659,6 +678,7 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 	init_drop_down_menu( player, drying_screen, screen );
 	
 	// TODO: build spinner 
+	// Remember that all planes and components of the spinner button need to be registed to the drying screens initialized planes vector in order to keep the wipe function working! 
 	AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
 	SpinnerLayout& spinner_layout = drying_screen.layout.popup.spinner_layout;
 
@@ -681,21 +701,23 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 				break;
 			}
 
-			case( ButtonType::amount_display ):{
-
+			case( ButtonType::spinner_amount_display ):{
+				
 				size_t spinner_button_vec_size = spinner.spinner_buttons.size();
 
-				for ( size_t k = 0; k < spinner_button_vec_size; k ++ ) {
+				for ( size_t k = 0; k < spinner_button_vec_size; k++ ) {
 
 					SpinnerButton element = spinner.spinner_buttons.at( k );
 
 					if ( element.button_type == ButtonType::ticker && element.text_display == spinner_layout.text.decrement ) {
-
+						
 						std::vector<SpinnerButton> amount_displays = build_amount_displays( element.rect, spinner_layout, screen );
 						
 						for ( SpinnerButton &display : amount_displays ) {
 							spinner.spinner_buttons.push_back( display );
 						}
+
+						spinner.ticker_display_index = i + 1;
 
 					}
 
@@ -705,12 +727,43 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 
 			}
 
+			case( ButtonType::item_display ):{
+
+				auto upper_amount_display = spinner.spinner_buttons[ spinner.spinner_buttons.size() - 2 ];
+
+				assert( upper_amount_display.button_type == ButtonType::spinner_amount_display && "Item being positioned against must be an amount display" );
+
+				Rect display_rect = {
+					.position = upper_amount_display.rect.position,
+					.size = {
+						.rows = 1,
+						.cols = upper_amount_display.rect.size.cols
+					}
+				};
+
+				ncplane* display_plane = build_ncplane( display_rect, "selected_amount_display", screen );
+
+				TextDisplay text_display = construct_text_display( display_rect, display_plane, " " );
+
+				spinner.selected_text_display = text_display;
+
+				break;
+			}
+
 			case( ButtonType::enum_max ):{
 				break;
 			}
 
 		}
 
+	}
+	
+	// add all planes to vector in drying screen; 
+
+	drying_screen.initialized_planes.push_back( spinner.selected_text_display.plane );
+
+	for (SpinnerButton &spinner_button : spinner.spinner_buttons ) {
+		drying_screen.initialized_planes.push_back( spinner_button.plane );
 	}
 
 }
@@ -832,7 +885,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 						break;
 
 					}
-					case( ButtonType::amount_display ):{
+					case( ButtonType::spinner_amount_display ):{
 
 						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 120, 120, 200 ) );
 
@@ -847,6 +900,9 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 						break;
 					}
+					case( ButtonType::item_display ):{
+						break;
+					}
 					case( ButtonType::enum_max ):{
 						break;
 					}
@@ -855,7 +911,12 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 			}
 
+			AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
+			ncplane_set_base( spinner.selected_text_display.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 150, 0 ) );
+			ncplane_putstr_yx( spinner.selected_text_display.plane, calculate_centered( spinner.selected_text_display.rect.size.rows, 1 ), calculate_centered( spinner.selected_text_display.rect.size.cols, spinner.selected_text_display.text.length() ), spinner.selected_text_display.text.c_str() );
+
 		}
+
 
 	} else {
 		clear_popup( drying_screen );

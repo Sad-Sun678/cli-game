@@ -372,17 +372,29 @@ void init_shop_screen_for_ui_manager( UiManager &ui_manager ) {
 	init_shop_screen( ui_manager.shop_screen, ui_manager.shop_screen.root );
 }
 
+void update_spinner_amount_text( DryingScreen &drying_screen ) {
+	AmountSpinner &amount_spinner = drying_screen.drying_amount_popup.amount_spinner;
+	amount_spinner.spinner_buttons.at( amount_spinner.ticker_display_index ).text_display = float_to_string( amount_spinner.amount );
+}
+
+void do_tier_button_on_click( DryingScreen &drying_screen, std::string text ) {
+	drying_screen.drying_amount_popup.amount_spinner.selected_text_display.text = text;
+	drying_screen.drying_amount_popup.show_amount_spinner = true;
+	drying_screen.drying_amount_popup.amount_spinner.amount = 0;
+	update_spinner_amount_text( drying_screen ); 
+}
+
 void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
 
 	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root, player );
 	//init on clicks
 	DryingScreen &drying_screen = ui_manager.drying_screen;
 
-	for ( size_t i = 0; i < ui_manager.drying_screen.drying_racks.size(); i++ ) {
+	for ( size_t i = 0; i < drying_screen.drying_racks.size(); i++ ) {
 
-		for ( size_t j = 0; j < ui_manager.drying_screen.drying_racks.at( i ).slots.size(); j++ ) {
+		for ( size_t j = 0; j < drying_screen.drying_racks.at( i ).slots.size(); j++ ) {
 
-			RackSlot &slot = ui_manager.drying_screen.drying_racks.at( i ).slots.at( j );
+			RackSlot &slot = drying_screen.drying_racks.at( i ).slots.at( j );
 
 			for (size_t k = 0; k < slot.clickable_components.size(); k++ ) {
 
@@ -394,17 +406,34 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 
 	}
 
-	for ( PopupInteractable &popup_interactable : ui_manager.drying_screen.drying_amount_popup.interactable_components ) {
+	for ( PopupInteractable &popup_interactable : drying_screen.drying_amount_popup.interactable_components ) {
 		popup_interactable.button.on_click = [&drying_screen](){ drying_screen.drying_amount_popup.show_drop_down = !drying_screen.drying_amount_popup.show_drop_down; };
 	}
 
-	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items.size(); i++ ) {
+	for ( size_t i = 0; i < drying_screen.drying_amount_popup.drop_down_menu.items.size(); i++ ) {
 
-		DropDownItem &item = ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items.at( i );
+		DropDownItem &item = drying_screen.drying_amount_popup.drop_down_menu.items.at( i );
 		item.button.on_click = [ &drying_screen, i ](){ drying_screen.drying_amount_popup.drop_down_menu.items.at( i ).show_tier_buttons = !drying_screen.drying_amount_popup.drop_down_menu.items.at( i ).show_tier_buttons; };
 
 		for ( TierDisplayButton &tier_button : item.tier_buttons ) {
-			tier_button.button.on_click = [](){};
+			std::string text = player.harvest_vector.at( i ).genetics.name + " " + tier_button.text;
+			tier_button.button.on_click = [ &drying_screen, &tier_button, i ,text ](){ do_tier_button_on_click( drying_screen, text ); };
+		}
+
+	}
+
+	size_t button_index = 0;
+
+	for ( SpinnerButton &spinner_button : drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
+		
+		if ( spinner_button.button_type == ButtonType::ticker ) {
+
+			if ( spinner_button.text_display == drying_screen.layout.popup.spinner_layout.text.increment ) {
+				spinner_button.button.on_click = [ &drying_screen, button_index ](){ if (drying_screen.drying_amount_popup.amount_spinner.amount >= 0 ) {drying_screen.drying_amount_popup.amount_spinner.amount += 1; update_spinner_amount_text( drying_screen );} };
+			} else {
+				spinner_button.button.on_click = [ &drying_screen ](){ if ( drying_screen.drying_amount_popup.amount_spinner.amount > 0 ) drying_screen.drying_amount_popup.amount_spinner.amount -= 1; update_spinner_amount_text( drying_screen ); };
+			}
+			
 		}
 
 	}

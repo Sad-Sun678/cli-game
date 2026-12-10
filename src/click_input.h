@@ -87,24 +87,33 @@ void add_shop_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &ta
 
 }
 void add_drying_rack_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	ClickTarget target;
+
 	for(size_t i = 0; i < ui_manager.drying_screen.drying_racks.at(ui_manager.drying_screen.selected_rack).slots.size(); i++){
+
 		for( auto& button : ui_manager.drying_screen.drying_racks.at( ui_manager.drying_screen.selected_rack ).slots.at( i ).clickable_components ) {
-			ClickTarget target;
+
 			target.button = &button.button;
+
 			for( ncplane* &plane : ui_manager.drying_screen.drying_racks.at( ui_manager.drying_screen.selected_rack ).slots.at( i ).component_plane_ptrs ){
 				target.plane = plane;
 				targets.push_back( target );
 			}
+
 		}
+
 	}
+
 }
 void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+	ClickTarget target;
 
 	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.interactable_components.size(); i++ ) {
 
 		PopupInteractable &interactable = ui_manager.drying_screen.drying_amount_popup.interactable_components.at( i );
 
-		ClickTarget target = {
+		target = {
 			.plane = interactable.plane,
 			.button = &interactable.button
 		};
@@ -112,6 +121,17 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 		targets.push_back( target );
 
 	}
+
+	for( SpinnerButton &spinner_button : ui_manager.drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
+
+		target = {
+			.plane = spinner_button.plane,
+			.button = &spinner_button.button
+		};
+
+		targets.push_back( target );
+
+	} 
 
 }
 
