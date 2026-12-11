@@ -37,7 +37,12 @@ enum class Lifecycle{
 	flowering,
 	harvest,
 };
-
+enum class DryingStage{
+	wet,
+	drying,
+	dried,
+	cured
+};
 struct Genetics{
 	float growth_mult = 1.0f;
 	float grow_time = 100.0f;
@@ -72,6 +77,7 @@ struct Flower {
 	int tier = 3; 
 	int quantity = 0;
 	FlowerType flower_type;
+	DryingStage drying_stage = DryingStage::wet;
 };
 struct Harvest {
 	Genetics genetics;

@@ -377,11 +377,22 @@ void update_spinner_amount_text( DryingScreen &drying_screen ) {
 	amount_spinner.spinner_buttons.at( amount_spinner.ticker_display_index ).text_display = float_to_string( amount_spinner.amount );
 }
 
-void do_tier_button_on_click( DryingScreen &drying_screen, std::string text ) {
+void do_tier_button_on_click( DryingScreen &drying_screen, std::string text, size_t harvest_index, size_t tier_index, Player &player ) {
+	//TODO: refactor this into a list of seperate functions
+
+	//Heres one 
 	drying_screen.drying_amount_popup.amount_spinner.selected_text_display.text = text;
 	drying_screen.drying_amount_popup.show_amount_spinner = true;
 	drying_screen.drying_amount_popup.amount_spinner.amount = 0;
 	update_spinner_amount_text( drying_screen ); 
+
+	//Heres another  
+	SelectedItem selected_item;
+	selected_item.inventory_index = harvest_index;
+	selected_item.tier_index = tier_index;
+	selected_item.quantity = static_cast<float>( player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).quantity );
+	drying_screen.drying_amount_popup.amount_spinner.selected_item = selected_item;
+
 }
 
 void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
@@ -417,7 +428,7 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 
 		for ( TierDisplayButton &tier_button : item.tier_buttons ) {
 			std::string text = player.harvest_vector.at( i ).genetics.name + " " + tier_button.text;
-			tier_button.button.on_click = [ &drying_screen, &tier_button, i ,text ](){ do_tier_button_on_click( drying_screen, text ); };
+			tier_button.button.on_click = [ &drying_screen, &tier_button, i ,text, &player ](){ do_tier_button_on_click( drying_screen, text, i, tier_button.index, player ); };
 		}
 
 	}

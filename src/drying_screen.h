@@ -125,6 +125,7 @@ struct RackSlot{
 	std::vector<Rect> component_rects = {};
 	std::vector<ncplane*> component_plane_ptrs = {};
 	std::vector<RackSlotClickableComponent> clickable_components = {};
+	float max_weight = 125.0f; 
 	size_t parent_rack_index = 0;
 	size_t slot_index = 0;
 };
@@ -142,6 +143,7 @@ struct PopupInteractable{
 	UiInteractable button;
 };
 struct TierDisplayButton{
+	size_t index;
 	std::string text;
 	Rect rect;
 	ncplane* plane;
@@ -178,12 +180,18 @@ struct TextDisplay {
 	ncplane *plane;
 	std::string text;
 }; 
+struct SelectedItem{
+	size_t inventory_index  = 0;
+	size_t tier_index = 0;
+	float quantity = 0;
+};
 struct AmountSpinner{
 	float amount = 0.0f;
 	size_t ticker_display_index = 0;
 	Rect rect;
 	TextDisplay selected_text_display;
 	std::vector<SpinnerButton> spinner_buttons;
+	SelectedItem selected_item;
 
 };
 struct DryingPopup{
@@ -425,9 +433,10 @@ void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
 
 // ---- Drop-down setup ----
 
-TierDisplayButton construct_tier_button( std::string text, Rect rect, ncplane *plane, UiInteractable &button ) {
+TierDisplayButton construct_tier_button( std::string text, Rect rect, ncplane *plane, UiInteractable &button, size_t index ) {
 	
 	TierDisplayButton tier_button = {
+		.index = index,
 		.text = text,
 		.rect = rect,
 		.plane = plane,
@@ -443,9 +452,9 @@ std::vector<TierDisplayButton> construct_tier_display_buttons( std::vector<Flowe
 	std::vector<TierDisplayButton> tier_display_buttons;
 
 	int x_offset = 0;
-
+	
 	for ( size_t i = 0; i < flowers.size(); i++ ) {
-
+		
 		Flower &flower = flowers.at( i );
 
 		std::string tier_text = "t" + std::to_string( flower.tier ); 
@@ -462,7 +471,7 @@ std::vector<TierDisplayButton> construct_tier_display_buttons( std::vector<Flowe
 
 		UiInteractable button = construct_ui_interactable( { {0,0}, layout.popup.tier_display_size }, "tier_label", true, [](){} );
 
-		tier_display_buttons.push_back( construct_tier_button( tier_text, tier_rect, plane, button ) );
+		tier_display_buttons.push_back( construct_tier_button( tier_text, tier_rect, plane, button , i ) );
 
 		x_offset += layout.popup.tier_display_size.cols + layout.popup.tier_button_gap;
 
@@ -875,7 +884,6 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 			for ( auto& it : drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
 
-
 				switch( it.button_type ){
 
 					case( ButtonType::ticker ):{
@@ -890,10 +898,17 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 120, 120, 200 ) );
 
 						if ( amount_display_count != 0 ) {
-							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( it.text_display.length() + layout.popup.spinner_layout.text.display_preamble.length() + layout.popup.spinner_layout.text.unit_text.length() ) ), ( layout.popup.spinner_layout.text.display_preamble + it.text_display + layout.popup.spinner_layout.text.unit_text ).c_str() );
+		
+							std::string text = layout.popup.spinner_layout.text.display_preamble + float_to_string( drying_screen.drying_amount_popup.amount_spinner.selected_item.quantity ) + layout.popup.spinner_layout.text.unit_text;
+							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( text.length() ) ),  text.c_str() );
+
 						} else {
+
 							ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
-							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( it.text_display.length() ) ), it.text_display.c_str() );
+							std::string slot_capacity = float_to_string( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_rack ).max_weight );
+							std::string display_text = it.text_display + " /" + slot_capacity;
+							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( display_text.length() ) ), display_text.c_str() );
+
 						}
 
 						amount_display_count ++;
@@ -913,10 +928,9 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 			AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
 			ncplane_set_base( spinner.selected_text_display.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 150, 0 ) );
-			ncplane_putstr_yx( spinner.selected_text_display.plane, calculate_centered( spinner.selected_text_display.rect.size.rows, 1 ), calculate_centered( spinner.selected_text_display.rect.size.cols, spinner.selected_text_display.text.length() ), spinner.selected_text_display.text.c_str() );
+			ncplane_putstr_yx( spinner.selected_text_display.plane, calculate_centered( spinner.selected_text_display.rect.size.rows, 1 ), calculate_centered( spinner.selected_text_display.rect.size.cols, static_cast<int>( spinner.selected_text_display.text.length() ) ), spinner.selected_text_display.text.c_str() );
 
 		}
-
 
 	} else {
 		clear_popup( drying_screen );
