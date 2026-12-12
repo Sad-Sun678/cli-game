@@ -79,6 +79,8 @@ struct DryingPopupLayout{
 	int selection_rect_y_offset = 2;
 	int inventory_slot_gap = 1;
 	int tier_button_gap = 1;
+	int submit_button_rows = 3;
+
 	Size selection_rect_size = {
 		.rows = 3,
 		.cols = 45
@@ -126,6 +128,8 @@ struct RackSlot{
 	std::vector<ncplane*> component_plane_ptrs = {};
 	std::vector<RackSlotClickableComponent> clickable_components = {};
 	float max_weight = 125.0f; 
+	float current_weight = 0.0f;
+	std::vector<Flower> contents = {};
 	size_t parent_rack_index = 0;
 	size_t slot_index = 0;
 };
@@ -166,6 +170,7 @@ enum ButtonType : size_t {
 	ticker,
 	spinner_amount_display,
 	item_display,
+	submit,
 	enum_max
 };
 struct SpinnerButton{
@@ -183,10 +188,12 @@ struct TextDisplay {
 struct SelectedItem{
 	size_t inventory_index  = 0;
 	size_t tier_index = 0;
-	float quantity = 0;
+	float total_weight = 0;
+	float single_item_weight = 0;
 };
 struct AmountSpinner{
-	float amount = 0.0f;
+	int amount = 0.0f;
+	float total_weight = 0;
 	size_t ticker_display_index = 0;
 	Rect rect;
 	TextDisplay selected_text_display;
@@ -759,6 +766,45 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 				break;
 			}
 
+			case( ButtonType::submit ):{
+				
+				SpinnerButton lower_display;
+				SpinnerButton submit_button; 
+
+				for( SpinnerButton component : spinner.spinner_buttons ) {
+					
+					if ( component.button_type == ButtonType::spinner_amount_display )
+					{
+						lower_display = component;
+					}
+
+				}
+
+				Rect submit_rect = {
+
+					.position = {
+						.y = lower_display.rect.position.y + lower_display.rect.size.rows,
+						.x = lower_display.rect.position.x
+					},
+					.size = {
+						.rows = drying_screen.layout.popup.submit_button_rows,
+						.cols = lower_display.rect.size.cols
+					}
+
+				};
+
+				ncplane *submit_plane = build_ncplane( submit_rect, "submit_plane", screen );
+
+				submit_button.button_type = ButtonType::submit;
+				submit_button.plane = submit_plane;
+				submit_button.text_display = "submit";
+				submit_button.button = construct_ui_interactable( { {0,0},submit_rect.size}, "", true, [](){} );
+				submit_button.rect = submit_rect;
+				spinner.spinner_buttons.push_back( submit_button );
+				
+
+			}
+
 			case( ButtonType::enum_max ):{
 				break;
 			}
@@ -899,13 +945,13 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 						if ( amount_display_count != 0 ) {
 		
-							std::string text = layout.popup.spinner_layout.text.display_preamble + float_to_string( drying_screen.drying_amount_popup.amount_spinner.selected_item.quantity ) + layout.popup.spinner_layout.text.unit_text;
+							std::string text = layout.popup.spinner_layout.text.display_preamble + float_to_string( drying_screen.drying_amount_popup.amount_spinner.selected_item.total_weight ) + layout.popup.spinner_layout.text.unit_text;
 							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( text.length() ) ),  text.c_str() );
 
 						} else {
 
 							ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
-							std::string slot_capacity = float_to_string( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_rack ).max_weight );
+							std::string slot_capacity = float_to_string( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_rack ).max_weight  - drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_rack ).current_weight );
 							std::string display_text = it.text_display + " /" + slot_capacity;
 							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( display_text.length() ) ), display_text.c_str() );
 
@@ -916,6 +962,12 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 						break;
 					}
 					case( ButtonType::item_display ):{
+						break;
+					}
+					case( ButtonType::submit ):{
+						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
+						ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>(it.text_display.length() ) ), it.text_display.c_str() );
+
 						break;
 					}
 					case( ButtonType::enum_max ):{

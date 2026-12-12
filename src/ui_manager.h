@@ -374,7 +374,7 @@ void init_shop_screen_for_ui_manager( UiManager &ui_manager ) {
 
 void update_spinner_amount_text( DryingScreen &drying_screen ) {
 	AmountSpinner &amount_spinner = drying_screen.drying_amount_popup.amount_spinner;
-	amount_spinner.spinner_buttons.at( amount_spinner.ticker_display_index ).text_display = float_to_string( amount_spinner.amount );
+	amount_spinner.spinner_buttons.at( amount_spinner.ticker_display_index ).text_display = float_to_string( drying_screen.drying_amount_popup.amount_spinner.total_weight );
 }
 
 void do_tier_button_on_click( DryingScreen &drying_screen, std::string text, size_t harvest_index, size_t tier_index, Player &player ) {
@@ -390,11 +390,19 @@ void do_tier_button_on_click( DryingScreen &drying_screen, std::string text, siz
 	SelectedItem selected_item;
 	selected_item.inventory_index = harvest_index;
 	selected_item.tier_index = tier_index;
-	selected_item.quantity = static_cast<float>( player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).quantity );
+	selected_item.total_weight = static_cast<float>( player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).quantity ) * player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).size;
+	selected_item.single_item_weight = static_cast<float>( player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).size );
 	drying_screen.drying_amount_popup.amount_spinner.selected_item = selected_item;
 
 }
-
+void put_contents_in_slot( DryingScreen &drying_screen, Player &player ) {
+	// Flower flower_selection;
+	// flower_selection = player.harvest_vector.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.inventory_index ).flowers.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.tier_index );
+	// flower_selection.quantity = 
+	
+	drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index ).contents.push_back( player.harvest_vector.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.inventory_index ).flowers.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.tier_index ) );
+	// need to remove amount from player vec 	
+}
 void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
 
 	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root, player );
@@ -440,11 +448,15 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 		if ( spinner_button.button_type == ButtonType::ticker ) {
 
 			if ( spinner_button.text_display == drying_screen.layout.popup.spinner_layout.text.increment ) {
-				spinner_button.button.on_click = [ &drying_screen, button_index ](){ if (drying_screen.drying_amount_popup.amount_spinner.amount >= 0 ) {drying_screen.drying_amount_popup.amount_spinner.amount += 1; update_spinner_amount_text( drying_screen );} };
+				spinner_button.button.on_click = [ &drying_screen, button_index ](){ if ( drying_screen.drying_amount_popup.amount_spinner.total_weight < drying_screen.drying_amount_popup.amount_spinner.selected_item.total_weight && drying_screen.drying_amount_popup.amount_spinner.amount >= 0 && drying_screen.drying_amount_popup.amount_spinner.total_weight < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index ).max_weight ) { drying_screen.drying_amount_popup.amount_spinner.amount += 1; drying_screen.drying_amount_popup.amount_spinner.total_weight = drying_screen.drying_amount_popup.amount_spinner.amount * drying_screen.drying_amount_popup.amount_spinner.selected_item.single_item_weight; update_spinner_amount_text( drying_screen );} };
 			} else {
-				spinner_button.button.on_click = [ &drying_screen ](){ if ( drying_screen.drying_amount_popup.amount_spinner.amount > 0 ) drying_screen.drying_amount_popup.amount_spinner.amount -= 1; update_spinner_amount_text( drying_screen ); };
+				spinner_button.button.on_click = [ &drying_screen ](){ if ( drying_screen.drying_amount_popup.amount_spinner.amount > 0 ) drying_screen.drying_amount_popup.amount_spinner.amount -= 1; drying_screen.drying_amount_popup.amount_spinner.total_weight = drying_screen.drying_amount_popup.amount_spinner.amount * drying_screen.drying_amount_popup.amount_spinner.selected_item.single_item_weight; update_spinner_amount_text( drying_screen ); };
 			}
 			
+		}
+
+		if ( spinner_button.button_type == ButtonType::submit ) {
+			spinner_button.button.on_click = [&drying_screen, &player](){  put_contents_in_slot( drying_screen, player ); };
 		}
 
 	}

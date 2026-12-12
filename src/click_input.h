@@ -121,7 +121,7 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 		targets.push_back( target );
 
 	}
-
+	// TODO: Split thte spinner button loop into its own add click target function
 	for( SpinnerButton &spinner_button : ui_manager.drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
 
 		target = {
