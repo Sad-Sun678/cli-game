@@ -192,7 +192,7 @@ struct SelectedItem{
 	float single_item_weight = 0;
 };
 struct AmountSpinner{
-	int amount = 0.0f;
+	int amount = 0;
 	float total_weight = 0;
 	size_t ticker_display_index = 0;
 	Rect rect;
@@ -951,7 +951,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 						} else {
 
 							ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
-							std::string slot_capacity = float_to_string( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_rack ).max_weight  - drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_rack ).current_weight );
+							std::string slot_capacity = float_to_string( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index ).max_weight  - drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index).current_weight );
 							std::string display_text = it.text_display + " /" + slot_capacity;
 							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( display_text.length() ) ), display_text.c_str() );
 
