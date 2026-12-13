@@ -70,6 +70,10 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 
 			case( GameScreens::drying ) : {
 				wipe_drying_screen( ui_manager );
+				if( ui_manager.drying_screen.drying_amount_popup.drop_down_menu.needs_refresh ) {
+					init_drop_down_menu( player, ui_manager.drying_screen, ui_manager.drying_screen.root );
+					init_drop_down_menu_on_clicks( ui_manager.drying_screen, player );
+				}
 				draw_drying_screen( ui_manager.drying_screen );
 				break;
 			}

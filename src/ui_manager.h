@@ -397,27 +397,52 @@ void do_tier_button_on_click( DryingScreen &drying_screen, std::string text, siz
 	drying_screen.drying_amount_popup.amount_spinner.selected_item = selected_item;
 
 }
-void put_contents_in_slot( DryingScreen &drying_screen, Player &player ) {
-	// Flower flower_selection;
-	// flower_selection = player.harvest_vector.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.inventory_index ).flowers.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.tier_index );
-	// flower_selection.quantity = 
-	
-	drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index ).contents.push_back( player.harvest_vector.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.inventory_index ).flowers.at( drying_screen.drying_amount_popup.amount_spinner.selected_item.tier_index ) );
-	// need to remove amount from player vec 	
+void put_flowers_in_drying_slot( RackSlot &drying_slot, Flower flower, int quantity ) {
+	flower.quantity = quantity;
+	drying_slot.contents.push_back( flower );
+
+}
+
+void submit_contents( DryingScreen &drying_screen, Player &player ) {
+
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack).slots.at(drying_screen.selected_slot.slot_index);
+	AmountSpinner &amount_spinner = drying_screen.drying_amount_popup.amount_spinner;
+	Flower &selected_flower = player.harvest_vector.at( amount_spinner.selected_item.inventory_index ).flowers.at( amount_spinner.selected_item.tier_index );
+	std::vector<Flower> &player_inventory = player.harvest_vector.at( amount_spinner.selected_item.inventory_index ).flowers;
+
+	if ( amount_spinner.amount != 0 ) {
+
+		put_flowers_in_drying_slot( selected_slot, selected_flower, amount_spinner.amount );
+		// need to remove amount from player vec 
+		if ( selected_flower.quantity - amount_spinner.amount > 0 ) {
+			selected_flower.quantity -= amount_spinner.amount; 
+		} else {
+			player_inventory.erase( player_inventory.begin() + amount_spinner.selected_item.tier_index );
+		}
+		// set flag for rebuild of spinner 
+		drying_screen.drying_amount_popup.drop_down_menu.needs_refresh = true;
+
+		// clean up spinner 
+		amount_spinner.total_weight = 0;
+		amount_spinner.amount = 0;
+		update_spinner_amount_text( drying_screen );
+		drying_screen.drying_amount_popup.show_amount_spinner = false;
+	}
+
 }
 bool has_stock_left_to_add( float spinner_current_weight, float amount_in_inventory ) {
 	// does the player have more buds than the spinner has queued ?
 	return ( spinner_current_weight < amount_in_inventory );
 
 }
-bool spinner_weight_not_at_slot_max(float spinner_current_weight, float slot_max_weight ) {
+bool spinner_weight_not_at_slot_max(float spinner_current_weight, float slot_remaining_weight ) {
 	// is the spinners weight under the number passed in ?
-	return spinner_current_weight < slot_max_weight;
+	return spinner_current_weight < slot_remaining_weight;
 
 }
-bool spinner_can_fit_one_more_item( float spinner_current_weight, float slot_max_weight, float item_size ) {
+bool spinner_can_fit_one_more_item( float spinner_current_weight, float slot_remaining_weight, float item_size ) {
 	// if one more bud were added would the spinners weight be at or under the number passed in
-	return spinner_current_weight + item_size <= slot_max_weight;
+	return spinner_current_weight + item_size <= slot_remaining_weight;
 
 }
 bool spinner_can_increment( DryingScreen &drying_screen ) {
@@ -425,7 +450,7 @@ bool spinner_can_increment( DryingScreen &drying_screen ) {
 	AmountSpinner &amount_spinner = drying_screen.drying_amount_popup.amount_spinner;
 	SelectedItem &selected_item = amount_spinner.selected_item;
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
-	float allowed_weight = selected_slot.max_weight - selected_slot.current_weight;
+	float allowed_weight = selected_slot.max_weight - calculate_slot_current_weight( selected_slot );
 
 	return has_stock_left_to_add( amount_spinner.total_weight, selected_item.total_weight ) && spinner_weight_not_at_slot_max( amount_spinner.total_weight, allowed_weight ) && spinner_can_fit_one_more_item( amount_spinner.total_weight, allowed_weight, selected_item.single_item_weight );
 
@@ -433,7 +458,6 @@ bool spinner_can_increment( DryingScreen &drying_screen ) {
 bool spinner_amount_above_zero( int amount_spinner_amount ) {
 	return amount_spinner_amount > 0;
 }
-
 bool spinner_can_decrement( DryingScreen &drying_screen ) {
 	return spinner_amount_above_zero( drying_screen.drying_amount_popup.amount_spinner.amount );
 }
@@ -447,6 +471,21 @@ void increment_spinner( AmountSpinner &amount_spinner ) {
 void decrement_spinner( AmountSpinner &amount_spinner ) {
 	amount_spinner.amount -= 1;
 	amount_spinner.total_weight = calculate_weight( amount_spinner.amount, amount_spinner.selected_item.single_item_weight );
+}
+void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player ) {
+
+	for ( size_t i = 0; i < drying_screen.drying_amount_popup.drop_down_menu.items.size(); i++ ) {
+
+		DropDownItem &item = drying_screen.drying_amount_popup.drop_down_menu.items.at( i );
+		item.button.on_click = [ &drying_screen, i ](){ drying_screen.drying_amount_popup.drop_down_menu.items.at( i ).show_tier_buttons = !drying_screen.drying_amount_popup.drop_down_menu.items.at( i ).show_tier_buttons; };
+
+		for ( TierDisplayButton &tier_button : item.tier_buttons ) {
+			std::string text = player.harvest_vector.at( i ).genetics.name + " " + tier_button.text;
+			tier_button.button.on_click = [ &drying_screen, &tier_button, i ,text, &player ](){ do_tier_button_on_click( drying_screen, text, i, tier_button.index, player ); };
+		}
+
+	}
+
 }
 void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
 
@@ -474,17 +513,7 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 		popup_interactable.button.on_click = [&drying_screen](){ drying_screen.drying_amount_popup.show_drop_down = !drying_screen.drying_amount_popup.show_drop_down; };
 	}
 
-	for ( size_t i = 0; i < drying_screen.drying_amount_popup.drop_down_menu.items.size(); i++ ) {
-
-		DropDownItem &item = drying_screen.drying_amount_popup.drop_down_menu.items.at( i );
-		item.button.on_click = [ &drying_screen, i ](){ drying_screen.drying_amount_popup.drop_down_menu.items.at( i ).show_tier_buttons = !drying_screen.drying_amount_popup.drop_down_menu.items.at( i ).show_tier_buttons; };
-
-		for ( TierDisplayButton &tier_button : item.tier_buttons ) {
-			std::string text = player.harvest_vector.at( i ).genetics.name + " " + tier_button.text;
-			tier_button.button.on_click = [ &drying_screen, &tier_button, i ,text, &player ](){ do_tier_button_on_click( drying_screen, text, i, tier_button.index, player ); };
-		}
-
-	}
+	init_drop_down_menu_on_clicks( drying_screen, player );
 
 	size_t button_index = 0;
 
@@ -501,7 +530,7 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 		}
 
 		if ( spinner_button.button_type == ButtonType::submit ) {
-			spinner_button.button.on_click = [&drying_screen, &player](){ put_contents_in_slot( drying_screen, player ); };
+			spinner_button.button.on_click = [&drying_screen, &player](){ submit_contents( drying_screen, player ); };
 		}
 
 	}
@@ -592,5 +621,10 @@ void wipe_drying_screen( UiManager &ui_manager ) {
 		wipe_plane( plane );
 
 	}
+
+	for ( ncplane *menu_plane : drying_screen.drying_amount_popup.drop_down_menu.planes ) {
+		wipe_plane( menu_plane );
+	}
+
 
 }

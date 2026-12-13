@@ -128,7 +128,6 @@ struct RackSlot{
 	std::vector<ncplane*> component_plane_ptrs = {};
 	std::vector<RackSlotClickableComponent> clickable_components = {};
 	float max_weight = 125.0f; 
-	float current_weight = 0.0f;
 	std::vector<Flower> contents = {};
 	size_t parent_rack_index = 0;
 	size_t slot_index = 0;
@@ -164,6 +163,7 @@ struct DropDownItem{
 };
 struct DropDownMenu{
 	std::vector<DropDownItem> items = {};
+	std::vector<ncplane*> planes = {};
 	bool needs_refresh = false;
 };
 enum ButtonType : size_t {
@@ -199,6 +199,8 @@ struct AmountSpinner{
 	TextDisplay selected_text_display;
 	std::vector<SpinnerButton> spinner_buttons;
 	SelectedItem selected_item;
+	bool needs_rebuild = false;
+
 
 };
 struct DryingPopup{
@@ -543,20 +545,26 @@ DropDownItem build_drop_down_menu_item( DryingScreen &drying_screen, size_t inde
 }
 
 void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *screen ) {
+	if ( !drying_screen.drying_amount_popup.drop_down_menu.planes.empty() ) {
 
+		for ( ncplane* plane : drying_screen.drying_amount_popup.drop_down_menu.planes ) {
+			ncplane_destroy( plane );
+		}
+
+	}
 	DropDownMenu menu; 
 	size_t player_harvest_size = player.harvest_vector.size();
 
-	if( !player.harvest_vector.empty() ) {
+	if ( !player.harvest_vector.empty() ) {
 
 		for ( size_t i = 0; i < player_harvest_size; i++ ) {
 
 			DropDownItem item = build_drop_down_menu_item( drying_screen, i, screen, player );
 			menu.items.push_back( item );
-			drying_screen.initialized_planes.push_back( item.plane );
+			menu.planes.push_back( item.plane );
 
 			for ( TierDisplayButton &tier_button : item.tier_buttons ) {
-				drying_screen.initialized_planes.push_back( tier_button.plane );
+				menu.planes.push_back( tier_button.plane );
 			}
 
 		}
@@ -686,17 +694,7 @@ TextDisplay construct_text_display( Rect rect, ncplane *plane, std::string text 
 	return text_display;
 
 };
-
-void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
-
-	init_drying_slots( drying_screen, screen );
-	init_popup( drying_screen, screen );
-	init_drop_down_menu( player, drying_screen, screen );
-	
-	// TODO: build spinner 
-	// Remember that all planes and components of the spinner button need to be registed to the drying screens initialized planes vector in order to keep the wipe function working! 
-	AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
-	SpinnerLayout& spinner_layout = drying_screen.layout.popup.spinner_layout;
+void build_spinner( SpinnerLayout spinner_layout, ncplane *screen, AmountSpinner &spinner, DryingPopupLayout popup_layout ) {
 
 	for ( size_t i = 0; i < ButtonType::enum_max; i++ ) {
 
@@ -787,7 +785,7 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 						.x = lower_display.rect.position.x
 					},
 					.size = {
-						.rows = drying_screen.layout.popup.submit_button_rows,
+						.rows = popup_layout.submit_button_rows,
 						.cols = lower_display.rect.size.cols
 					}
 
@@ -812,14 +810,30 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 		}
 
 	}
-	
-	// add all planes to vector in drying screen; 
+}
+void register_spinner_planes( DryingScreen &drying_screen, AmountSpinner &spinner ) {
 
 	drying_screen.initialized_planes.push_back( spinner.selected_text_display.plane );
 
 	for (SpinnerButton &spinner_button : spinner.spinner_buttons ) {
 		drying_screen.initialized_planes.push_back( spinner_button.plane );
 	}
+
+}
+void init_spinner( DryingScreen &drying_screen, ncplane *screen ) {
+	AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
+	SpinnerLayout& spinner_layout = drying_screen.layout.popup.spinner_layout;
+
+	build_spinner( spinner_layout, screen, spinner, drying_screen.layout.popup );
+	register_spinner_planes( drying_screen, spinner );
+
+}
+void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
+
+	init_drying_slots( drying_screen, screen );
+	init_popup( drying_screen, screen );
+	init_drop_down_menu( player, drying_screen, screen );
+	init_spinner( drying_screen, screen );
 
 }
 
@@ -890,6 +904,17 @@ void clear_popup( DryingScreen &drying_screen ) {
 
 }
 
+float calculate_slot_current_weight( RackSlot &slot ) {
+
+	float slot_weight = 0;
+
+	for ( Flower &flower : slot.contents ) {
+		slot_weight += static_cast<float>( flower.quantity ) * flower.size;
+	}
+
+	return slot_weight;
+}
+
 void draw_drying_screen( DryingScreen &drying_screen ) {
 	DryingScreenLayout &layout = drying_screen.layout;
 	//draw rack slots
@@ -925,7 +950,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 		//draw spinner 
 
 		if ( drying_screen.drying_amount_popup.show_amount_spinner ) {
-
+			RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
 			int amount_display_count = 0;
 
 			for ( auto& it : drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
@@ -951,7 +976,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 						} else {
 
 							ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
-							std::string slot_capacity = float_to_string( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index ).max_weight  - drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index).current_weight );
+							std::string slot_capacity = float_to_string( selected_slot.max_weight - calculate_slot_current_weight( selected_slot ) );
 							std::string display_text = it.text_display + " /" + slot_capacity;
 							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( display_text.length() ) ), display_text.c_str() );
 
