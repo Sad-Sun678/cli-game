@@ -109,9 +109,9 @@ void add_drying_rack_click_targets( UiManager &ui_manager, std::vector<ClickTarg
 void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
 	ClickTarget target;
 
-	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.interactable_components.size(); i++ ) {
+	for ( size_t i = 0; i < ui_manager.drying_screen.fill_slot_popup.interactable_components.size(); i++ ) {
 
-		PopupInteractable &interactable = ui_manager.drying_screen.drying_amount_popup.interactable_components.at( i );
+		PopupInteractable &interactable = ui_manager.drying_screen.fill_slot_popup.interactable_components.at( i );
 
 		target = {
 			.plane = interactable.plane,
@@ -122,7 +122,7 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 
 	}
 	// TODO: Split thte spinner button loop into its own add click target function
-	for( SpinnerButton &spinner_button : ui_manager.drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
+	for( SpinnerButton &spinner_button : ui_manager.drying_screen.fill_slot_popup.amount_spinner.spinner_buttons ) {
 
 		target = {
 			.plane = spinner_button.plane,
@@ -137,9 +137,9 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 
 void add_drop_down_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
 
-	for ( size_t i = 0; i < ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items.size(); i++ ) {
+	for ( size_t i = 0; i < ui_manager.drying_screen.fill_slot_popup.drop_down_menu.items.size(); i++ ) {
 
-		DropDownItem &item = ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items.at( i );
+		DropDownItem &item = ui_manager.drying_screen.fill_slot_popup.drop_down_menu.items.at( i );
 		
 
 		ClickTarget target = {
@@ -183,12 +183,12 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 
 			add_drying_rack_click_targets( ui_manager, targets );
 
-			if( ui_manager.drying_screen.amount_popup_open  ) {
+			if( ui_manager.drying_screen.fill_slot_popup_open  ) {
 
 				add_popup_click_targets( ui_manager, targets ); 
 				add_drop_down_click_targets( ui_manager, targets ); 
 
-				for( DropDownItem &item : ui_manager.drying_screen.drying_amount_popup.drop_down_menu.items ) {
+				for( DropDownItem &item : ui_manager.drying_screen.fill_slot_popup.drop_down_menu.items ) {
 
 					if ( item.show_tier_buttons ) {
 

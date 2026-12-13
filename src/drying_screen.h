@@ -222,8 +222,8 @@ struct DryingScreen{
 	ncplane *root = nullptr;
 	GameScreens key = GameScreens::drying;
 	std::vector<DryingRack> drying_racks = {};
-	DryingPopup drying_amount_popup = {};
-	bool amount_popup_open = false;
+	DryingPopup fill_slot_popup = {};
+	bool fill_slot_popup_open = false;
 	bool needs_refresh = false;
 	size_t selected_rack = 0;
 	int drying_rack_count = 1;
@@ -414,7 +414,7 @@ void init_popup_background( DryingScreen &drying_screen, ncplane *screen ) {
 
 	ncplane *popup_plane = build_ncplane( popup_rect, "drying amount dialog", screen );
 
-	drying_screen.drying_amount_popup.background = popup_plane;//l;..olikkkk <--- Luna walked on my keyboard :3 
+	drying_screen.fill_slot_popup.background = popup_plane;//l;..olikkkk <--- Luna walked on my keyboard :3 
 	drying_screen.initialized_planes.push_back( popup_plane );
 
 }
@@ -428,7 +428,7 @@ void init_popup_foreground(  DryingScreen &drying_screen, ncplane *screen ) {
 
 	UiInteractable button = construct_ui_interactable( { { 0,0 }, popup_weed_selection_subrect.size }, " ", true, [](){} ); 
 	PopupInteractable popup_interactable = construct_popup_interactable( weed_select_plane, PopupComponentType::weed_select, popup_weed_selection_subrect, button );
-	drying_screen.drying_amount_popup.interactable_components.push_back( popup_interactable );
+	drying_screen.fill_slot_popup.interactable_components.push_back( popup_interactable );
 	drying_screen.initialized_planes.push_back( popup_interactable.plane );
 
 }
@@ -545,9 +545,9 @@ DropDownItem build_drop_down_menu_item( DryingScreen &drying_screen, size_t inde
 }
 
 void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *screen ) {
-	if ( !drying_screen.drying_amount_popup.drop_down_menu.planes.empty() ) {
+	if ( !drying_screen.fill_slot_popup.drop_down_menu.planes.empty() ) {
 
-		for ( ncplane* plane : drying_screen.drying_amount_popup.drop_down_menu.planes ) {
+		for ( ncplane* plane : drying_screen.fill_slot_popup.drop_down_menu.planes ) {
 			ncplane_destroy( plane );
 		}
 
@@ -571,7 +571,7 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 	}
 
-	drying_screen.drying_amount_popup.drop_down_menu = menu;
+	drying_screen.fill_slot_popup.drop_down_menu = menu;
 
 }
 // ---- on_click assignment helpers ----
@@ -821,7 +821,7 @@ void register_spinner_planes( DryingScreen &drying_screen, AmountSpinner &spinne
 
 }
 void init_spinner( DryingScreen &drying_screen, ncplane *screen ) {
-	AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
+	AmountSpinner &spinner = drying_screen.fill_slot_popup.amount_spinner;
 	SpinnerLayout& spinner_layout = drying_screen.layout.popup.spinner_layout;
 
 	build_spinner( spinner_layout, screen, spinner, drying_screen.layout.popup );
@@ -871,10 +871,10 @@ void draw_drying_rack( DryingScreen &drying_screen ) {
 
 void draw_popup( DryingScreen &drying_screen ) {
 
-	ncplane_set_base( drying_screen.drying_amount_popup.background, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 255 ) );
-	ncplane_move_top( drying_screen.drying_amount_popup.background );
+	ncplane_set_base( drying_screen.fill_slot_popup.background, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 255 ) );
+	ncplane_move_top( drying_screen.fill_slot_popup.background );
 
-	for ( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
+	for ( PopupInteractable &component : drying_screen.fill_slot_popup.interactable_components ) {
 
 		ncplane_set_base( component.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 255, 0, 0 ) );
 		ncplane_move_top( component.plane );
@@ -894,10 +894,10 @@ void draw_popup( DryingScreen &drying_screen ) {
 
 void clear_popup( DryingScreen &drying_screen ) {
 
-	ncplane_erase( drying_screen.drying_amount_popup.background );
-	ncplane_move_bottom( drying_screen.drying_amount_popup.background );
+	ncplane_erase( drying_screen.fill_slot_popup.background );
+	ncplane_move_bottom( drying_screen.fill_slot_popup.background );
 
-	for ( PopupInteractable &component : drying_screen.drying_amount_popup.interactable_components ) {
+	for ( PopupInteractable &component : drying_screen.fill_slot_popup.interactable_components ) {
 		ncplane_move_bottom( component.plane );
 		ncplane_erase( component.plane );
 	}
@@ -920,13 +920,13 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 	//draw rack slots
 	draw_drying_rack( drying_screen );
 
-	if ( drying_screen.amount_popup_open ) {
+	if ( drying_screen.fill_slot_popup_open ) {
 
 		draw_popup( drying_screen );
 
-		if ( drying_screen.drying_amount_popup.show_drop_down ) {
+		if ( drying_screen.fill_slot_popup.show_drop_down ) {
 
-			for ( DropDownItem &item : drying_screen.drying_amount_popup.drop_down_menu.items ) {
+			for ( DropDownItem &item : drying_screen.fill_slot_popup.drop_down_menu.items ) {
 
 				ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
 				int text_len = static_cast<int>( item.text.length() );
@@ -949,11 +949,11 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 		//draw spinner 
 
-		if ( drying_screen.drying_amount_popup.show_amount_spinner ) {
+		if ( drying_screen.fill_slot_popup.show_amount_spinner ) {
 			RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
 			int amount_display_count = 0;
 
-			for ( auto& it : drying_screen.drying_amount_popup.amount_spinner.spinner_buttons ) {
+			for ( auto& it : drying_screen.fill_slot_popup.amount_spinner.spinner_buttons ) {
 
 				switch( it.button_type ){
 
@@ -970,7 +970,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 						if ( amount_display_count != 0 ) {
 		
-							std::string text = layout.popup.spinner_layout.text.display_preamble + float_to_string( drying_screen.drying_amount_popup.amount_spinner.selected_item.total_weight ) + layout.popup.spinner_layout.text.unit_text;
+							std::string text = layout.popup.spinner_layout.text.display_preamble + float_to_string( drying_screen.fill_slot_popup.amount_spinner.selected_item.total_weight ) + layout.popup.spinner_layout.text.unit_text;
 							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( text.length() ) ),  text.c_str() );
 
 						} else {
@@ -1003,7 +1003,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 			}
 
-			AmountSpinner &spinner = drying_screen.drying_amount_popup.amount_spinner;
+			AmountSpinner &spinner = drying_screen.fill_slot_popup.amount_spinner;
 			ncplane_set_base( spinner.selected_text_display.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 150, 0 ) );
 			ncplane_putstr_yx( spinner.selected_text_display.plane, calculate_centered( spinner.selected_text_display.rect.size.rows, 1 ), calculate_centered( spinner.selected_text_display.rect.size.cols, static_cast<int>( spinner.selected_text_display.text.length() ) ), spinner.selected_text_display.text.c_str() );
 
