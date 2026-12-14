@@ -926,9 +926,11 @@ void init_slot_contents( SlotContentsPopup &slot_contents, DryingContentsLayout 
 	slot_contents.display_planes = {};
 	slot_contents.display_rects = {};
 	slot_contents.item_names = build_unique_names( slot_contents.item_names );
+
 	slot_contents.display_rects = build_content_display_rects( slot_contents.item_names.size(), layout.content_display_anchor );
 	slot_contents.display_planes = construct_planes_from_rects( slot_contents.display_rects, "content_display_listing", screen );
 	slot_contents.needs_rebuild = false;
+
 }
 // ---- Drawing ----
 
@@ -1008,8 +1010,73 @@ float calculate_slot_current_weight( RackSlot &slot ) {
 	return slot_weight;
 }
 
+void draw_item_drop_down_menu( DropDownMenu &drop_down_menu ) {
+
+	for ( DropDownItem &item : drop_down_menu.items ) {
+
+		ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
+		int text_len = static_cast<int>( item.text.length() );
+		ncplane_putstr_yx( item.plane, calculate_centered( item.rect.size.rows, 1 ), calculate_centered( item.rect.size.cols, text_len ), item.text.c_str() );
+
+		if( item.show_tier_buttons ) {
+
+			for ( TierDisplayButton &tier_button : item.tier_buttons ) {
+
+				ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
+				ncplane_putstr_yx( tier_button.plane, calculate_centered( tier_button.rect.size.rows, 1 ), calculate_centered( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );
+
+			}
+
+		}
+
+	}
+
+}
+void draw_slot_contents( SlotContentsPopup &slot_contents_popup ) {
+
+	std::vector<ncplane*> &planes = slot_contents_popup.display_planes;
+
+	for ( size_t j = 0; j < slot_contents_popup.display_planes.size(); j++ ) {
+
+		Rect &display_rect = slot_contents_popup.display_rects.at( j );
+		std::string text = slot_contents_popup.item_names.at( j );
+		ncplane *plane = planes.at( j );
+
+		ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
+		ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
+	}
+
+}
+
+void draw_ticker_button( ncplane *plane, Rect rect, std::string text_display ) {
+	ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 150,150,150 ) );
+	ncplane_putstr_yx( plane, calculate_centered( rect.size.rows, 1 ), calculate_centered( rect.size.cols , static_cast<int>( text_display.length() ) ), text_display.c_str() );
+}
+
+void draw_ticker_count_display( ncplane *plane, Rect rect, std::string text_display, RackSlot &selected_slot ) {
+
+	ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
+	std::string slot_capacity = float_to_string( selected_slot.max_weight - calculate_slot_current_weight( selected_slot ) );
+	std::string display_text = text_display + " /" + slot_capacity;
+	ncplane_putstr_yx( plane, calculate_centered( rect.size.rows, 1 ), calculate_centered( rect.size.cols, static_cast<int>( display_text.length() ) ), display_text.c_str() );
+
+}
+void draw_slot_inventory_count_display( ncplane *plane, Rect rect, float selected_item_total_weight, DryingScreenLayout layout ) {
+	ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 120, 120, 200 ) );
+	std::string text = layout.popup.spinner_layout.text.display_preamble + float_to_string( selected_item_total_weight ) + layout.popup.spinner_layout.text.unit_text;
+	ncplane_putstr_yx( plane, calculate_centered( rect.size.rows, 1 ), calculate_centered( rect.size.cols, static_cast<int>( text.length() ) ),  text.c_str() );
+}
+void draw_submit_button( ncplane *button_plane, Rect rect, std::string text_display ) {
+	ncplane_set_base( button_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
+	ncplane_putstr_yx( button_plane, calculate_centered( rect.size.rows, 1 ), calculate_centered( rect.size.cols, static_cast<int>(text_display.length() ) ), text_display.c_str() );
+}
+void draw_selected_item_label( ncplane *text_display_plane, Rect rect, std::string text_display ) {
+	ncplane_set_base( text_display_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 150, 0 ) );
+	ncplane_putstr_yx( text_display_plane, calculate_centered( rect.size.rows, 1 ), calculate_centered( rect.size.cols, static_cast<int>( text_display.length() ) ), text_display.c_str() );
+}
 void draw_drying_screen( DryingScreen &drying_screen ) {
 	DryingScreenLayout &layout = drying_screen.layout;
+
 	//draw rack slots
 	draw_drying_rack( drying_screen );
 
@@ -1019,89 +1086,52 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 		if ( drying_screen.fill_slot_popup.show_drop_down ) {
 
-			for ( DropDownItem &item : drying_screen.fill_slot_popup.drop_down_menu.items ) {
-
-				ncplane_set_base( item.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255,0,200,0 ) );
-				int text_len = static_cast<int>( item.text.length() );
-				ncplane_putstr_yx( item.plane, calculate_centered( item.rect.size.rows, 1 ), calculate_centered( item.rect.size.cols, text_len ), item.text.c_str() );
-
-				if( item.show_tier_buttons ) {
-
-					for ( TierDisplayButton &tier_button : item.tier_buttons ) {
-
-						ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
-						ncplane_putstr_yx( tier_button.plane, calculate_centered( tier_button.rect.size.rows, 1 ), calculate_centered( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );
-
-					}
-
-				}
-
-			}
+			draw_item_drop_down_menu( drying_screen.fill_slot_popup.drop_down_menu );
 
 		}
 
 		if ( drying_screen.slot_contents_popup_open ) {
 
-			std::vector<ncplane*> &planes = drying_screen.slot_contents_popup.display_planes;
+			draw_slot_contents( drying_screen.slot_contents_popup );
 
-			for ( size_t j = 0; j < drying_screen.slot_contents_popup.display_planes.size(); j++ ) {
-
-				Rect &display_rect = drying_screen.slot_contents_popup.display_rects.at( j );
-				std::string text = drying_screen.slot_contents_popup.item_names.at( j );
-				ncplane *plane = planes.at( j );
-
-				ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
-				ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
-			}
-			
 		}
 
 		//draw spinner 
 
 		if ( drying_screen.fill_slot_popup.show_amount_spinner ) {
+
 			RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
 			int amount_display_count = 0;
+			AmountSpinner &spinner = drying_screen.fill_slot_popup.amount_spinner;
 
-			for ( auto& it : drying_screen.fill_slot_popup.amount_spinner.spinner_buttons ) {
+			draw_selected_item_label( spinner.selected_text_display.plane, spinner.selected_text_display.rect, spinner.selected_text_display.text );
+
+			for ( auto& it : spinner.spinner_buttons ) {
 
 				switch( it.button_type ){
 
 					case( ButtonType::ticker ):{
-
-						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 150,150,150 ) );
-						ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols , static_cast<int>( it.text_display.length() ) ), it.text_display.c_str() );
+						draw_ticker_button( it.plane, it.rect, it.text_display );
 						break;
-
 					}
 					case( ButtonType::spinner_amount_display ):{
 
-						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 120, 120, 200 ) );
-
 						if ( amount_display_count != 0 ) {
-		
-							std::string text = layout.popup.spinner_layout.text.display_preamble + float_to_string( drying_screen.fill_slot_popup.amount_spinner.selected_item.total_weight ) + layout.popup.spinner_layout.text.unit_text;
-							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( text.length() ) ),  text.c_str() );
-
+							draw_slot_inventory_count_display( it.plane, it.rect, spinner.selected_item.total_weight, layout );
 						} else {
-
-							ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
-							std::string slot_capacity = float_to_string( selected_slot.max_weight - calculate_slot_current_weight( selected_slot ) );
-							std::string display_text = it.text_display + " /" + slot_capacity;
-							ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>( display_text.length() ) ), display_text.c_str() );
-
+							draw_ticker_count_display( it.plane, it.rect, it.text_display, selected_slot );
 						}
 
 						amount_display_count ++;
 
 						break;
+
 					}
 					case( ButtonType::item_display ):{
 						break;
 					}
 					case( ButtonType::submit ):{
-						ncplane_set_base( it.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 150, 0, 150 ) );
-						ncplane_putstr_yx( it.plane, calculate_centered( it.rect.size.rows, 1 ), calculate_centered( it.rect.size.cols, static_cast<int>(it.text_display.length() ) ), it.text_display.c_str() );
-
+						draw_submit_button( it.plane, it.rect, it.text_display );
 						break;
 					}
 					case( ButtonType::enum_max ):{
@@ -1111,10 +1141,6 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 				}
 
 			}
-
-			AmountSpinner &spinner = drying_screen.fill_slot_popup.amount_spinner;
-			ncplane_set_base( spinner.selected_text_display.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 150, 0 ) );
-			ncplane_putstr_yx( spinner.selected_text_display.plane, calculate_centered( spinner.selected_text_display.rect.size.rows, 1 ), calculate_centered( spinner.selected_text_display.rect.size.cols, static_cast<int>( spinner.selected_text_display.text.length() ) ), spinner.selected_text_display.text.c_str() );
 
 		}
 
