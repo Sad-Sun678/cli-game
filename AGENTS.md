@@ -10,19 +10,25 @@ This repo is the **MVP / vertical slice**: prove the systems are actually *fun* 
 products may show up later, so don't hardcode assumptions that only hold for one plant.
 
 One entry point, `src/main.cpp` — the notcurses TUI (player, menu bar, render loop).
+Headers are grouped into folders under `src/` (2026-12-14) and included with the folder,
+e.g. `#include <drying/amount_spinner.h>`. `game_manager.h` and `debug.h` stay in `src/`.
 
-- `src/plants.h` / `src/plants.cpp` — the plant growth simulation, shared code with no
-  `main()`. Was a standalone stdout binary until 2026-09-22; now being wired into `main`.
-- `src/player.h` — player / inventory / wallet, in progress.
-- UI code split out of `main.cpp` 2026-10-05, header-only, in include order:
-  `ui_types.h` (shared enums, `CellPosition`, `Size`, `UiInteractable`) → `garden.h` →
-  `dialog.h` → `ui_manager.h` (`UiManager` + garden/dialog glue) → `game_manager.h`
-  (`GameManager`: `UiManager` + `Player`) → `click_input.h`
-  (hit-testing → `ClickIntent`) and `button_bindings.h` (`ButtonBinding` system).
-- Shop screen, split 2026-11-13: `increment_options.h` (step-size buttons, shared) →
+- `sim/` — game logic with no rendering; must stay notcurses-free for the 3D build.
+  - `sim/plants.h` — the plant growth simulation. Was a standalone stdout binary until
+    2026-09-22; now wired into `main`.
+  - `sim/player.h` — player / inventory / wallet, in progress.
+  - `sim/economy.h` — `Shop` / `ShopInventory` and pricing.
+- `ui/` — UI code split out of `main.cpp` 2026-10-05, header-only, in include order:
+  `ui_types.h` (shared enums, `CellPosition`, `Size`, `UiInteractable`) → `garden/garden.h` →
+  `dialog.h` → `ui_manager.h` (`UiManager` + garden/dialog glue) → `game_manager.h` (in
+  `src/`; `GameManager`: `UiManager` + `Player`) → `click_input.h`
+  (hit-testing → `ClickIntent`) and `button_bindings.h` (`ButtonBinding` system). Also
+  `nav_cluster.h`, `stat_panel.h`, `terminal.h`.
+- `garden/` — `garden.h`, `garden_screen.h`, `seed_selector.h`.
+- `shop/` — split 2026-11-13: `increment_options.h` (step-size buttons, shared) →
   `sell_cluster.h` and `buy_cluster.h` → `shop_screen.h` (`ShopCluster`, `ShopScreen`,
-  init, and the sell-side draws). `Shop` / `ShopInventory` live in `economy.h`.
-- Drying screen, split 2026-12-14: `drying_layout.h` (every layout struct, shared) →
+  init, and the sell-side draws). Also `inventory_display.h`.
+- `drying/` — split 2026-12-14: `drying_layout.h` (every layout struct, shared) →
   `drying_rack.h` → `drop_down_menu.h`, `amount_spinner.h` (includes `drying_rack.h`) and
   `slot_contents.h` → `drying_screen.h` (`DryingScreen`, the fill popup, and every function
   that takes a `DryingScreen&`). Widget headers come before `DryingScreen` exists, so a
@@ -80,7 +86,7 @@ part of the codebase's style.
 **`AUTHORSHIP.md` is the ledger of what's agent-written.** Read it before citing existing
 code. Update it in the same turn as any change you make to `src/` — don't batch it for later.
 
-Going forward the real fix is granular commits: `git log -L :funcname:src/plants.cpp` gives
+Going forward the real fix is granular commits: `git log -L :funcname:src/sim/plants.h` gives
 per-function history, and commits containing agent-written code should carry a
 `Co-Authored-By:` trailer.
 

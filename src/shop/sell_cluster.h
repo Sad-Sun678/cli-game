@@ -1,9 +1,9 @@
 #pragma once
-#include <ui_types.h>
-#include <player.h>
-#include <economy.h>
-#include <inventory_display.h>
-#include <increment_options.h>
+#include <ui/ui_types.h>
+#include <sim/player.h>
+#include <sim/economy.h>
+#include <shop/inventory_display.h>
+#include <shop/increment_options.h>
 #include <unordered_map>
 #include <string>
 #include <functional>

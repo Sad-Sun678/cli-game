@@ -1,9 +1,9 @@
 #pragma once
-#include <ui_types.h>
-#include <plants.h>
-#include <economy.h>
-#include <player.h>
-#include <increment_options.h>
+#include <ui/ui_types.h>
+#include <sim/plants.h>
+#include <sim/economy.h>
+#include <sim/player.h>
+#include <shop/increment_options.h>
 #include <vector>
 #include <variant>
 #include <string>

@@ -1,22 +1,22 @@
 #include <notcurses/notcurses.h>
-// #include <plants.h>
+// #include <sim/plants.h>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <variant>
 #include <unordered_set>
-#include <player.h>
-#include <drying_screen.h>
-#include <ui_types.h>
-#include <garden.h>
-#include <dialog.h>
-#include <ui_manager.h>
+#include <sim/player.h>
+#include <drying/drying_screen.h>
+#include <ui/ui_types.h>
+#include <garden/garden.h>
+#include <ui/dialog.h>
+#include <ui/ui_manager.h>
 #include <game_manager.h>
-#include <click_input.h>
-#include <button_bindings.h>
-#include <shop_screen.h>
-#include <stat_panel.h>
+#include <ui/click_input.h>
+#include <ui/button_bindings.h>
+#include <shop/shop_screen.h>
+#include <ui/stat_panel.h>
 #include <debug.h>
 
 

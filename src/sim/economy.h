@@ -4,7 +4,7 @@
 #define ECONOMY_H
 #include <variant>
 #include <vector>
-#include <player.h>
+#include <sim/player.h>
 
 
 struct WeedPriceData{

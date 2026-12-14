@@ -5,9 +5,9 @@
 
 #include <string>
 #include <vector>
-#include <player.h>
-#include <economy.h>
-#include <ui_types.h>
+#include <sim/player.h>
+#include <sim/economy.h>
+#include <ui/ui_types.h>
 
 Pot init_debug_pot() {
 

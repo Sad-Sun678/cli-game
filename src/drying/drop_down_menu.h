@@ -1,8 +1,8 @@
 #pragma once
 // The fill popup's strain list: one item per harvest, each with a row of tier buttons.
-#include <ui_types.h>
-#include <plants.h>
-#include <drying_layout.h>
+#include <ui/ui_types.h>
+#include <sim/plants.h>
+#include <drying/drying_layout.h>
 #include <notcurses/notcurses.h>
 #include <string>
 #include <vector>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ui_types.h>
+#include <ui/ui_types.h>
 #include <notcurses/notcurses.h>
 #include <cstdio>
 #include <cstdlib>

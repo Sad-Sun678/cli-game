@@ -1,7 +1,7 @@
 #pragma once
 // Row of step-size buttons (1, 5, 10, ...) that sets how much a counter moves per click.
 // Shared by the sell cluster and the buy cluster's seed buttons.
-#include <ui_types.h>
+#include <ui/ui_types.h>
 #include <vector>
 
 struct AmountButton{

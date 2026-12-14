@@ -4,7 +4,7 @@
 #define PLAYER_H
 
 #include <string>
-#include <plants.h>
+#include <sim/plants.h>
 
 struct Player {
 	std::string name;

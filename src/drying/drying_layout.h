@@ -1,7 +1,7 @@
 #pragma once
 // Sizes and positions for every element on the drying screen. Kept in one header so each
 // widget header can include the layout it builds from without needing DryingScreen.
-#include <ui_types.h>
+#include <ui/ui_types.h>
 #include <string>
 
 // ---- Layout ----

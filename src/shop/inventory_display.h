@@ -1,7 +1,7 @@
 #pragma once
 
-#include <ui_types.h>
-#include <player.h>
+#include <ui/ui_types.h>
+#include <sim/player.h>
 #include <string>
 #include <vector>
 

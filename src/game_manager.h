@@ -1,8 +1,8 @@
 #pragma once
 
-#include <ui_manager.h>
-#include <player.h>
-#include <economy.h>
+#include <ui/ui_manager.h>
+#include <sim/player.h>
+#include <sim/economy.h>
 
 // Owns the whole game state. Create it once in main and never copy or
 // reassign it: button lambdas hold references into it.

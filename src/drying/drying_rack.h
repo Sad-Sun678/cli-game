@@ -1,7 +1,7 @@
 #pragma once
-#include <ui_types.h>
-#include <plants.h>
-#include <drying_layout.h>
+#include <ui/ui_types.h>
+#include <sim/plants.h>
+#include <drying/drying_layout.h>
 #include <notcurses/notcurses.h>
 #include <string>
 #include <vector>

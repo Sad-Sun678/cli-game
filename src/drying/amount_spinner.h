@@ -1,9 +1,9 @@
 #pragma once
 // The -/+ spinner that picks how much of the selected tier goes into a slot, with its
 // amount displays, selected item label, and submit button.
-#include <ui_types.h>
-#include <drying_layout.h>
-#include <drying_rack.h>
+#include <ui/ui_types.h>
+#include <drying/drying_layout.h>
+#include <drying/drying_rack.h>
 #include <notcurses/notcurses.h>
 #include <cassert>
 #include <string>

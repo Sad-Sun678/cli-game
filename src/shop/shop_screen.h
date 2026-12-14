@@ -1,10 +1,10 @@
 #pragma once
 #include <debug.h>
-#include <ui_types.h>
-#include <economy.h>
-#include <inventory_display.h>
-#include <sell_cluster.h>
-#include <buy_cluster.h>
+#include <ui/ui_types.h>
+#include <sim/economy.h>
+#include <shop/inventory_display.h>
+#include <shop/sell_cluster.h>
+#include <shop/buy_cluster.h>
 #include <vector>
 
 struct ShopCluster{

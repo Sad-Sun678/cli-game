@@ -1,7 +1,7 @@
 #pragma once
 
-#include <garden.h>
-#include <seed_selector.h>
+#include <garden/garden.h>
+#include <garden/seed_selector.h>
 
 struct GardenScreen{
 	ncplane *root; // full-terminal parent of every garden plane; moved off-screen to hide the screen

@@ -1,7 +1,7 @@
 #pragma once
 
-#include <ui_types.h>
-#include <plants.h>
+#include <ui/ui_types.h>
+#include <sim/plants.h>
 #include <optional>
 
 struct Plot {

@@ -1,15 +1,15 @@
 #pragma once
 
-#include <garden_screen.h>
-#include <nav_cluster.h>
-#include <terminal.h>
-#include <dialog.h>
-#include <player.h>
-#include <drying_screen.h>
-#include <ui_types.h>
-#include <shop_screen.h>
-#include <drying_screen.h>
-#include <stat_panel.h>
+#include <garden/garden_screen.h>
+#include <ui/nav_cluster.h>
+#include <ui/terminal.h>
+#include <ui/dialog.h>
+#include <sim/player.h>
+#include <drying/drying_screen.h>
+#include <ui/ui_types.h>
+#include <shop/shop_screen.h>
+#include <drying/drying_screen.h>
+#include <ui/stat_panel.h>
 #include <notcurses/notcurses.h>
 #include <algorithm>
 

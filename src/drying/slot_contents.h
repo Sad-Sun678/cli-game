@@ -1,7 +1,7 @@
 #pragma once
 // List of strain names in the selected slot, shown while the fill popup is open.
-#include <ui_types.h>
-#include <drying_layout.h>
+#include <ui/ui_types.h>
+#include <drying/drying_layout.h>
 #include <notcurses/notcurses.h>
 #include <string>
 #include <unordered_set>

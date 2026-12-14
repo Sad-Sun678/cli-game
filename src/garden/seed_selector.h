@@ -1,7 +1,7 @@
 #pragma once
 
-#include <garden.h>
-#include <player.h>
+#include <garden/garden.h>
+#include <sim/player.h>
 #include <string>
 #include <vector>
 

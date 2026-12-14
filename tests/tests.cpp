@@ -9,15 +9,15 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <plants.h>
-#include <ui_types.h>
-#include <garden.h>
-#include <dialog.h>
-#include <ui_manager.h>
-#include <click_input.h>
-#include <button_bindings.h>
-#include <player.h>
-#include <economy.h>
+#include <sim/plants.h>
+#include <ui/ui_types.h>
+#include <garden/garden.h>
+#include <ui/dialog.h>
+#include <ui/ui_manager.h>
+#include <ui/click_input.h>
+#include <ui/button_bindings.h>
+#include <sim/player.h>
+#include <sim/economy.h>
 #include <debug.h>
 
 // TEST_CASE("parse_dialog_file_line splits a valid line into its three parts") {
