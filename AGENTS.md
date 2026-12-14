@@ -22,6 +22,11 @@ One entry point, `src/main.cpp` — the notcurses TUI (player, menu bar, render 
 - Shop screen, split 2026-11-13: `increment_options.h` (step-size buttons, shared) →
   `sell_cluster.h` and `buy_cluster.h` → `shop_screen.h` (`ShopCluster`, `ShopScreen`,
   init, and the sell-side draws). `Shop` / `ShopInventory` live in `economy.h`.
+- Drying screen, split 2026-12-14: `drying_layout.h` (every layout struct, shared) →
+  `drying_rack.h` → `drop_down_menu.h`, `amount_spinner.h` (includes `drying_rack.h`) and
+  `slot_contents.h` → `drying_screen.h` (`DryingScreen`, the fill popup, and every function
+  that takes a `DryingScreen&`). Widget headers come before `DryingScreen` exists, so a
+  function that takes the whole screen has to stay in `drying_screen.h`.
 
 `~/Cpp/weed` is a **separate, unrelated project** — an SDL3 prototype that helped spawn
 this idea. Do not read it for reference, edit it, or try to reconcile the two.
