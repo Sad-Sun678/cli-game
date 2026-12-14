@@ -1074,8 +1074,53 @@ void draw_selected_item_label( ncplane *text_display_plane, Rect rect, std::stri
 	ncplane_set_base( text_display_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 150, 0 ) );
 	ncplane_putstr_yx( text_display_plane, calculate_centered( rect.size.rows, 1 ), calculate_centered( rect.size.cols, static_cast<int>( text_display.length() ) ), text_display.c_str() );
 }
-void draw_drying_screen( DryingScreen &drying_screen ) {
+void draw_spinner(DryingScreen &drying_screen ) {
+
 	DryingScreenLayout &layout = drying_screen.layout;
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
+	int amount_display_count = 0;
+	AmountSpinner &spinner = drying_screen.fill_slot_popup.amount_spinner;
+
+	draw_selected_item_label( spinner.selected_text_display.plane, spinner.selected_text_display.rect, spinner.selected_text_display.text );
+
+	for ( auto& button : spinner.spinner_buttons ) {
+
+		switch( button.button_type ){
+
+			case( ButtonType::ticker ):{
+				draw_ticker_button( button.plane, button.rect, button.text_display );
+				break;
+			}
+			case( ButtonType::spinner_amount_display ):{
+
+				if ( amount_display_count != 0 ) {
+					draw_slot_inventory_count_display( button.plane, button.rect, spinner.selected_item.total_weight, layout );
+				} else {
+					draw_ticker_count_display( button.plane, button.rect, button.text_display, selected_slot );
+				}
+
+				amount_display_count ++;
+
+				break;
+
+			}
+			case( ButtonType::item_display ):{
+				break;
+			}
+			case( ButtonType::submit ):{
+				draw_submit_button( button.plane, button.rect, button.text_display );
+				break;
+			}
+			case( ButtonType::enum_max ):{
+				break;
+			}
+
+		}
+
+	}
+
+}
+void draw_drying_screen( DryingScreen &drying_screen ) {
 
 	//draw rack slots
 	draw_drying_rack( drying_screen );
@@ -1100,47 +1145,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 		if ( drying_screen.fill_slot_popup.show_amount_spinner ) {
 
-			RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
-			int amount_display_count = 0;
-			AmountSpinner &spinner = drying_screen.fill_slot_popup.amount_spinner;
-
-			draw_selected_item_label( spinner.selected_text_display.plane, spinner.selected_text_display.rect, spinner.selected_text_display.text );
-
-			for ( auto& it : spinner.spinner_buttons ) {
-
-				switch( it.button_type ){
-
-					case( ButtonType::ticker ):{
-						draw_ticker_button( it.plane, it.rect, it.text_display );
-						break;
-					}
-					case( ButtonType::spinner_amount_display ):{
-
-						if ( amount_display_count != 0 ) {
-							draw_slot_inventory_count_display( it.plane, it.rect, spinner.selected_item.total_weight, layout );
-						} else {
-							draw_ticker_count_display( it.plane, it.rect, it.text_display, selected_slot );
-						}
-
-						amount_display_count ++;
-
-						break;
-
-					}
-					case( ButtonType::item_display ):{
-						break;
-					}
-					case( ButtonType::submit ):{
-						draw_submit_button( it.plane, it.rect, it.text_display );
-						break;
-					}
-					case( ButtonType::enum_max ):{
-						break;
-					}
-
-				}
-
-			}
+			draw_spinner( drying_screen );
 
 		}
 
