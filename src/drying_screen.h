@@ -111,10 +111,31 @@ struct DryingPopupLayout{
 	};
 	SpinnerLayout spinner_layout = {};
 };
+struct DryingContentsLayout{
+	// CellPosition item_dislay_start_pos = {
+	// 	.y = 5,
+	// 	.x = 10
+	// };
+	// Size item_display_size = {
+	// 	.rows = 1,
+	// 	.cols = 25
+	// };
+	Rect content_display_anchor = {
+		.position = {
+			.y = 5,
+			.x = 10
+		},
+		.size = {
+			.rows = 1,
+			.cols = 25
+		}
+	};
 
+};
 struct DryingScreenLayout{
 	DryingSlotLayout slot = {};
-	DryingPopupLayout popup = {} ;
+	DryingPopupLayout popup = {};
+	DryingContentsLayout contents = {};
 };
 
 // ---- Types: rack ----
@@ -200,8 +221,6 @@ struct AmountSpinner{
 	std::vector<SpinnerButton> spinner_buttons;
 	SelectedItem selected_item;
 	bool needs_rebuild = false;
-
-
 };
 struct DryingPopup{
 	ncplane *background;
@@ -216,6 +235,14 @@ struct DryingSlotSelection{
 	size_t slot_index = 0;
 	int tier = 0;
 };
+struct SlotContentsPopup{
+	std::vector<ncplane*> display_planes = {};
+	std::vector<Rect> display_rects = {};
+	std::vector<UiInteractable> display_buttons = {};
+	std::vector<std::string> item_names = {};
+	bool needs_rebuild = true;
+
+};
 // ---- Types: screen ----
 
 struct DryingScreen{
@@ -223,7 +250,9 @@ struct DryingScreen{
 	GameScreens key = GameScreens::drying;
 	std::vector<DryingRack> drying_racks = {};
 	DryingPopup fill_slot_popup = {};
+	SlotContentsPopup slot_contents_popup = {};
 	bool fill_slot_popup_open = false;
+	bool slot_contents_popup_open = false;
 	bool needs_refresh = false;
 	size_t selected_rack = 0;
 	int drying_rack_count = 1;
@@ -837,6 +866,70 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 
 }
 
+std::vector<std::string> build_unique_names( std::vector<std::string> item_names ) {
+
+	std::unordered_set<std::string> unique_names = {};
+
+	for ( std::string name : item_names ) {
+		unique_names.insert( name );
+	}
+
+	item_names = {};
+	
+	for( std::string unique : unique_names ) {
+		item_names.push_back( unique );
+	}
+
+	return item_names;
+
+}
+
+std::vector<ncplane*> construct_planes_from_rects( std::vector<Rect> rects, std::string plane_name, ncplane *screen ) {
+
+	std::vector<ncplane*> planes = {};
+
+	for ( Rect rect : rects ) {
+		planes.push_back( build_ncplane( rect, plane_name, screen ) );
+	}
+
+	return planes;
+
+};
+
+std::vector<Rect> build_content_display_rects( size_t name_vec_size, Rect content_anchor ) {
+
+	std::vector<Rect> positioned_rects = {};
+
+	CellPosition offsets = { 0,0 };
+
+	for ( size_t i = 0; i < name_vec_size; i++ ) {
+
+		Rect display_rect = {
+			.position = {
+				.y = content_anchor.position.y + offsets.y,
+				.x = content_anchor.position.x
+			},
+
+			.size = content_anchor.size
+		};
+
+		positioned_rects.push_back( display_rect );
+
+		offsets.y += content_anchor.size.rows; 
+
+	}
+
+	return positioned_rects;
+}
+void init_slot_contents( SlotContentsPopup &slot_contents, DryingContentsLayout layout, ncplane *screen ) {
+
+	slot_contents.display_planes = {};
+	slot_contents.display_rects = {};
+	slot_contents.item_names = build_unique_names( slot_contents.item_names );
+	slot_contents.display_rects = build_content_display_rects( slot_contents.item_names.size(), layout.content_display_anchor );
+	slot_contents.display_planes = construct_planes_from_rects( slot_contents.display_rects, "content_display_listing", screen );
+	slot_contents.needs_rebuild = false;
+}
 // ---- Drawing ----
 
 void draw_drying_rack( DryingScreen &drying_screen ) {
@@ -945,6 +1038,22 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 			}
 
+		}
+
+		if ( drying_screen.slot_contents_popup_open ) {
+
+			std::vector<ncplane*> &planes = drying_screen.slot_contents_popup.display_planes;
+
+			for ( size_t j = 0; j < drying_screen.slot_contents_popup.display_planes.size(); j++ ) {
+
+				Rect &display_rect = drying_screen.slot_contents_popup.display_rects.at( j );
+				std::string text = drying_screen.slot_contents_popup.item_names.at( j );
+				ncplane *plane = planes.at( j );
+
+				ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
+				ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
+			}
+			
 		}
 
 		//draw spinner 

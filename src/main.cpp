@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <variant>
+#include <unordered_set>
 #include <player.h>
 #include <drying_screen.h>
 #include <ui_types.h>
@@ -17,6 +18,7 @@
 #include <shop_screen.h>
 #include <stat_panel.h>
 #include <debug.h>
+
 
 
 using namespace std::chrono;
@@ -79,7 +81,14 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 					init_drop_down_menu_on_clicks( drying_screen, player );
 				}
 
+				if ( drying_screen.slot_contents_popup_open && drying_screen.slot_contents_popup.needs_rebuild ) {
+					// operates under the assumption that flag is only ever set when an occupied slot is clicked
+					init_slot_contents( drying_screen.slot_contents_popup, drying_screen.layout.contents, drying_screen.root);
+
+				}
+
 				draw_drying_screen( ui_manager.drying_screen );
+
 				break;
 			}
 
