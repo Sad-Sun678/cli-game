@@ -487,11 +487,14 @@ void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player 
 	}
 
 }
-void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
+void drying_slot_clicked( DryingScreen &drying_screen, size_t rack_index, size_t slot_index ) {
 
-	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root, player );
-	//init on clicks
-	DryingScreen &drying_screen = ui_manager.drying_screen;
+	drying_screen.selected_slot = build_slot_selection( drying_screen, drying_screen.drying_racks.at( rack_index ).slots.at( slot_index ) );
+
+	drying_screen.fill_slot_popup_open = true;
+
+};
+void init_drying_slot_on_clicks( DryingScreen &drying_screen ) {
 
 	for ( size_t i = 0; i < drying_screen.drying_racks.size(); i++ ) {
 
@@ -501,13 +504,22 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 
 			for (size_t k = 0; k < slot.clickable_components.size(); k++ ) {
 
-				slot.clickable_components.at( k ).button.on_click = [ &drying_screen, i, j ](){ drying_screen.fill_slot_popup_open = true; drying_screen.selected_slot = build_slot_selection( drying_screen, drying_screen.drying_racks.at( i ).slots.at( j ) ); };
+				slot.clickable_components.at( k ).button.on_click = [ &drying_screen, i, j ](){ drying_slot_clicked( drying_screen, i, j ); };
 
 			}
 
 		}
 
 	}
+
+}
+void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
+
+	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root, player );
+	//init on clicks
+	DryingScreen &drying_screen = ui_manager.drying_screen;
+
+	init_drying_slot_on_clicks( drying_screen );
 
 	for ( PopupInteractable &popup_interactable : drying_screen.fill_slot_popup.interactable_components ) {
 		popup_interactable.button.on_click = [&drying_screen](){ drying_screen.fill_slot_popup.show_drop_down = !drying_screen.fill_slot_popup.show_drop_down; };
