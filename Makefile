@@ -202,10 +202,12 @@ cppcheck: compile_commands.json
 	  --cppcheck-build-dir=$(BUILD_DIR)/cppcheck
 
 # `make docs` generates browsable HTML docs with call graphs into build/docs.
-# Config lives in Doxyfile.
+# Config lives in Doxyfile. The html folder is wiped first because doxygen never
+# deletes pages for files that were removed or moved.
 docs:
 	@command -v doxygen >/dev/null || { echo "install doxygen first: sudo apt install doxygen"; exit 1; }
 	@command -v dot >/dev/null || { echo "install graphviz first: sudo apt install graphviz"; exit 1; }
+	rm -rf build/docs/html
 	doxygen Doxyfile
 	@echo "file://$(abspath build/docs/html/index.html)"
 
