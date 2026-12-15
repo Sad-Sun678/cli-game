@@ -102,14 +102,7 @@ struct DryingPopupLayout{
 };
 
 struct DryingContentsLayout{
-	// CellPosition item_dislay_start_pos = {
-	// 	.y = 5,
-	// 	.x = 10
-	// };
-	// Size item_display_size = {
-	// 	.rows = 1,
-	// 	.cols = 25
-	// };
+
 	Rect content_display_anchor = {
 		.position = {
 			.y = 5,
@@ -119,6 +112,11 @@ struct DryingContentsLayout{
 			.rows = 1,
 			.cols = 25
 		}
+	};
+
+	Size tier_button_size = {
+		.rows = 1,
+		.cols = 5
 	};
 
 };

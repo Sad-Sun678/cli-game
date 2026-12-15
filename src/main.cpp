@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <variant>
+#include <set>
 #include <unordered_set>
 #include <sim/player.h>
 #include <drying/drying_screen.h>
@@ -83,7 +84,66 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 
 				if ( drying_screen.slot_contents_popup_open && drying_screen.slot_contents_popup.needs_rebuild ) {
 					// operates under the assumption that flag is only ever set when an occupied slot is clicked
-					init_slot_contents( drying_screen.slot_contents_popup, drying_screen.layout.contents, drying_screen.root);
+					SlotContentsPopup &contents_popup = drying_screen.slot_contents_popup;
+					RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );  
+
+					init_slot_contents( contents_popup, drying_screen.layout.contents, drying_screen.root);
+
+					for( ContentSlot &slot : contents_popup.slots ) {
+
+						ncplane_destroy( slot.display_plane );
+
+						for ( ncplane* &tier_plane : slot.tier_button_planes ){
+							ncplane_destroy( tier_plane );
+						}
+
+					}
+
+					contents_popup.slots.clear();
+
+					for ( size_t i = 0; i < contents_popup.display_planes.size(); i++ ) {
+
+						ncplane *plane = contents_popup.display_planes.at( i );
+						Rect &rect = contents_popup.display_rects.at( i );
+						std::string name = contents_popup.item_names.at( i );
+						std::vector<UiInteractable> tier_buttons; 
+						std::vector<ncplane*> tier_planes;
+						std::set<int> tiers = {};
+
+						for ( size_t j = 0; j < selected_slot.contents.size(); j++ ) {
+
+							Flower &bud = selected_slot.contents.at( j );
+
+							if ( name == bud.name ) {
+								tiers.insert( bud.tier );
+							}
+
+						}
+						
+						for( size_t k = 0; k < tiers.size(); k ++ ) {
+
+							int gap = 1;
+							Rect tier_rect = {
+								.position = {
+									.y = rect.position.y,
+									.x = rect.position.x + rect.size.cols + ( drying_screen.layout.contents.tier_button_size.cols * static_cast<int>( k ) ) + gap
+								},
+								.size = drying_screen.layout.contents.tier_button_size
+							};
+
+							gap ++;
+
+							UiInteractable tier_button = construct_ui_interactable( tier_rect, " ", true, [](){} );
+							
+							tier_buttons.push_back( tier_button );
+							ncplane *tier_plane = build_ncplane( tier_rect, "tier_button", drying_screen.root );
+							tier_planes.push_back( tier_plane );
+
+						}
+	
+						contents_popup.slots.push_back( construct_content_slot( plane, rect, tier_buttons, tier_planes, name, i ) );
+
+					}
 
 				}
 

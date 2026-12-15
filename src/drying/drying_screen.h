@@ -420,7 +420,6 @@ void draw_spinner(DryingScreen &drying_screen ) {
 				}
 
 				amount_display_count ++;
-
 				break;
 
 			}

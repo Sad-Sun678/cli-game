@@ -78,6 +78,7 @@ struct Flower {
 	int quantity = 0;
 	FlowerType flower_type;
 	DryingStage drying_stage = DryingStage::wet;
+	std::string name;
 };
 struct Harvest {
 	Genetics genetics;
@@ -235,12 +236,13 @@ void add_flower_to_plant( Plant &plant ) {
 
 	FlowerType flower_type = set_flower_type_based_on_gender( plant );
 	Flower new_flower{
-	.size = 0.0f,
-	.quality = 0,
-	.growth_progress = 0.0f,
-	.tier = 0,
-	.quantity = 1,
-	.flower_type = flower_type
+		.size = 0.0f,
+		.quality = 0,
+		.growth_progress = 0.0f,
+		.tier = 0,
+		.quantity = 1,
+		.flower_type = flower_type,
+		.name = plant.genetics.name
 	};
 	try{
 
@@ -527,6 +529,8 @@ Flower average_flowers( const std::vector<Flower> &flower_tier ) {
 	averaged_flower.growth_progress = flower_attribute_averages[2];
 
 	averaged_flower.tier = flower_tier[0].tier;
+	averaged_flower.name = flower_tier[0].name;
+	averaged_flower.flower_type = flower_tier[0].flower_type;
 
 	return averaged_flower;
 
