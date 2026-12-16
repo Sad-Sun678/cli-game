@@ -316,6 +316,43 @@ void init_spinner( DryingScreen &drying_screen, ncplane *screen ) {
 
 }
 
+ContentSlot build_popup_content_slot( DryingScreen &drying_screen, size_t i ) {
+
+	SlotContentsPopup &contents_popup = drying_screen.slot_contents_popup;
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );  
+
+	DryingContentsLayout &contents_layout = drying_screen.layout.contents;
+	ncplane *plane = contents_popup.display_planes.at( i );
+	Rect &rect = contents_popup.display_rects.at( i );
+	std::string name = contents_popup.item_names.at( i );
+	std::vector<ncplane*> tier_planes;
+	std::set tiers = build_flower_tiers_for_slot( selected_slot.contents, name );
+	std::vector<UiInteractable> tier_buttons; 
+
+	for( size_t k = 0; k < tiers.size(); k ++ ) {
+
+		tier_buttons = build_tier_button_interactable( tiers, rect, contents_layout ); 
+		tier_planes = build_tier_planes( tier_buttons, drying_screen.root );
+
+	}
+
+	return construct_content_slot( plane, rect, tier_buttons, tier_planes, name, i );
+
+};
+void rebuild_slot_contents_popup( DryingScreen &drying_screen ) {
+	
+	SlotContentsPopup &contents_popup = drying_screen.slot_contents_popup;
+
+	init_slot_contents( contents_popup, drying_screen.layout.contents, drying_screen.root);
+	clear_content_slots( contents_popup.slots );
+
+	for ( size_t i = 0; i < contents_popup.display_planes.size(); i++ ) {
+
+		drying_screen.slot_contents_popup.slots.push_back( build_popup_content_slot( drying_screen, i ) );
+
+	}
+
+}
 // ---- Screen init ----
 
 void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &player ) {
