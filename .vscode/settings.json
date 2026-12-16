@@ -1,5 +1,8 @@
 {
     "editor.insertSpaces": false,
     "editor.tabSize": 4,
-    "editor.detectIndentation": false
+    "editor.detectIndentation": false,
+    // clangd handles completion and squiggles; cpptools stays installed only for the debugger
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "clangd.arguments": ["--query-driver=/usr/bin/g++-16", "--background-index"]
 }
