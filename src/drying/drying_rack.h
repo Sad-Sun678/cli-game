@@ -29,9 +29,15 @@ struct RackSlot{
 	size_t slot_index = 0;
 };
 
+struct DryingSlotSelection{
+	size_t parent_rack_index = 0;
+	size_t slot_index = 0;
+	int tier = 0;
+};
+
 struct DryingRack{
 	std::vector<RackSlot> slots = {};
-	size_t slot_count = 1;
+	size_t slot_count = 20;
 };
 
 // ---- Setup ----

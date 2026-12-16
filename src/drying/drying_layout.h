@@ -106,7 +106,7 @@ struct DryingContentsLayout{
 	Rect content_display_anchor = {
 		.position = {
 			.y = 5,
-			.x = 10
+			.x = 30
 		},
 		.size = {
 			.rows = 1,

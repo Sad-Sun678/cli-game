@@ -34,12 +34,6 @@ struct DryingPopup{
 	std::vector<PopupInteractable> interactable_components;
 };
 
-struct DryingSlotSelection{
-	size_t parent_rack_index = 0;
-	size_t slot_index = 0;
-	int tier = 0;
-};
-
 // ---- Types: screen ----
 
 struct DryingScreen{
@@ -68,10 +62,10 @@ void fill_drying_slots( DryingScreen &drying_screen ) {
 		DryingRack rack;
 		drying_screen.drying_racks.push_back( rack );
 		
-		for ( size_t i = 0; i < drying_screen.drying_racks.at( j ).slot_count; i++ ) {
+		for ( size_t i = 0; i < drying_screen.drying_racks.at( static_cast<size_t>( j ) ).slot_count; i++ ) {
 
 			RackSlot slot;
-			drying_screen.drying_racks.at( j ).slots.push_back( slot );
+			drying_screen.drying_racks.at( static_cast<size_t>( j ) ).slots.push_back( slot );
 
 		}
 
@@ -342,7 +336,11 @@ ContentSlot build_popup_content_slot( DryingScreen &drying_screen, size_t i ) {
 void rebuild_slot_contents_popup( DryingScreen &drying_screen ) {
 	
 	SlotContentsPopup &contents_popup = drying_screen.slot_contents_popup;
-
+	contents_popup.item_names.clear();
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
+	for( Flower &flower : selected_slot.contents ) {
+		contents_popup.item_names.push_back( ( flower.name ) );
+	}
 	init_slot_contents( contents_popup, drying_screen.layout.contents, drying_screen.root);
 	clear_content_slots( contents_popup.slots );
 
@@ -476,7 +474,24 @@ void draw_spinner(DryingScreen &drying_screen ) {
 	}
 
 }
+void draw_slot_contents( SlotContentsPopup &slot_contents_popup ) {
 
+	// std::vector<ncplane*> &planes = slot_contents_popup.display_planes;
+	
+	for ( size_t j = 0; j < slot_contents_popup.slots.size(); j++ ) {
+
+		ContentSlot &slot = slot_contents_popup.slots.at( j );
+		Rect &display_rect = slot.rect;
+		std::string text = slot.item_name;
+		ncplane *plane = slot.display_plane;
+		ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
+		ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
+		for ( ncplane* &tier_plane : slot.tier_button_planes ) {
+			ncplane_set_base( tier_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 50, 50 ) );
+		}
+	}
+
+} 
 void draw_drying_screen( DryingScreen &drying_screen ) {
 
 	//draw rack slots

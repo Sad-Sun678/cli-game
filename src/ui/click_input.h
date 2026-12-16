@@ -186,7 +186,10 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 			if( ui_manager.drying_screen.fill_slot_popup_open  ) {
 
 				add_popup_click_targets( ui_manager, targets ); 
-				add_drop_down_click_targets( ui_manager, targets ); 
+				
+				if ( ui_manager.drying_screen.fill_slot_popup.show_drop_down ){
+					add_drop_down_click_targets( ui_manager, targets ); 
+				}
 
 				for( DropDownItem &item : ui_manager.drying_screen.fill_slot_popup.drop_down_menu.items ) {
 

@@ -1,7 +1,9 @@
 #pragma once
 // List of strain names in the selected slot, shown while the fill popup is open.
 #include <ui/ui_types.h>
+#include <sim/plants.h>
 #include <drying/drying_layout.h>
+#include <drying/drying_rack.h>
 #include <notcurses/notcurses.h>
 #include <string>
 #include <unordered_set>
@@ -9,6 +11,7 @@
 #include <vector>
 
 // ---- Types ----
+
 struct ContentSlot{
 	ncplane *display_plane = nullptr;
 	Rect rect = {};
@@ -168,24 +171,7 @@ std::set<int> build_flower_tiers_for_slot( std::vector<Flower> &contents, std::s
 
 // ---- Drawing ----
 
-void draw_slot_contents( SlotContentsPopup &slot_contents_popup ) {
 
-	// std::vector<ncplane*> &planes = slot_contents_popup.display_planes;
-
-	for ( size_t j = 0; j < slot_contents_popup.slots.size(); j++ ) {
-
-		ContentSlot &slot = slot_contents_popup.slots.at( j );
-		Rect &display_rect = slot.rect;
-		std::string text = slot.item_name;
-		ncplane *plane = slot.display_plane;
-		ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
-		ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
-		for ( ncplane* &tier_plane : slot.tier_button_planes ) {
-			ncplane_set_base( tier_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 50, 50 ) );
-		}
-	}
-
-}
 void clear_content_slots( std::vector<ContentSlot> &slots ) {
 
 	for( ContentSlot &slot : slots ) {

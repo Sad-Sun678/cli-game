@@ -409,13 +409,11 @@ void submit_contents( DryingScreen &drying_screen, Player &player ) {
 	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
 	Flower &selected_flower = player.harvest_vector.at( amount_spinner.selected_item.inventory_index ).flowers.at( amount_spinner.selected_item.tier_index );
 	std::vector<Flower> &player_inventory = player.harvest_vector.at( amount_spinner.selected_item.inventory_index ).flowers;
-	Genetics &genetics = player.harvest_vector.at( amount_spinner.selected_item.inventory_index ).genetics;
 
 	if ( amount_spinner.amount != 0 ) {
 
 		put_flowers_in_drying_slot( selected_slot, selected_flower, amount_spinner.amount );
 
-		drying_screen.slot_contents_popup.item_names.push_back( genetics.name );
 		drying_screen.slot_contents_popup.needs_rebuild = true;
 		drying_screen.slot_contents_popup_open = true;
 
@@ -495,17 +493,18 @@ void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player 
 
 }
 void drying_slot_clicked( DryingScreen &drying_screen, size_t rack_index, size_t slot_index ) {
-
+	DryingSlotSelection previous_selection = drying_screen.selected_slot;
 	drying_screen.selected_slot = build_slot_selection( drying_screen, drying_screen.drying_racks.at( rack_index ).slots.at( slot_index ) );
 
-	RackSlot &slot = drying_screen.drying_racks.at( drying_screen.selected_slot.parent_rack_index ).slots.at( drying_screen.selected_slot.slot_index );
-	// could probably just check contents.size() > 0 
-	if ( calculate_slot_current_weight( slot ) > 0 ) {
-		drying_screen.slot_contents_popup.needs_rebuild = true;
-		drying_screen.slot_contents_popup_open = true;
+	drying_screen.slot_contents_popup.needs_rebuild = true;
+	drying_screen.slot_contents_popup_open = true;
+	drying_screen.fill_slot_popup.show_drop_down = false;
+	drying_screen.fill_slot_popup.show_amount_spinner = false;
+	if ( previous_selection.slot_index == drying_screen.selected_slot.slot_index && previous_selection.parent_rack_index == drying_screen.selected_slot.parent_rack_index ) {
+		drying_screen.fill_slot_popup_open = !drying_screen.fill_slot_popup_open;
+	} else {
+		drying_screen.fill_slot_popup_open = true;
 	}
-
-	drying_screen.fill_slot_popup_open = !drying_screen.fill_slot_popup_open;
 
 };
 void init_drying_slot_on_clicks( DryingScreen &drying_screen ) {
