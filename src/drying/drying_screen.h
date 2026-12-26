@@ -1,4 +1,5 @@
 #pragma once 
+#include <cstdint>
 #include <ui/ui_types.h>
 #include <sim/player.h>
 #include <drying/drying_layout.h>
@@ -31,6 +32,7 @@ struct DryingPopup{
 	AmountSpinner amount_spinner;
 	bool show_drop_down = false;
 	bool show_amount_spinner = false; 
+	bool show_slot_selection_marker = false;
 	std::vector<PopupInteractable> interactable_components;
 };
 
@@ -365,20 +367,28 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 // ---- Drawing ----
 
 void draw_drying_rack( DryingScreen &drying_screen ) {
-	
-	for ( size_t  i = 0; i < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.size(); i++) {
 
-		for ( size_t j = 0; j < drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).clickable_components.size(); j++ ) {
+	DryingRack &selected_rack = drying_screen.drying_racks.at( drying_screen.selected_rack );
 
-			switch( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).clickable_components.at( j ).type ) {
+	for ( size_t  i = 0; i < selected_rack.slots.size(); i++) {
+
+		RackSlot &rack_slot = selected_rack.slots.at( i );
+
+		for ( size_t j = 0; j < rack_slot.clickable_components.size(); j++ ) {
+
+			switch( rack_slot.clickable_components.at( j ).type ) {
 
 				case( background_panel ) : {
-					ncplane_set_base( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).component_plane_ptrs.at( background_panel ), " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 255, 0, 0 ) );
+					ncplane_set_base( rack_slot.component_plane_ptrs.at( background_panel ), " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 255, 0, 0 ) );
 					break;
 				}
 
 				case( cover_panel ) : {
-					ncplane_set_base( drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( i ).component_plane_ptrs.at( cover_panel ), " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 0 ) );
+					if( drying_screen.selected_slot.slot_index == i && drying_screen.fill_slot_popup.show_slot_selection_marker ) {
+						ncplane_set_base( rack_slot.component_plane_ptrs.at( cover_panel ), " ", 0, NCCHANNELS_INITIALIZER(255, 255, 255, 0, 255, 0) );
+					} else {
+						ncplane_set_base( rack_slot.component_plane_ptrs.at( cover_panel ), " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 0, 0 ) );
+					} 
 					break;
 				}
 

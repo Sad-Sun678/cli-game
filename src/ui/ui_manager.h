@@ -494,16 +494,21 @@ void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player 
 }
 void drying_slot_clicked( DryingScreen &drying_screen, size_t rack_index, size_t slot_index ) {
 	DryingSlotSelection previous_selection = drying_screen.selected_slot;
+	DryingPopup &drying_popup = drying_screen.fill_slot_popup;
 	drying_screen.selected_slot = build_slot_selection( drying_screen, drying_screen.drying_racks.at( rack_index ).slots.at( slot_index ) );
 
 	drying_screen.slot_contents_popup.needs_rebuild = true;
 	drying_screen.slot_contents_popup_open = true;
-	drying_screen.fill_slot_popup.show_drop_down = false;
-	drying_screen.fill_slot_popup.show_amount_spinner = false;
+	drying_popup.show_drop_down = false;
+	drying_popup.show_amount_spinner = false;
+
 	if ( previous_selection.slot_index == drying_screen.selected_slot.slot_index && previous_selection.parent_rack_index == drying_screen.selected_slot.parent_rack_index ) {
 		drying_screen.fill_slot_popup_open = !drying_screen.fill_slot_popup_open;
+		drying_popup.show_slot_selection_marker = !drying_popup.show_slot_selection_marker;
 	} else {
 		drying_screen.fill_slot_popup_open = true;
+		drying_popup.show_slot_selection_marker = true;
+
 	}
 
 };
