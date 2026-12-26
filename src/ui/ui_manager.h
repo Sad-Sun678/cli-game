@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <garden/garden_screen.h>
 #include <ui/nav_cluster.h>
 #include <ui/terminal.h>
@@ -11,7 +12,6 @@
 #include <drying/drying_screen.h>
 #include <ui/stat_panel.h>
 #include <notcurses/notcurses.h>
-#include <algorithm>
 
 struct UiManager{
 	GardenScreen garden_screen;
@@ -101,11 +101,11 @@ void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot 
 
 		if ( selected_plot.occupied ) {
 
-			if ( is_plot_harvestable( ui_manager.garden_screen.garden.plots[pending_plot.y][pending_plot.x] ) ) {
+			if ( is_plot_harvestable( ui_manager.garden_screen.garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
 				prompt_harvest_if_ready( ui_manager, selected_plot );
 			}
 
-			if ( is_plot_harvested( garden.plots[pending_plot.y][pending_plot.x] ) ) {
+			if ( is_plot_harvested( garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
 				display_planting_prompt_if_dialog_not_open( dialog_manager );
 			}
 
@@ -156,10 +156,10 @@ void init_garden_interactables( UiManager &ui_manager ) {
 
 		for ( size_t j = 0; j < garden.plots[i].size(); j++ ) {
 
-			garden.plots[i][j].plot_button = interactables[vec_idx];
+			garden.plots[i][j].plot_button = interactables[static_cast<size_t>( vec_idx )];
 			vec_idx ++;
 
-		}
+		} 
 
 	}
 
@@ -179,9 +179,9 @@ Garden init_garden( ncplane *screen ) {
 void handle_harvest_dialog_choice_yes( GardenScreen &garden_screen, Player &player, DialogBox &dialog ) {
 
 	Garden &garden = garden_screen.garden;
-	Harvest harvest = harvest_plot( garden.plots[garden_screen.pending_plot.y][garden_screen.pending_plot.x] );
+	Harvest harvest = harvest_plot( garden.plots[static_cast<size_t>( garden_screen.pending_plot.y )][static_cast<size_t>( garden_screen.pending_plot.x )] );
 	put_harvest_in_player_inventory( harvest, player );
-	garden.plots[garden_screen.pending_plot.y][garden_screen.pending_plot.x].pot.value().occupied = false;
+	garden.plots[static_cast<size_t>( garden_screen.pending_plot.y )][static_cast<size_t>( garden_screen.pending_plot.x ) ].pot.value().occupied = false;
 	deselect_plot( garden, garden_screen.pending_plot );
 	hide_dialog_panel( dialog );
 
@@ -214,7 +214,7 @@ void sow_selected_seed_into_pot( Pot& pot, Player &player, size_t active_seed_in
 
 	sow_seed( selected_seed, pot );
 	pot.occupied = true;
-	pouch.erase( pouch.begin() + active_seed_index );
+	pouch.erase( pouch.begin() + static_cast<int>(active_seed_index) );
 
 }
 
@@ -225,7 +225,7 @@ void place_selected_pot_on_plot( Plot &plot, Player &player, size_t selected_pot
 	plot.pot = selected_pot;
 	plot.occupied = true;
 	//remove pot from inventory
-	player.pots.erase( player.pots.begin() + selected_pot_index );
+	player.pots.erase( player.pots.begin() + static_cast<int>( selected_pot_index  ));
 
 }
 
@@ -240,7 +240,7 @@ void handle_planting_dialog_choice_yes( GardenScreen &garden_screen, DialogBox &
 
 	const CellPosition &pending_pos = garden_screen.pending_plot;
 	Garden &garden = garden_screen.garden;
-	Plot &selected_plot = garden.plots[pending_pos.y][pending_pos.x];
+	Plot &selected_plot = garden.plots[static_cast<size_t>( pending_pos.y )][static_cast<size_t>( pending_pos.x )];
 	size_t &active_seed_index = garden.active_seed_index;
 	size_t &active_pot_index = player.selected_pot;
 
@@ -358,10 +358,10 @@ void init_nav_cluster_for_ui_manager( UiManager &ui_manager ) {
 		NavId nav_id = static_cast<NavId>( i );
 
 		options.push_back( build_nav_option( plane, option_rect, background_color, button_label, nav_id ) );
-		
-		NavId key = options[i].nav_id;
-		NavOption &option = options[i];
-		options[i].button.on_click = determine_nav_option_lambda( option, ui_manager );
+		size_t index = static_cast<size_t>(i);
+		NavId key = options[index].nav_id;
+		NavOption &option = options[index];
+		options[index].button.on_click = determine_nav_option_lambda( option, ui_manager );
 		ui_manager.nav_cluster.nav_planes[key] = option;
 
 	}
@@ -421,7 +421,7 @@ void submit_contents( DryingScreen &drying_screen, Player &player ) {
 		if ( selected_flower.quantity - amount_spinner.amount > 0 ) {
 			selected_flower.quantity -= amount_spinner.amount; 
 		} else {
-			player_inventory.erase( player_inventory.begin() + amount_spinner.selected_item.tier_index );
+			player_inventory.erase( player_inventory.begin() + static_cast<int>( amount_spinner.selected_item.tier_index ) );
 		}
 		// set flag for rebuild of spinner 
 		drying_screen.fill_slot_popup.drop_down_menu.needs_refresh = true;
@@ -540,14 +540,12 @@ void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 
 	init_drop_down_menu_on_clicks( drying_screen, player );
 
-	size_t button_index = 0;
-
 	for ( SpinnerButton &spinner_button : drying_screen.fill_slot_popup.amount_spinner.spinner_buttons ) {
 		
 		if ( spinner_button.button_type == ButtonType::ticker ) {
 
 			if ( spinner_button.text_display == drying_screen.layout.popup.spinner_layout.text.increment ) {
-				spinner_button.button.on_click = [ &drying_screen, button_index ](){ if ( spinner_can_increment( drying_screen ) ) { increment_spinner( drying_screen.fill_slot_popup.amount_spinner ); update_spinner_amount_text( drying_screen ); } };
+				spinner_button.button.on_click = [ &drying_screen ](){ if ( spinner_can_increment( drying_screen ) ) { increment_spinner( drying_screen.fill_slot_popup.amount_spinner ); update_spinner_amount_text( drying_screen ); } };
 			} else {
 				spinner_button.button.on_click = [ &drying_screen ](){ if ( spinner_can_decrement( drying_screen ) ) { decrement_spinner( drying_screen.fill_slot_popup.amount_spinner ); update_spinner_amount_text( drying_screen ); } };
 			}
