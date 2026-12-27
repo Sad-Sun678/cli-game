@@ -317,7 +317,6 @@ ContentSlot build_popup_content_slot( DryingScreen &drying_screen, size_t i ) {
 	SlotContentsPopup &contents_popup = drying_screen.slot_contents_popup;
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );  
 
-	DryingContentsLayout &contents_layout = drying_screen.layout.contents;
 	ncplane *plane = contents_popup.display_planes.at( i );
 	Rect &rect = contents_popup.display_rects.at( i );
 	std::string name = contents_popup.item_names.at( i );
@@ -325,12 +324,9 @@ ContentSlot build_popup_content_slot( DryingScreen &drying_screen, size_t i ) {
 	std::set tiers = build_flower_tiers_for_slot( selected_slot.contents, name );
 	std::vector<UiInteractable> tier_buttons; 
 
-	for( size_t k = 0; k < tiers.size(); k ++ ) {
-
-		tier_buttons = build_tier_button_interactable( tiers, rect, contents_layout ); 
-		tier_planes = build_tier_planes( tier_buttons, drying_screen.root );
-
-	}
+	DryingContentsLayout &contents_layout = drying_screen.layout.contents;
+	tier_buttons = build_tier_button_interactable( tiers, rect, contents_layout );
+	tier_planes = build_tier_planes( tier_buttons, drying_screen.root );
 
 	return construct_content_slot( plane, rect, tier_buttons, tier_planes, name, i );
 
@@ -496,9 +492,11 @@ void draw_slot_contents( SlotContentsPopup &slot_contents_popup ) {
 		ncplane *plane = slot.display_plane;
 		ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
 		ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
-		for ( ncplane* &tier_plane : slot.tier_button_planes ) {
+		for ( size_t i = 0; i < slot.tier_button_planes.size(); i++ ) {
+			ncplane* &tier_plane = slot.tier_button_planes.at(i); 
+			UiInteractable tier_button = slot.tier_buttons.at(i);
 			ncplane_set_base( tier_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 50, 50 ) );
-		}
+			ncplane_putstr_yx( tier_plane, calculate_centered( tier_button.hitbox.size.rows, 1), calculate_centered(tier_button.hitbox.size.cols, static_cast<int>(tier_button.label.length() ) ) , tier_button.label.c_str() );		}
 	}
 
 } 

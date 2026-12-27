@@ -109,7 +109,9 @@ void draw_item_drop_down_menu( DropDownMenu &drop_down_menu ) {
 
 		if( item.show_tier_buttons ) {
 
-			for ( TierDisplayButton &tier_button : item.tier_buttons ) {
+			for ( size_t i = 0; i < item.tier_buttons.size(); i++ ) {
+				
+				TierDisplayButton &tier_button = item.tier_buttons.at( i );
 
 				ncplane_set_base( tier_button.plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255 ,242, 252, 56 ) );
 				ncplane_putstr_yx( tier_button.plane, calculate_centered( tier_button.rect.size.rows, 1 ), calculate_centered( tier_button.rect.size.cols, static_cast<int>( tier_button.text.length() )  ), tier_button.text.c_str() );

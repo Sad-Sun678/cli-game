@@ -118,23 +118,25 @@ std::vector<UiInteractable> build_tier_button_interactable( std::set<int> &tiers
 
 	std::vector<UiInteractable> tier_buttons = {};
 
-	for( size_t k = 0; k < tiers.size(); k ++ ) {
+	size_t tier_button_count = 0;
+	int gap = 1;
 
-		int gap = 1;
+	for( const int &tier_label : tiers) {
 
 		Rect tier_rect = {
 			.position = {
 				.y = rect.position.y,
-				.x = rect.position.x + rect.size.cols + ( contents_layout.tier_button_size.cols * static_cast<int>( k ) ) + gap
+				.x = rect.position.x + rect.size.cols + ( contents_layout.tier_button_size.cols * static_cast<int>( tier_button_count ) ) + gap
 			},
 			.size = contents_layout.tier_button_size
 		};
 
 		gap ++;
 
-		UiInteractable tier_button = construct_ui_interactable( tier_rect, " ", true, [](){} );
-		
+		UiInteractable tier_button = construct_ui_interactable( tier_rect, std::to_string( tier_label ), true, [](){} );
+
 		tier_buttons.push_back( tier_button );
+		tier_button_count++;
 
 	}
 
