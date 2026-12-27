@@ -492,24 +492,39 @@ void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player 
 	}
 
 }
+void reset_slot_popup_flags( DryingScreen &drying_screen ) {
+
+	DryingPopup &drying_popup = drying_screen.fill_slot_popup;
+
+	drying_screen.slot_contents_popup.needs_rebuild = false;
+	drying_screen.slot_contents_popup_open = false;
+	drying_popup.show_drop_down = false;
+	drying_popup.show_amount_spinner = false;
+	drying_popup.show_slot_selection_marker = false;
+	// fill_slot_popup_open left out intentionally cause it'd become untogglable where this function is called
+
+}
+/* on click function to be performed when a drying slot is clicked */
 void drying_slot_clicked( DryingScreen &drying_screen, size_t rack_index, size_t slot_index ) {
+
 	DryingSlotSelection previous_selection = drying_screen.selected_slot;
 	DryingPopup &drying_popup = drying_screen.fill_slot_popup;
+
 	drying_screen.selected_slot = build_slot_selection( drying_screen, drying_screen.drying_racks.at( rack_index ).slots.at( slot_index ) );
+
+	reset_slot_popup_flags( drying_screen );
 
 	drying_screen.slot_contents_popup.needs_rebuild = true;
 	drying_screen.slot_contents_popup_open = true;
-	drying_popup.show_drop_down = false;
-	drying_popup.show_amount_spinner = false;
 
 	if ( previous_selection.slot_index == drying_screen.selected_slot.slot_index && previous_selection.parent_rack_index == drying_screen.selected_slot.parent_rack_index ) {
 		drying_screen.fill_slot_popup_open = !drying_screen.fill_slot_popup_open;
-		drying_popup.show_slot_selection_marker = !drying_popup.show_slot_selection_marker;
 	} else {
 		drying_screen.fill_slot_popup_open = true;
-		drying_popup.show_slot_selection_marker = true;
-
 	}
+	// TODO: Take a look at the fill_slot_popup_open flag and evaluate if I can remove it and just go based off
+	// show_slot_selection_marker flag entirely since both states should be in step with eachother as far as I can see 
+	drying_popup.show_slot_selection_marker = drying_screen.fill_slot_popup_open; 
 
 };
 void init_drying_slot_on_clicks( DryingScreen &drying_screen ) {
