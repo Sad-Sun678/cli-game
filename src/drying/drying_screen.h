@@ -197,7 +197,22 @@ void init_popup( DryingScreen &drying_screen, ncplane *screen ) {
 }
 
 // ---- Drop-down setup ----
+int find_farthest_rack_x( std::vector<RackSlot> &slots ) {
+	int largest_x_val = 0;
+	int previous_x_val = 0;
 
+	for( auto &slot : slots ){
+
+		previous_x_val = slot.component_rects.back().position.x; 
+
+		if( previous_x_val > largest_x_val ) {
+			largest_x_val = previous_x_val;
+		}
+
+	}
+
+	return largest_x_val;
+}
 Rect build_drop_down_rect( DryingScreen &drying_screen, size_t index ) {
 
 	DryingScreenLayout &layout = drying_screen.layout;
@@ -205,12 +220,12 @@ Rect build_drop_down_rect( DryingScreen &drying_screen, size_t index ) {
 	int anchor_y = layout.popup.inventory_rect.position.y;
 
 	Rect drop_down_rect = layout.popup.inventory_rect;
+	DryingRack &current_rack = drying_screen.drying_racks.at(drying_screen.selected_rack);
 
 	assert( !drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.empty()  && "drying slots vector at selected rack is empty" );
 	assert( !drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.empty() && " drying slot component rect vector is empty" );
 
-	drop_down_rect.position.x = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.back().component_rects.front().position.x + layout.slot.background_rect.size.cols;
-	
+	drop_down_rect.position.x = find_farthest_rack_x( current_rack.slots ) + layout.slot.background_rect.size.cols;
 
 	drop_down_rect.position.y = anchor_y + ( static_cast<int>( index ) * ( layout.popup.inventory_rect.size.rows + layout.popup.inventory_slot_gap ) );
 
@@ -326,6 +341,7 @@ ContentSlot build_popup_content_slot( DryingScreen &drying_screen, size_t i ) {
 
 	DryingContentsLayout &contents_layout = drying_screen.layout.contents;
 	tier_buttons = build_tier_button_interactable( tiers, rect, contents_layout );
+	//TODO: Loop tier_buttons and initalize on click functions 
 	tier_planes = build_tier_planes( tier_buttons, drying_screen.root );
 
 	return construct_content_slot( plane, rect, tier_buttons, tier_planes, name, i );
@@ -490,13 +506,19 @@ void draw_slot_contents( SlotContentsPopup &slot_contents_popup ) {
 		Rect &display_rect = slot.rect;
 		std::string text = slot.item_name;
 		ncplane *plane = slot.display_plane;
+
 		ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
 		ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
+
 		for ( size_t i = 0; i < slot.tier_button_planes.size(); i++ ) {
 			ncplane* &tier_plane = slot.tier_button_planes.at(i); 
 			UiInteractable tier_button = slot.tier_buttons.at(i);
+
 			ncplane_set_base( tier_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 50, 50 ) );
-			ncplane_putstr_yx( tier_plane, calculate_centered( tier_button.hitbox.size.rows, 1), calculate_centered(tier_button.hitbox.size.cols, static_cast<int>(tier_button.label.length() ) ) , tier_button.label.c_str() );		}
+			ncplane_putstr_yx( tier_plane, calculate_centered( tier_button.hitbox.size.rows, 1), calculate_centered(tier_button.hitbox.size.cols, static_cast<int>(tier_button.label.length() ) ) , tier_button.label.c_str() );
+
+		}
+
 	}
 
 } 
