@@ -106,6 +106,22 @@ void add_drying_rack_click_targets( UiManager &ui_manager, std::vector<ClickTarg
 	}
 
 }
+void add_contents_tier_button_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ){
+	ClickTarget target;
+	
+	for ( ContentSlot &slot_content_listing : ui_manager.drying_screen.slot_contents_popup.slots ){
+
+		for ( size_t i = 0; i < slot_content_listing.tier_button_planes.size(); i++ ) {
+
+			target = {
+				.plane = slot_content_listing.tier_button_planes.at( i ),
+				.button = &slot_content_listing.tier_buttons.at( i )
+			};
+
+			targets.push_back( target );
+		}
+	}
+}
 void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
 	ClickTarget target;
 
@@ -121,6 +137,7 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 		targets.push_back( target );
 
 	}
+
 	// TODO: Split thte spinner button loop into its own add click target function
 	for( SpinnerButton &spinner_button : ui_manager.drying_screen.fill_slot_popup.amount_spinner.spinner_buttons ) {
 
@@ -208,6 +225,9 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 
 					}
 
+				}
+				if( ui_manager.drying_screen.slot_contents_popup_open ) {
+					add_contents_tier_button_click_targets( ui_manager, targets );
 				}
 
 			}

@@ -37,7 +37,7 @@ struct DryingSlotSelection{
 
 struct DryingRack{
 	std::vector<RackSlot> slots = {};
-	size_t slot_count = 20;
+	size_t slot_count = 5;
 };
 
 // ---- Setup ----

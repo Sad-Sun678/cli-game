@@ -106,7 +106,7 @@ struct DryingContentsLayout{
 	Rect content_display_anchor = {
 		.position = {
 			.y = 5,
-			.x = 30
+			.x = 10
 		},
 		.size = {
 			.rows = 1,
@@ -116,7 +116,7 @@ struct DryingContentsLayout{
 
 	Size tier_button_size = {
 		.rows = 1,
-		.cols = 5
+		.cols = 6
 	};
 
 };

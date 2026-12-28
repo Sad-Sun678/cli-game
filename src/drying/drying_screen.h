@@ -496,26 +496,45 @@ void draw_spinner(DryingScreen &drying_screen ) {
 	}
 
 }
-void draw_slot_contents( SlotContentsPopup &slot_contents_popup ) {
+/* calculates the weight of a specified strain taken as a string, within the currently selected drying slot */
+float calculate_strain_weight( DryingScreen &drying_screen, std::string &strain_name ) {
+	// this could be further modified to have the current rack & slot passed in the params rather than resolving it within the function body 
+	// allowing for this function to be used in a wider context, being pointed at a rack & slot and calculating the amount of the specified strain within
+	float slot_strain_total = 0.0f;
 
-	// std::vector<ncplane*> &planes = slot_contents_popup.display_planes;
-	
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
+
+	for ( size_t i = 0; i < selected_slot.contents.size(); i++ ) {
+		Flower &strain = selected_slot.contents.at( i ); 
+		if ( strain.name == strain_name ) {
+			float strain_weight = static_cast<float>( strain.quantity ) * strain.size;
+			slot_strain_total += strain_weight;
+		}
+	}
+
+	return slot_strain_total;
+}
+void draw_slot_contents( SlotContentsPopup &slot_contents_popup, DryingScreen &drying_screen ) {
+
 	for ( size_t j = 0; j < slot_contents_popup.slots.size(); j++ ) {
 
-		ContentSlot &slot = slot_contents_popup.slots.at( j );
-		Rect &display_rect = slot.rect;
-		std::string text = slot.item_name;
-		ncplane *plane = slot.display_plane;
+		ContentSlot &content_row = slot_contents_popup.slots.at( j );
+		Rect &display_rect = content_row.rect;
+		ncplane *plane = content_row.display_plane;
+		
+		std::string slot_strain_total = float_to_string( calculate_strain_weight( drying_screen, content_row.item_name ) );
+
+		std::string text = content_row.item_name + " | " + slot_strain_total + "g";
 
 		ncplane_set_base( plane, " ", 0, NCCHANNELS_INITIALIZER( 255,255,255, 56, 57, 100 ) );
 		ncplane_putstr_yx( plane, calculate_centered(display_rect.size.rows, 1), calculate_centered( display_rect.size.cols, static_cast<int>( text.length() ) ), text.c_str() );
 
-		for ( size_t i = 0; i < slot.tier_button_planes.size(); i++ ) {
-			ncplane* &tier_plane = slot.tier_button_planes.at(i); 
-			UiInteractable tier_button = slot.tier_buttons.at(i);
+		for ( size_t i = 0; i < content_row.tier_button_planes.size(); i++ ) {
+			ncplane* &tier_plane = content_row.tier_button_planes.at(i); 
+			UiInteractable tier_button = content_row.tier_buttons.at(i);
 
 			ncplane_set_base( tier_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 100, 50, 50 ) );
-			ncplane_putstr_yx( tier_plane, calculate_centered( tier_button.hitbox.size.rows, 1), calculate_centered(tier_button.hitbox.size.cols, static_cast<int>(tier_button.label.length() ) ) , tier_button.label.c_str() );
+			ncplane_putstr_yx( tier_plane, calculate_centered( tier_button.hitbox.size.rows, 1), calculate_centered(tier_button.hitbox.size.cols, static_cast<int>(tier_button.label.length() ) ) , ("t" + tier_button.label).c_str() );
 
 		}
 
@@ -539,7 +558,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 		if ( drying_screen.slot_contents_popup_open ) {
 
-			draw_slot_contents( drying_screen.slot_contents_popup );
+			draw_slot_contents( drying_screen.slot_contents_popup, drying_screen );
 
 		}
 
