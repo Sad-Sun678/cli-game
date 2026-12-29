@@ -118,7 +118,9 @@ std::vector<WithdrawListing> build_withdraw_listings_for_menu(std::vector<Flower
 		index++;
 		
 	}
-
+	for( size_t i = 0; i < listings.size(); i++ ) {
+		listings.at( i ).index = i;
+	}
 	return listings;
 }
 size_t calculate_longest_listing_chars( std::vector<WithdrawListing> &menu_listings ) {
@@ -175,37 +177,27 @@ std::vector<ncplane*> build_listing_display_planes( std::vector<Rect> &display_r
 	}
 	return display_planes;
 }
+
 void init_withdraw_menu( DryingScreen &drying_screen ) {
 	// kill stale planes before build
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
-
-	DryingWithdrawMenu menu = {};
 
 	if( !drying_screen.withdraw_menu.display_planes.empty() ){
 		destroy_planes( drying_screen.withdraw_menu.display_planes );
 	}
 
+	std::string strain = drying_screen.withdraw_menu.strain_selection;
+	std::vector<WithdrawListing> listings = build_withdraw_listings_for_menu( selected_slot.contents, strain );
+	std::vector<Rect> rects = build_listing_rects( listings, drying_screen.layout.withdraw );
+	std::vector<ncplane*> planes = build_listing_display_planes( rects, drying_screen.root );
 
-	menu.strain_selection = drying_screen.withdraw_menu.strain_selection;
-	menu.listings = build_withdraw_listings_for_menu( selected_slot.contents, menu.strain_selection );
-	menu.display_rects = build_listing_rects( menu.listings, drying_screen.layout.withdraw );
+	drying_screen.withdraw_menu = construct_drying_withdraw_menu( strain, rects, planes, listings, false );
 
 	/*
 	"Anyways bro, it wasn't until I started tracking my protein and my calories,
 	that's when I started gaining muscle, until then I was training hard,
 	but i wasn't seeing much progress."
 	*/
-
-	// turn rects into planes 
-
-	for( size_t i = 0; i < menu.listings.size(); i++ ) {
-		menu.listings.at( i ).index = i;
-	}
-
-	menu.display_planes = build_listing_display_planes(menu.display_rects, drying_screen.root );
-	menu.needs_rebuild = false;
-
-	drying_screen.withdraw_menu = menu;
 
 }
 

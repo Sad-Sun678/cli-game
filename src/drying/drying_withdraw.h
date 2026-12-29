@@ -27,6 +27,16 @@ WithdrawListing construct_withdraw_listing ( std::string item_name, std::string 
 	};
 	return listing;
 }
+DryingWithdrawMenu construct_drying_withdraw_menu( std::string strain_selection, std::vector<Rect> rects, 	std::vector<ncplane*> planes, 	std::vector<WithdrawListing> listings, bool needs_rebuild ) {
+	DryingWithdrawMenu menu = {
+		.strain_selection = strain_selection,
+		.display_rects = rects,
+		.display_planes = planes,
+		.listings = listings,
+		.needs_rebuild = needs_rebuild
+	};
+	return menu;
+}
 
 
 
