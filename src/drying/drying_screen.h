@@ -104,73 +104,88 @@ std::unordered_map<int, float> build_listing_tier_map( std::vector<Flower> &slot
 	return tier_weights;
 
 }
-void init_withdraw_menu( DryingScreen &drying_screen ) {
-	// kill stale planes before build
-	if( !drying_screen.withdraw_menu.display_planes.empty() ){
-		destroy_planes( drying_screen.withdraw_menu.display_planes );
-	}
+std::vector<WithdrawListing> build_withdraw_listings_for_menu(std::vector<Flower> &slot_contents, std::string &strain_selection) {
 
-	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
-	DryingWithdrawMenu menu = {};
+	std::unordered_map<int, float> tier_weights = build_listing_tier_map(slot_contents, strain_selection );
 
-	menu.strain_selection = drying_screen.withdraw_menu.strain_selection;
-
-	std::unordered_map<int, float> tier_weights = build_listing_tier_map(selected_slot.contents, drying_screen.withdraw_menu.strain_selection );
+	std::vector<WithdrawListing> listings; 
 	// turn map into object
 	size_t index = 0;
 
 	for ( auto& [ tier, weight ] : tier_weights ) {
 
-		WithdrawListing listing = {};
-
-		listing.item_name = drying_screen.withdraw_menu.strain_selection;
-		listing.item_tier = tier;
-		listing.display_weight = float_to_string( weight );
-		listing.index = index;
-		menu.listings.push_back( listing );
-
+		listings.push_back( construct_withdraw_listing( strain_selection, float_to_string( weight ), tier, index ) );
 		index++;
+		
 	}
+
+	return listings;
+}
+size_t calculate_longest_listing_chars( std::vector<WithdrawListing> &menu_listings ) {
+	size_t longest_name = 0;
+
+	for ( WithdrawListing &withdraw_listing : menu_listings ) {
+		if ( withdraw_listing.item_name.size() > longest_name ) {
+			longest_name = withdraw_listing.item_name.size();
+		}
+	}
+	return longest_name;
+}
+std::vector<Rect> build_listing_rects( std::vector<WithdrawListing> &listings, WithdrawMenuLayout &layout ) {
+
+	std::vector<Rect> listing_rects = {};
+
+	int y_offset = 0;
+	size_t longest_name = calculate_longest_listing_chars( listings );
+
+	for ( size_t i = 0; i < listings.size(); i++ ) {
+
+		Rect listing_rect = {};
+		listing_rect.position = layout.anchor_pos;
+		listing_rect.position.y += y_offset; 
+
+		// check this shit out 
+		listing_rect.size.cols = [&]() {
+			if ( layout.max_listing_size.cols > static_cast<int>(longest_name) ) {
+				return layout.max_listing_size.cols;
+			}
+			return static_cast<int>(longest_name);
+		}() ; 	// yeah.... i can just use std::min(a ,b) :(
+				// like if you're a loser who cant handle a lambda you'd do that
+
+		listing_rect.size.rows = layout.max_listing_size.rows ;
+
+		y_offset += listing_rect.size.rows;
+
+		listing_rects.push_back( listing_rect );
+
+	}
+
+	return listing_rects;
+
+}
+
+void init_withdraw_menu( DryingScreen &drying_screen ) {
+	// kill stale planes before build
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
+
+	DryingWithdrawMenu menu = {};
+
+	if( !drying_screen.withdraw_menu.display_planes.empty() ){
+		destroy_planes( drying_screen.withdraw_menu.display_planes );
+	}
+
+
+	menu.strain_selection = drying_screen.withdraw_menu.strain_selection;
+	menu.listings = build_withdraw_listings_for_menu( selected_slot.contents, menu.strain_selection );
+	menu.display_rects = build_listing_rects( menu.listings, drying_screen.layout.withdraw );
+
 	/*
 	"Anyways bro, it wasn't until I started tracking my protein and my calories,
 	that's when I started gaining muscle, until then I was training hard,
 	but i wasn't seeing much progress."
 	*/
 	
-	// find the longest name in the bunch
-	size_t longest_name = 0;
-	for ( WithdrawListing &withdraw_listing : menu.listings ) {
-		if ( withdraw_listing.item_name.size() > longest_name ) {
-			longest_name = withdraw_listing.item_name.size();
-		}
-	}
-
-	//position listing rect
-	int y_offset = 0;
-	for ( size_t i = 0; i < menu.listings.size(); i++ ) {
-
-		Rect listing_rect = {};
-		listing_rect.position = drying_screen.layout.withdraw.anchor_pos;
-		listing_rect.position.y += y_offset; 
-
-		// check this shit out 
-		listing_rect.size.cols = [&]() {
-			if ( drying_screen.layout.withdraw.max_listing_size.cols > static_cast<int>(longest_name) ) {
-				return drying_screen.layout.withdraw.max_listing_size.cols;
-			}
-			return static_cast<int>(longest_name);
-		}() ; 	// yeah.... i can just use std::min(a ,b) :(
-				// like if you're a loser who cant handle a lambda you'd do that
-
-		
-
-		listing_rect.size.rows = drying_screen.layout.withdraw.max_listing_size.rows ;
-
-		y_offset += listing_rect.size.rows;
-
-		menu.display_rects.push_back( listing_rect );
-
-	}
 
 	// turn rects into planes 
 	size_t count = 0;

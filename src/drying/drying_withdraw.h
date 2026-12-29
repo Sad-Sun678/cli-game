@@ -18,6 +18,15 @@ struct DryingWithdrawMenu{
 	std::vector<WithdrawListing> listings = {};
 	bool needs_rebuild = true;
 };
+WithdrawListing construct_withdraw_listing ( std::string item_name, std::string display_weight, int item_tier, size_t index ) {
+	WithdrawListing listing = {
+		.item_name = item_name,
+		.display_weight = display_weight,
+		.item_tier = item_tier,
+		.index = index
+	};
+	return listing;
+}
 
 
 
