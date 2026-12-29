@@ -186,10 +186,14 @@ void init_withdraw_menu( DryingScreen &drying_screen ) {
 
 	std::string strain = drying_screen.withdraw_menu.strain_selection;
 	std::vector<WithdrawListing> listings = build_withdraw_listings_for_menu( selected_slot.contents, strain );
+
+
+
 	std::vector<Rect> rects = build_listing_rects( listings, drying_screen.layout.withdraw );
 	std::vector<ncplane*> planes = build_listing_display_planes( rects, drying_screen.root );
 
 	drying_screen.withdraw_menu = construct_drying_withdraw_menu( strain, rects, planes, listings, false );
+
 
 	/*
 	"Anyways bro, it wasn't until I started tracking my protein and my calories,

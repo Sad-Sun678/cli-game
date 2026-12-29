@@ -10,9 +10,11 @@ struct WithdrawListing{
 	std::string display_weight = "0.00";
 	int item_tier = 0;
 	size_t index = 0;
+	UiInteractable button = {};
 };
 struct DryingWithdrawMenu{
 	std::string strain_selection = "default";
+	int tier_selection = 0;
 	std::vector<Rect> display_rects = {};
 	std::vector<ncplane*> display_planes = {};
 	std::vector<WithdrawListing> listings = {};

@@ -1,6 +1,7 @@
 #pragma once
 #include <ui/ui_types.h>
 #include <sim/plants.h>
+#include <sim/player.h>
 #include <drying/drying_layout.h>
 #include <notcurses/notcurses.h>
 #include <string>
@@ -124,3 +125,6 @@ float calculate_slot_current_weight( RackSlot &slot ) {
 
 	return slot_weight;
 }
+
+// void withdraw_selection_to_player_inventory( Player &player, DryingScreen &drying_screen ) {
+// }

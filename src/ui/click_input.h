@@ -109,19 +109,19 @@ void add_drying_rack_click_targets( UiManager &ui_manager, std::vector<ClickTarg
 	}
 
 }
-
 // holy shit i dont know why i started making this, im so baked right now..... anyways could use it later 
+// i did in fact use it later but not exaclty in that same form kept the loop, dropped the button build... 
+void add_withdraw_menu_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+	ClickTarget target = {};
+	DryingWithdrawMenu &withdraw_menu = ui_manager.drying_screen.withdraw_menu; 
 
-// void add_withdraw_menu_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
-// 	ClickTarget target = {};
-// 	DryingWithdrawMenu &withdraw_menu = ui_manager.drying_screen.withdraw_menu; 
-// 	UiInteractable button = {};
-// 	button.enabled = true;
-// 	for (size_t i = 0; i < withdraw_menu.display_planes.size(); i++ ) {
-// 		button.hitbox = withdraw_menu.display_rects.at( i );
-// 		button.on_click = withdraw_menu.listings.at( i )
-// 	}
-// }
+	for (size_t i = 0; i < withdraw_menu.listings.size(); i++ ) {
+		target.button = &withdraw_menu.listings.at(i).button;
+		target.plane = withdraw_menu.display_planes.at( i );
+		targets.push_back( target );
+	}
+
+}
 
 void add_content_listing_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
 
@@ -238,7 +238,7 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 				if ( ui_manager.drying_screen.fill_slot_popup.show_drop_down ){
 					add_drop_down_click_targets( ui_manager, targets ); 
 				}
-
+				//TODO: do something about this loop right here.... 
 				for( DropDownItem &item : ui_manager.drying_screen.fill_slot_popup.drop_down_menu.items ) {
 
 					if ( item.show_tier_buttons ) {
@@ -260,6 +260,10 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 				if( ui_manager.drying_screen.slot_contents_popup_open ) {
 					add_contents_tier_button_click_targets( ui_manager, targets );
 					add_content_listing_click_targets(ui_manager, targets);
+				}
+
+				if( ui_manager.drying_screen.withdraw_menu_open ) {
+					add_withdraw_menu_click_targets( ui_manager, targets );
 				}
 
 

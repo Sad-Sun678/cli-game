@@ -492,6 +492,27 @@ void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player 
 	}
 
 }
+void init_withdraw_menu_on_clicks(DryingScreen &drying_screen) {
+	//TODO: change sig to just take a direct reference to the drying_screen.withdraw_menu instead of a whole screen
+	DryingWithdrawMenu &menu = drying_screen.withdraw_menu;
+
+	size_t index = 0;
+	for ( WithdrawListing &listing : menu.listings ) {
+
+		UiInteractable button = {};
+		button.enabled = true;
+		button.hitbox = drying_screen.withdraw_menu.display_rects.at( index );
+		button.hitbox.position = {0,0};
+		button.label = "";
+		button.on_click = [&listing, &menu](){
+			menu.tier_selection = listing.item_tier;
+		};
+
+		menu.listings.at(index).button = button;
+
+		index ++;
+	}
+}
 void reset_slot_popup_flags( DryingScreen &drying_screen ) {
 
 	DryingPopup &drying_popup = drying_screen.fill_slot_popup;
