@@ -164,7 +164,17 @@ std::vector<Rect> build_listing_rects( std::vector<WithdrawListing> &listings, W
 	return listing_rects;
 
 }
+std::vector<ncplane*> build_listing_display_planes( std::vector<Rect> &display_rects, ncplane* &drying_screen_root ) {
+	std::vector<ncplane*> display_planes = {};
 
+	for( Rect &listing_rect : display_rects ) {
+
+		ncplane* listing_plane = build_ncplane( listing_rect, "withdraw_listing", drying_screen_root );
+		display_planes.push_back( listing_plane );
+
+	}
+	return display_planes;
+}
 void init_withdraw_menu( DryingScreen &drying_screen ) {
 	// kill stale planes before build
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
@@ -185,19 +195,14 @@ void init_withdraw_menu( DryingScreen &drying_screen ) {
 	that's when I started gaining muscle, until then I was training hard,
 	but i wasn't seeing much progress."
 	*/
-	
 
 	// turn rects into planes 
-	size_t count = 0;
 
-	for( Rect &listing_rect : menu.display_rects ) {
-
-		ncplane* listing_plane = build_ncplane( listing_rect, "withdraw_listing", drying_screen.root );
-		menu.display_planes.push_back( listing_plane );
-		menu.listings.at( count ).index = count;
-
+	for( size_t i = 0; i < menu.listings.size(); i++ ) {
+		menu.listings.at( i ).index = i;
 	}
-	
+
+	menu.display_planes = build_listing_display_planes(menu.display_rects, drying_screen.root );
 	menu.needs_rebuild = false;
 
 	drying_screen.withdraw_menu = menu;
