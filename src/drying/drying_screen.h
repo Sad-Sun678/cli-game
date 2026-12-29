@@ -118,9 +118,7 @@ std::vector<WithdrawListing> build_withdraw_listings_for_menu(std::vector<Flower
 		index++;
 		
 	}
-	for( size_t i = 0; i < listings.size(); i++ ) {
-		listings.at( i ).index = i;
-	}
+
 	return listings;
 }
 size_t calculate_longest_listing_chars( std::vector<WithdrawListing> &menu_listings ) {
