@@ -13,6 +13,7 @@
 #include <notcurses/notcurses.h>
 #include <cassert>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 // ---- Types: popup ----
@@ -64,10 +65,8 @@ void destroy_planes(std::vector<ncplane*> &planes) {
 		ncplane_destroy( plane );
 	}
 }
-std::unordered_map<int, float> build_listing_tier_map( std::vector<Flower> &slot_contents, std::string &strain_selection ) {
-	std::unordered_map<int, float> tier_weights = {};
+void init_listing_tier_map_keys( std::unordered_map<int, float> &tier_weights, std::vector<Flower> &slot_contents, std::string &strain_selection ) {
 
-	// init empty map values with keys 
 	for ( Flower &flower : slot_contents ) {
 
 		if ( flower.drying_stage == DryingStage::dried && strain_selection == flower.name ) {
@@ -77,7 +76,10 @@ std::unordered_map<int, float> build_listing_tier_map( std::vector<Flower> &slot
 		}
 
 	}
-	// fill maps values
+
+}
+void init_listing_tier_map_values( std::unordered_map<int, float> &tier_weights, std::vector<Flower> &slot_contents, std::string &strain_selection ) {
+
 	for ( Flower &flower : slot_contents ) {
 
 		if ( flower.drying_stage == DryingStage::dried && strain_selection == flower.name) {
@@ -90,7 +92,17 @@ std::unordered_map<int, float> build_listing_tier_map( std::vector<Flower> &slot
 
 		}
 	}
+
+}
+std::unordered_map<int, float> build_listing_tier_map( std::vector<Flower> &slot_contents, std::string &strain_selection ) {
+
+	std::unordered_map<int, float> tier_weights = {};
+
+	init_listing_tier_map_keys( tier_weights, slot_contents, strain_selection );
+	init_listing_tier_map_values( tier_weights, slot_contents, strain_selection );
+
 	return tier_weights;
+
 }
 void init_withdraw_menu( DryingScreen &drying_screen ) {
 	// kill stale planes before build
