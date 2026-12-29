@@ -59,12 +59,15 @@ struct DryingScreen{
 	std::vector<ncplane*> initialized_planes = {};
 };
 // ----- Withdraw menu setup ------- 
+void destroy_planes(std::vector<ncplane*> &planes) {
+	for( ncplane* &plane : planes ) {
+		ncplane_destroy( plane );
+	}
+}
 void init_withdraw_menu( DryingScreen &drying_screen ) {
 	// kill stale planes before build
 	if( !drying_screen.withdraw_menu.display_planes.empty() ){
-		for ( size_t i = 0; i < drying_screen.withdraw_menu.display_planes.size(); i++ ) {
-			ncplane_destroy( drying_screen.withdraw_menu.display_planes.at( i ) );
-		}
+		destroy_planes( drying_screen.withdraw_menu.display_planes );
 	}
 
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
@@ -702,7 +705,7 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 		if ( drying_screen.withdraw_menu_open ) {
 			size_t count = 0;
-			
+
 			for ( ncplane* &plane : drying_screen.withdraw_menu.display_planes ) {
 				Rect &rect = drying_screen.withdraw_menu.display_rects.at( count );
 				WithdrawListing &listing = drying_screen.withdraw_menu.listings.at( count );
