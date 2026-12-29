@@ -64,6 +64,34 @@ void destroy_planes(std::vector<ncplane*> &planes) {
 		ncplane_destroy( plane );
 	}
 }
+std::unordered_map<int, float> build_listing_tier_map( std::vector<Flower> &slot_contents, std::string &strain_selection ) {
+	std::unordered_map<int, float> tier_weights = {};
+
+	// init empty map values with keys 
+	for ( Flower &flower : slot_contents ) {
+
+		if ( flower.drying_stage == DryingStage::dried && strain_selection == flower.name ) {
+
+			tier_weights.insert({flower.tier, 0.0f});
+
+		}
+
+	}
+	// fill maps values
+	for ( Flower &flower : slot_contents ) {
+
+		if ( flower.drying_stage == DryingStage::dried && strain_selection == flower.name) {
+
+			assert( tier_weights.contains(flower.tier) && "flowers' tier not in tier_weights keys" );
+
+			if ( tier_weights.contains(flower.tier) ) {
+				tier_weights[flower.tier] += flower.size * static_cast<float>( flower.quantity );
+			}
+
+		}
+	}
+	return tier_weights;
+}
 void init_withdraw_menu( DryingScreen &drying_screen ) {
 	// kill stale planes before build
 	if( !drying_screen.withdraw_menu.display_planes.empty() ){
@@ -75,31 +103,7 @@ void init_withdraw_menu( DryingScreen &drying_screen ) {
 
 	menu.strain_selection = drying_screen.withdraw_menu.strain_selection;
 
-	std::unordered_map<int, float> tier_weights = {};
-
-	// init empty map values with keys 
-	for ( Flower &flower : selected_slot.contents ) {
-
-		if ( flower.drying_stage == DryingStage::dried && drying_screen.withdraw_menu.strain_selection == flower.name ) {
-
-			tier_weights.insert({flower.tier, 0.0f});
-
-		}
-
-	}
-	// fill maps values
-	for ( Flower &flower : selected_slot.contents ) {
-
-		if ( flower.drying_stage == DryingStage::dried && drying_screen.withdraw_menu.strain_selection == flower.name) {
-
-			assert( tier_weights.contains(flower.tier) && "flowers' tier not in tier_weights keys" );
-
-			if ( tier_weights.contains(flower.tier) ) {
-				tier_weights[flower.tier] += flower.size * static_cast<float>( flower.quantity );
-			}
-
-		}
-	}
+	std::unordered_map<int, float> tier_weights = build_listing_tier_map(selected_slot.contents, drying_screen.withdraw_menu.strain_selection );
 	// turn map into object
 	size_t index = 0;
 
