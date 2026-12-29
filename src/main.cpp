@@ -87,7 +87,11 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 					//TODO: Make sure you're clearing counter text between frames 
 					rebuild_slot_contents_popup( drying_screen );
 				}
-
+				if ( drying_screen.withdraw_menu_open ) {
+					if ( drying_screen.withdraw_menu.needs_rebuild ){
+						init_withdraw_menu( drying_screen );
+					}
+				}
 				draw_drying_screen( ui_manager.drying_screen );
 
 				break;

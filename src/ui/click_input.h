@@ -1,5 +1,8 @@
 #pragma once
 
+#include "drying/drying_withdraw.h"
+#include "ui/ui_types.h"
+#include <cstddef>
 #include <ui/ui_manager.h>
 #include <vector>
 
@@ -106,6 +109,34 @@ void add_drying_rack_click_targets( UiManager &ui_manager, std::vector<ClickTarg
 	}
 
 }
+
+// holy shit i dont know why i started making this, im so baked right now..... anyways could use it later 
+
+// void add_withdraw_menu_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+// 	ClickTarget target = {};
+// 	DryingWithdrawMenu &withdraw_menu = ui_manager.drying_screen.withdraw_menu; 
+// 	UiInteractable button = {};
+// 	button.enabled = true;
+// 	for (size_t i = 0; i < withdraw_menu.display_planes.size(); i++ ) {
+// 		button.hitbox = withdraw_menu.display_rects.at( i );
+// 		button.on_click = withdraw_menu.listings.at( i )
+// 	}
+// }
+
+void add_content_listing_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ) {
+
+	ClickTarget target = {};
+
+	for ( ContentSlot &content_slot : ui_manager.drying_screen.slot_contents_popup.slots ) {
+
+		target.button = &content_slot.button;
+		target.plane = content_slot.display_plane;
+
+		targets.push_back( target );
+	}
+
+}
+
 void add_contents_tier_button_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &targets ){
 	ClickTarget target;
 	
@@ -228,7 +259,9 @@ std::vector<ClickTarget> gather_click_targets( UiManager &ui_manager ) {
 				}
 				if( ui_manager.drying_screen.slot_contents_popup_open ) {
 					add_contents_tier_button_click_targets( ui_manager, targets );
+					add_content_listing_click_targets(ui_manager, targets);
 				}
+
 
 			}
 

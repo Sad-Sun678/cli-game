@@ -120,9 +120,20 @@ struct DryingContentsLayout{
 	};
 
 };
+struct WithdrawMenuLayout{
+	CellPosition anchor_pos{
+		.y = 3,
+		.x = 15
+	};
+	Size max_listing_size{
+		.rows = 1,
+		.cols = 30
+	};
+};
 
 struct DryingScreenLayout{
 	DryingSlotLayout slot = {};
 	DryingPopupLayout popup = {};
 	DryingContentsLayout contents = {};
+	WithdrawMenuLayout withdraw = {};
 };

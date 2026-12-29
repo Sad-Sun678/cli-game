@@ -1,4 +1,6 @@
 #pragma once 
+#include "drying/drying_withdraw.h"
+#include "sim/plants.h"
 #include <cstdint>
 #include <ui/ui_types.h>
 #include <sim/player.h>
@@ -45,6 +47,8 @@ struct DryingScreen{
 	std::vector<DryingRack> drying_racks = {};
 	DryingPopup fill_slot_popup = {};
 	SlotContentsPopup slot_contents_popup = {};
+	DryingWithdrawMenu withdraw_menu = {};
+	bool withdraw_menu_open = false;
 	bool fill_slot_popup_open = false;
 	bool slot_contents_popup_open = false;
 	bool needs_refresh = false;
@@ -54,6 +58,117 @@ struct DryingScreen{
 	DryingSlotSelection selected_slot = {};
 	std::vector<ncplane*> initialized_planes = {};
 };
+// ----- Withdraw menu setup ------- 
+void init_withdraw_menu( DryingScreen &drying_screen ) {
+	// kill stale planes before build
+	if( !drying_screen.withdraw_menu.display_planes.empty() ){
+		for ( size_t i = 0; i < drying_screen.withdraw_menu.display_planes.size(); i++ ) {
+			ncplane_destroy( drying_screen.withdraw_menu.display_planes.at( i ) );
+		}
+	}
+
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
+	DryingWithdrawMenu menu = {};
+
+	menu.strain_selection = drying_screen.withdraw_menu.strain_selection;
+
+	std::unordered_map<int, float> tier_weights = {};
+
+	// init empty map values with keys 
+	for ( Flower &flower : selected_slot.contents ) {
+
+		if ( flower.drying_stage == DryingStage::dried && drying_screen.withdraw_menu.strain_selection == flower.name ) {
+
+			tier_weights.insert({flower.tier, 0.0f});
+
+		}
+
+	}
+	// fill maps values
+	for ( Flower &flower : selected_slot.contents ) {
+
+		if ( flower.drying_stage == DryingStage::dried && drying_screen.withdraw_menu.strain_selection == flower.name) {
+
+			assert( tier_weights.contains(flower.tier) && "flowers' tier not in tier_weights keys" );
+
+			if ( tier_weights.contains(flower.tier) ) {
+				tier_weights[flower.tier] += flower.size * static_cast<float>( flower.quantity );
+			}
+
+		}
+	}
+	// turn map into object
+	size_t index = 0;
+
+	for ( auto& [ tier, weight ] : tier_weights ) {
+
+		WithdrawListing listing = {};
+
+		listing.item_name = drying_screen.withdraw_menu.strain_selection;
+		listing.item_tier = tier;
+		listing.display_weight = float_to_string( weight );
+		listing.index = index;
+		menu.listings.push_back( listing );
+
+		index++;
+	}
+	/*
+	"Anyways bro, it wasn't until I started tracking my protein and my calories,
+	that's when I started gaining muscle, until then I was training hard,
+	but i wasn't seeing much progress."
+	*/
+	
+	// find the longest name in the bunch
+	size_t longest_name = 0;
+	for ( WithdrawListing &withdraw_listing : menu.listings ) {
+		if ( withdraw_listing.item_name.size() > longest_name ) {
+			longest_name = withdraw_listing.item_name.size();
+		}
+	}
+
+	//position listing rect
+	int y_offset = 0;
+	for ( size_t i = 0; i < menu.listings.size(); i++ ) {
+
+		Rect listing_rect = {};
+		listing_rect.position = drying_screen.layout.withdraw.anchor_pos;
+		listing_rect.position.y += y_offset; 
+
+		// check this shit out 
+		listing_rect.size.cols = [&]() {
+			if ( drying_screen.layout.withdraw.max_listing_size.cols > static_cast<int>(longest_name) ) {
+				return drying_screen.layout.withdraw.max_listing_size.cols;
+			}
+			return static_cast<int>(longest_name);
+		}() ; 	// yeah.... i can just use std::min(a ,b) :(
+				// like if you're a loser who cant handle a lambda you'd do that
+
+		
+
+		listing_rect.size.rows = drying_screen.layout.withdraw.max_listing_size.rows ;
+
+		y_offset += listing_rect.size.rows;
+
+		menu.display_rects.push_back( listing_rect );
+
+	}
+
+	// turn rects into planes 
+	size_t count = 0;
+
+	for( Rect &listing_rect : menu.display_rects ) {
+
+		ncplane* listing_plane = build_ncplane( listing_rect, "withdraw_listing", drying_screen.root );
+		menu.display_planes.push_back( listing_plane );
+		menu.listings.at( count ).index = count;
+
+	}
+	
+	menu.needs_rebuild = false;
+
+	drying_screen.withdraw_menu = menu;
+
+}
 
 // ---- Rack setup ----
 
@@ -328,6 +443,12 @@ void init_spinner( DryingScreen &drying_screen, ncplane *screen ) {
 
 }
 
+void do_content_listing_on_click( DryingScreen &drying_screen, std::string strain_selection ){
+	drying_screen.withdraw_menu_open = !drying_screen.withdraw_menu_open;
+	drying_screen.withdraw_menu.needs_rebuild = true;
+	drying_screen.withdraw_menu.strain_selection = strain_selection;
+}
+
 ContentSlot build_popup_content_slot( DryingScreen &drying_screen, size_t i ) {
 
 	SlotContentsPopup &contents_popup = drying_screen.slot_contents_popup;
@@ -345,7 +466,14 @@ ContentSlot build_popup_content_slot( DryingScreen &drying_screen, size_t i ) {
 	//TODO: Loop tier_buttons and initalize on click functions 
 	tier_planes = build_tier_planes( tier_buttons, drying_screen.root );
 
-	return construct_content_slot( plane, rect, tier_buttons, tier_planes, name, i );
+	UiInteractable button = {};
+	button.enabled = true;
+	button.on_click = [&drying_screen, name](){ do_content_listing_on_click( drying_screen, name ); };
+	button.hitbox.size = rect.size;
+	button.hitbox.position = {0,0};
+	button.label = "";
+
+	return construct_content_slot( plane, button, rect, tier_buttons, tier_planes, name, i );
 
 };
 void rebuild_slot_contents_popup( DryingScreen &drying_screen ) {
@@ -374,6 +502,7 @@ void init_drying_screen( DryingScreen &drying_screen, ncplane *screen, Player &p
 	init_popup( drying_screen, screen );
 	init_drop_down_menu( player, drying_screen, screen );
 	init_spinner( drying_screen, screen );
+	init_withdraw_menu( drying_screen );
 
 }
 
@@ -568,6 +697,21 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 		if ( drying_screen.fill_slot_popup.show_amount_spinner ) {
 
 			draw_spinner( drying_screen );
+
+		}
+
+		if ( drying_screen.withdraw_menu_open ) {
+			size_t count = 0;
+			
+			for ( ncplane* &plane : drying_screen.withdraw_menu.display_planes ) {
+				Rect &rect = drying_screen.withdraw_menu.display_rects.at( count );
+				WithdrawListing &listing = drying_screen.withdraw_menu.listings.at( count );
+
+				ncplane_set_base( plane, "", 0, NCCHANNELS_INITIALIZER(255, 255, 255, 0, 255, 0) );
+				std::string display_text = drying_screen.withdraw_menu.strain_selection + " tier " + std::to_string(listing.item_tier) + " | " + listing.display_weight;
+				ncplane_putstr_yx( plane , calculate_centered(rect.size.rows, 1), calculate_centered(rect.size.cols, static_cast<int>( display_text.length() )), display_text.c_str());
+				count ++;
+			}
 
 		}
 

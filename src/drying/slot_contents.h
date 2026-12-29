@@ -1,5 +1,6 @@
 #pragma once
 // List of strain names in the selected slot, shown while the fill popup is open.
+#include <functional>
 #include <ui/ui_types.h>
 #include <sim/plants.h>
 #include <drying/drying_layout.h>
@@ -14,6 +15,7 @@
 
 struct ContentSlot{
 	ncplane *display_plane = nullptr;
+	UiInteractable button = {};
 	Rect rect = {};
 	std::vector<UiInteractable> tier_buttons = {};
 	std::vector<ncplane*> tier_button_planes = {};
@@ -21,6 +23,7 @@ struct ContentSlot{
 	size_t index;
 	bool needs_rebuild = false;
 };
+
 struct SlotContentsPopup{
 	std::vector<ncplane*> display_planes = {};
 	std::vector<Rect> display_rects = {};
@@ -33,9 +36,10 @@ struct SlotContentsPopup{
 
 // ---- Setup ----
 
-ContentSlot construct_content_slot( ncplane* plane, Rect &rect, std::vector<UiInteractable> &tier_buttons, std::vector<ncplane*> &tier_button_planes, std::string &item_name, size_t &index ) {
+ContentSlot construct_content_slot( ncplane* plane, UiInteractable &button, Rect &rect, std::vector<UiInteractable> &tier_buttons, std::vector<ncplane*> &tier_button_planes, std::string &item_name, size_t &index ) {
 	ContentSlot slot = {
 		.display_plane = plane,
+		.button = button,
 		.rect = rect,
 		.tier_buttons = tier_buttons,
 		.tier_button_planes = tier_button_planes,

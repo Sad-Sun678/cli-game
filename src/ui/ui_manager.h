@@ -659,15 +659,20 @@ void wipe_drying_screen( UiManager &ui_manager ) {
 	
 	DryingScreen &drying_screen = ui_manager.drying_screen;
 
-	for ( ncplane *plane : drying_screen.initialized_planes ) {
+	for ( ncplane* &plane : drying_screen.initialized_planes ) {
 
 		wipe_plane( plane );
 
 	}
 
-	for ( ncplane *menu_plane : drying_screen.fill_slot_popup.drop_down_menu.planes ) {
+	for ( ncplane* &menu_plane : drying_screen.fill_slot_popup.drop_down_menu.planes ) {
 		wipe_plane( menu_plane );
 	}
+
+	for ( ncplane* &listing_plane : drying_screen.withdraw_menu.display_planes ) {
+		wipe_plane(listing_plane);
+	}
+
 
 
 }

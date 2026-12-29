@@ -39,7 +39,7 @@ struct DryingSlotSelection{
 struct DryingRack{
 	std::vector<RackSlot> slots = {};
 	size_t slot_count = 5;
-	float drying_rate = 0.995f;
+	float drying_rate = 0.985f;
 };
 
 
