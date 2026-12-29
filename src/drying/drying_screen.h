@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <ui/ui_types.h>
 #include <sim/player.h>
+#include <sim/drying.h>
 #include <drying/drying_layout.h>
 #include <drying/drying_rack.h>
 #include <drying/drop_down_menu.h>
@@ -572,6 +573,24 @@ void draw_drying_screen( DryingScreen &drying_screen ) {
 
 	} else {
 		clear_popup( drying_screen );
+	}
+
+}
+// tick logic 
+void dry_flowers_in_racks( DryingScreen &drying_screen ) {
+
+	for(  DryingRack &rack :drying_screen.drying_racks ) {
+
+		for ( RackSlot &slot : rack.slots ) {
+
+			std::vector<Flower> &contents = slot.contents;
+
+			if ( !contents.empty() ) {
+				decrement_flower_weights(contents, rack.drying_rate); //TODO: put the drying rate in a config struct 
+			}
+
+		}
+
 	}
 
 }

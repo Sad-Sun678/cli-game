@@ -74,10 +74,12 @@ struct Flower {
 	float size; 
 	float quality; // 0/100
 	float growth_progress; // 0/100
+	float target_dry_weight = 0.0f;
 	int tier = 3; 
 	int quantity = 0;
 	FlowerType flower_type;
 	DryingStage drying_stage = DryingStage::wet;
+	bool has_been_in_dryer = false;
 	std::string name;
 };
 struct Harvest {

@@ -24,6 +24,8 @@
 
 using namespace std::chrono;
 
+
+
 void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono::_V2::steady_clock::time_point &last_event_time, GameManager &game_manager ) {
 
 	UiManager &ui_manager = game_manager.ui_manager;
@@ -74,7 +76,6 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 			case( GameScreens::drying ) : {
 
 				DryingScreen &drying_screen = ui_manager.drying_screen;
-
 				wipe_drying_screen( ui_manager );
 
 				if( ui_manager.drying_screen.fill_slot_popup.drop_down_menu.needs_refresh ) {
@@ -83,6 +84,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				}
 
 				if ( drying_screen.slot_contents_popup_open && drying_screen.slot_contents_popup.needs_rebuild ) {
+					//TODO: Make sure you're clearing counter text between frames 
 					rebuild_slot_contents_popup( drying_screen );
 				}
 
@@ -100,6 +102,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 		draw_nav_cluster( ui_manager );
 		//Tick Logic
 		grow_garden_plants( ui_manager.garden_screen.garden );
+		dry_flowers_in_racks( ui_manager.drying_screen );
 
 	}
 

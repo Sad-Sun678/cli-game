@@ -18,7 +18,7 @@ struct RackSlotClickableComponent{
 	UiInteractable button;
 	DryingRackComponentType type;
 };
-
+//TODO: tracking parent and slot indexes & having the dryingslotselection struct is code smell and should be looked into as these can and will drift 
 struct RackSlot{
 	std::vector<Rect> component_rects = {};
 	std::vector<ncplane*> component_plane_ptrs = {};
@@ -27,6 +27,7 @@ struct RackSlot{
 	std::vector<Flower> contents = {};
 	size_t parent_rack_index = 0;
 	size_t slot_index = 0;
+	bool is_drying = false;
 };
 
 struct DryingSlotSelection{
@@ -38,7 +39,10 @@ struct DryingSlotSelection{
 struct DryingRack{
 	std::vector<RackSlot> slots = {};
 	size_t slot_count = 5;
+	float drying_rate = 0.995f;
 };
+
+
 
 // ---- Setup ----
 
