@@ -396,8 +396,8 @@ void do_tier_button_on_click( DryingScreen &drying_screen, std::string text, siz
 	SelectedItem selected_item;
 	selected_item.inventory_index = harvest_index;
 	selected_item.tier_index = tier_index;
-	selected_item.total_weight = static_cast<float>( player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).quantity ) * player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).size;
-	selected_item.single_item_weight = static_cast<float>( player.harvest_vector.at( harvest_index ).flowers.at( tier_index ).size );
+	selected_item.total_weight = static_cast<float>( player.inventory.wet_product.at( harvest_index ).flowers.at( tier_index ).quantity ) * player.inventory.wet_product.at( harvest_index ).flowers.at( tier_index ).size;
+	selected_item.single_item_weight = static_cast<float>( player.inventory.wet_product.at( harvest_index ).flowers.at( tier_index ).size );
 	drying_screen.fill_slot_popup.amount_spinner.selected_item = selected_item;
 
 }
@@ -411,8 +411,8 @@ void submit_contents( DryingScreen &drying_screen, Player &player ) {
 
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack).slots.at(drying_screen.selected_slot.slot_index);
 	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
-	Flower &selected_flower = player.harvest_vector.at( amount_spinner.selected_item.inventory_index ).flowers.at( amount_spinner.selected_item.tier_index );
-	std::vector<Flower> &player_inventory = player.harvest_vector.at( amount_spinner.selected_item.inventory_index ).flowers;
+	Flower &selected_flower = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers.at( amount_spinner.selected_item.tier_index );
+	std::vector<Flower> &player_inventory = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers;
 
 	if ( amount_spinner.amount != 0 ) {
 
@@ -489,7 +489,7 @@ void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player 
 		item.button.on_click = [ &drying_screen, i ](){ drying_screen.fill_slot_popup.drop_down_menu.items.at( i ).show_tier_buttons = !drying_screen.fill_slot_popup.drop_down_menu.items.at( i ).show_tier_buttons; };
 
 		for ( TierDisplayButton &tier_button : item.tier_buttons ) {
-			std::string text = player.harvest_vector.at( i ).genetics.name + " " + tier_button.text;
+			std::string text = player.inventory.wet_product.at( i ).genetics.name + " " + tier_button.text;
 			tier_button.button.on_click = [ &drying_screen, &tier_button, i ,text, &player ](){ do_tier_button_on_click( drying_screen, text, i, tier_button.index, player ); };
 		}
 

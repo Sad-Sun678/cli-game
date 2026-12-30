@@ -390,13 +390,13 @@ DropDownItem build_drop_down_menu_item( DryingScreen &drying_screen, size_t inde
 
 	ncplane* drop_down_plane = build_ncplane( drop_down_rect, "popup_inventory_rect", screen );
 
-	std::string item_text = player.harvest_vector.at( index ).genetics.name;
+	std::string item_text = player.inventory.wet_product.at( index ).genetics.name;
 
 	UiInteractable drop_down_listing_button = construct_ui_interactable( { {0,0}, layout.popup.inventory_rect.size }, "", true, [](){} );
 
 	DropDownItem drop_down_item = construct_drop_down_item( drop_down_rect, drop_down_plane, item_text, index, drop_down_listing_button );
 
-	drop_down_item.tier_buttons = construct_tier_display_buttons(  player.harvest_vector.at( index ).flowers, drop_down_rect, layout, screen );
+	drop_down_item.tier_buttons = construct_tier_display_buttons(  player.inventory.wet_product.at( index ).flowers, drop_down_rect, layout, screen );
 
 	return drop_down_item;
 
@@ -411,9 +411,9 @@ void init_drop_down_menu( Player& player, DryingScreen &drying_screen, ncplane *
 
 	}
 	DropDownMenu menu; 
-	size_t player_harvest_size = player.harvest_vector.size();
+	size_t player_harvest_size = player.inventory.wet_product.size();
 
-	if ( !player.harvest_vector.empty() ) {
+	if ( !player.inventory.wet_product.empty() ) {
 
 		for ( size_t i = 0; i < player_harvest_size; i++ ) {
 

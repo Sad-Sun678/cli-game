@@ -104,8 +104,8 @@ void record_sale_in_market( float amount, WeedPriceData &price_data ) {
 // The flower stands for `quantity` flowers of average `size`, so the grams come off the
 // average size and the count stays the same. A sold-out flower leaves the harvest.
 void remove_grams_from_flower( Player &player, size_t harvest_index, size_t flower_index, float amount ) {
-
-	std::vector<Flower> &flowers = player.harvest_vector[harvest_index].flowers;
+	//TODO: change the vector to point at the dry one after thats been rigged in
+	std::vector<Flower> &flowers = player.inventory.wet_product[harvest_index].flowers;
 	Flower &flower = flowers[flower_index];
 	float grams_left = flower.size * static_cast<float>( flower.quantity ) - amount;
 	flower.size = grams_left / static_cast<float>( flower.quantity );
@@ -123,9 +123,10 @@ void remove_grams_from_flower( Player &player, size_t harvest_index, size_t flow
 
 // harvest_index / flower_index are the selected inventory row's, amount is in grams.
 void sell_weed( Player &player, size_t harvest_index, size_t flower_index, float amount, WeedPriceData &price_data ) {
+	//TODO: change the vector to point at the dry one after thats been rigged in
 
 	//THIS WILL NEVER BE CALLED WITHOUT CHECKING IF SELLING MORE THAN THEY HAVE
-	const Flower &flower = player.harvest_vector[harvest_index].flowers[flower_index];
+	const Flower &flower = player.inventory.wet_product[harvest_index].flowers[flower_index];
 	if ( flower.flower_type != FlowerType::bud ) {
 		return; // same rule as calculate_single_flower_value: only buds are worth anything
 	}

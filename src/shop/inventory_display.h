@@ -98,13 +98,14 @@ void select_inventory_option( InventoryDisplay &inventory_display, size_t option
 
 // One row per flower in each harvest, in harvest_vector order. The planes aren't made here.
 std::vector<InventoryOption> build_inventory_options( InventoryDisplay &inventory_display, const Player &player ) {
+	//TODO: change the vector to point at the dry one 
 
 	std::vector<InventoryOption> options;
 	const InventoryDisplayLayout &layout = inventory_display.layout;
 
-	for ( size_t harvest_index = 0; harvest_index < player.harvest_vector.size(); harvest_index++ ) {
+	for ( size_t harvest_index = 0; harvest_index < player.inventory.wet_product.size(); harvest_index++ ) {
 
-		const Harvest &harvest = player.harvest_vector[harvest_index];
+		const Harvest &harvest = player.inventory.wet_product[harvest_index];
 
 		for ( size_t flower_index = 0; flower_index < harvest.flowers.size(); flower_index++ ) {
 

@@ -100,7 +100,7 @@ void sell_selected_weed( InventoryDisplay &inventory_display, SellCounter &count
 	}
 
 	const InventoryOption &selected_row = inventory_display.options[inventory_display.selected_option];
-	const Flower &flower = player.harvest_vector[selected_row.harvest_index].flowers[selected_row.flower_index];
+	const Flower &flower = player.inventory.wet_product[selected_row.harvest_index].flowers[selected_row.flower_index];
 
 	float grams_in_row = flower.size * static_cast<float>( flower.quantity );
 
