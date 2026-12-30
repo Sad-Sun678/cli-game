@@ -5,6 +5,7 @@
 
 #include <string>
 #include <sim/plants.h>
+#include <sim/inventory.h>
 
 struct Player {
 	std::string name;
@@ -14,6 +15,7 @@ struct Player {
 	size_t selected_pot = 0;
 	std::vector<Pot> pots;
 	std::vector<Harvest> harvest_vector;
+	PlayerInventory inventory = {};
 };
 
 void update_player_weed_amount_counter( Player &player ) {

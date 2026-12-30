@@ -86,6 +86,7 @@ struct Harvest {
 	Genetics genetics;
 	std::vector<Flower> flowers;
 };
+         
 struct SoilComposition{
 	Brand brand;
 	SoilAdditive* additives = NULL;

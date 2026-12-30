@@ -90,7 +90,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				if ( drying_screen.withdraw_menu_open ) {
 					if ( drying_screen.withdraw_menu.needs_rebuild ){
 						init_withdraw_menu( drying_screen );
-						init_withdraw_menu_on_clicks( drying_screen );
+						init_withdraw_menu_on_clicks( drying_screen, player );
 					}
 				}
 				draw_drying_screen( ui_manager.drying_screen );

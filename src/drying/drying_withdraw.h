@@ -1,7 +1,9 @@
 #pragma once
+#include <cstddef>
 #include <vector>
 #include <string>
 #include <notcurses/notcurses.h>
+#include <sim/plants.h>
 #include <ui/ui_types.h>
 
 
@@ -40,6 +42,25 @@ DryingWithdrawMenu construct_drying_withdraw_menu( std::string strain_selection,
 	return menu;
 }
 
+std::vector<size_t> gather_matching_indexes_from_slots( std::vector<Flower> &drying_slot_contents, std::string &strain_selection, int &tier_selection ) {
+	std::vector<size_t> matches  = {};
 
+	for (size_t i = 0; i < drying_slot_contents.size(); i++ ) {
+		Flower &flower = drying_slot_contents.at( i );
+		if ( strain_selection == flower.name && tier_selection == flower.tier && flower.drying_stage == DryingStage::dried ) {
+			matches.push_back( i );
+		}
+	}
+
+	return matches;
+}
+
+std::vector<Flower> resolve_matching_indexes_in_slots( std::vector<Flower> &drying_slot_contents, std::vector<size_t> &index_matches ) {
+	std::vector<Flower> matches = {};
+	for( size_t &match : index_matches ) {
+		matches.push_back( drying_slot_contents.at( match ) );
+	}
+	return matches;
+}
 
 

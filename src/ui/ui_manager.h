@@ -1,5 +1,9 @@
 #pragma once
 
+#include "drying/drying_rack.h"
+#include "sim/plants.h"
+#include <sim/inventory.h>
+#include <drying/drying_withdraw.h>
 #include <cstddef>
 #include <garden/garden_screen.h>
 #include <ui/nav_cluster.h>
@@ -492,9 +496,28 @@ void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player 
 	}
 
 }
-void init_withdraw_menu_on_clicks(DryingScreen &drying_screen) {
+void do_withdraw_menu_on_click( DryingScreen &drying_screen , WithdrawListing &listing, RackSlot &selected_slot, Player &player ) {
+
+	DryingWithdrawMenu &menu = drying_screen.withdraw_menu;
+	menu.tier_selection = listing.item_tier;
+	std::vector<size_t> matching_indexes = gather_matching_indexes_from_slots( selected_slot.contents, listing.item_name, listing.item_tier );
+	std::vector<Flower> matching_slot_contents = resolve_matching_indexes_in_slots( selected_slot.contents, matching_indexes );
+
+	for ( size_t i = matching_indexes.size(); i > 0; i-- ){
+		selected_slot.contents.erase( selected_slot.contents.begin() + static_cast<int>( matching_indexes.at( i - 1 ) ) );
+	}
+	for ( Flower &flower : matching_slot_contents ){
+		put_weed_in_inventory( flower, player.inventory.dried_product );
+	}
+
+	menu.needs_rebuild = true;
+	drying_screen.slot_contents_popup.needs_rebuild = true;
+
+}
+void init_withdraw_menu_on_clicks(DryingScreen &drying_screen, Player &player) {
 	//TODO: change sig to just take a direct reference to the drying_screen.withdraw_menu instead of a whole screen
 	DryingWithdrawMenu &menu = drying_screen.withdraw_menu;
+	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
 
 	size_t index = 0;
 	for ( WithdrawListing &listing : menu.listings ) {
@@ -504,8 +527,8 @@ void init_withdraw_menu_on_clicks(DryingScreen &drying_screen) {
 		button.hitbox = drying_screen.withdraw_menu.display_rects.at( index );
 		button.hitbox.position = {0,0};
 		button.label = "";
-		button.on_click = [&listing, &menu](){
-			menu.tier_selection = listing.item_tier;
+		button.on_click = [&listing, &drying_screen, &selected_slot, &player](){
+			do_withdraw_menu_on_click( drying_screen, listing, selected_slot, player );
 		};
 
 		menu.listings.at(index).button = button;
