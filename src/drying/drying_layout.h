@@ -1,6 +1,16 @@
 #pragma once
 // Sizes and positions for every element on the drying screen. Kept in one header so each
 // widget header can include the layout it builds from without needing DryingScreen.
+//
+// Where everything sits (x across the top, y down the side):
+//
+//        x=2                         47                72  73
+//  y=4   [ slot ][ slot ][ slot ][ slot ][ slot ]          [ weed drop-down ][t0][t1][t2]
+//  y=12  [ Add Weed popup           ][ amount spinner ]    (one row per harvest, grows down)
+//  y=20  [ slot contents ][tiers]  [ withdraw menu    ]
+//
+// The slots start 2 cells right of background_rect's x, and the drop-down's x is worked out
+// from the last slot, so both of those follow the rack if it moves.
 #include <ui/ui_types.h>
 #include <string>
 
@@ -8,11 +18,11 @@
 
 struct DryingSlotLayout{
 	int rack_starting_pos_y = 4;
-	int rack_starting_pos_x = 75;
+	int rack_starting_pos_x = 0;
 	int cover_rect_x_offset = 2;
 	int cover_rect_y_offset = 1;
 	int slot_gap = 1;
-	int row_cap = 4;
+	int row_cap = 5;
 	Size cover_rect_size = {
 		.rows = 5,
 		.cols = 9
@@ -25,7 +35,7 @@ struct DryingSlotLayout{
 	Rect background_rect = {
 		.position = {
 			.y = 4 ,
-			.x = 75
+			.x = 0
 		},
 		.size = {
 			.rows = 7,
@@ -49,8 +59,8 @@ struct SpinnerLayout{
 	int display_count = 2;
 	Rect ticker_rect = {
 		.position = {
-			.y = 0,
-			.x = 40
+			.y = 12,
+			.x = 47
 		},
 		.size = {
 			.rows = 3,
@@ -72,16 +82,16 @@ struct DryingPopupLayout{
 
 	Size selection_rect_size = {
 		.rows = 3,
-		.cols = 45
+		.cols = 30
 	};
 	Rect dialog_background_rect = {
 		.position = {
-			.y = 15,
-			.x = 10
+			.y = 12,
+			.x = 2
 		},
 		.size = {
 			.rows = 7,
-			.cols = 70
+			.cols = 44
 		}
 	};
 	Rect inventory_rect = {
@@ -91,7 +101,7 @@ struct DryingPopupLayout{
 		},
 		.size = {
 			.rows = 3,
-			.cols = 40
+			.cols = 24
 		}
 	};
 	Size tier_display_size = {
@@ -105,8 +115,8 @@ struct DryingContentsLayout{
 
 	Rect content_display_anchor = {
 		.position = {
-			.y = 5,
-			.x = 10
+			.y = 20,
+			.x = 2
 		},
 		.size = {
 			.rows = 1,
@@ -116,18 +126,18 @@ struct DryingContentsLayout{
 
 	Size tier_button_size = {
 		.rows = 1,
-		.cols = 6
+		.cols = 4
 	};
 
 };
 struct WithdrawMenuLayout{
 	CellPosition anchor_pos{
-		.y = 3,
-		.x = 15
+		.y = 20,
+		.x = 43
 	};
 	Size max_listing_size{
 		.rows = 1,
-		.cols = 30
+		.cols = 29
 	};
 };
 
