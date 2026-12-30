@@ -180,11 +180,13 @@ Garden init_garden( ncplane *screen ) {
 
 }
 
-void handle_harvest_dialog_choice_yes( GardenScreen &garden_screen, Player &player, DialogBox &dialog ) {
+void handle_harvest_dialog_choice_yes( GardenScreen &garden_screen, DryingScreen &drying_screen, Player &player, DialogBox &dialog ) {
 
 	Garden &garden = garden_screen.garden;
 	Harvest harvest = harvest_plot( garden.plots[static_cast<size_t>( garden_screen.pending_plot.y )][static_cast<size_t>( garden_screen.pending_plot.x )] );
 	put_harvest_in_player_inventory( harvest, player );
+	// the drying screen's drop-down lists wet harvests, so it has to pick up the new one
+	drying_screen.fill_slot_popup.drop_down_menu.needs_refresh = true;
 	garden.plots[static_cast<size_t>( garden_screen.pending_plot.y )][static_cast<size_t>( garden_screen.pending_plot.x ) ].pot.value().occupied = false;
 	deselect_plot( garden, garden_screen.pending_plot );
 	hide_dialog_panel( dialog );
@@ -509,6 +511,7 @@ void do_withdraw_menu_on_click( DryingScreen &drying_screen , WithdrawListing &l
 	for ( Flower &flower : matching_slot_contents ){
 		put_weed_in_inventory( flower, player.inventory.dried_product );
 	}
+	update_player_weed_amount_counter( player );
 
 	menu.needs_rebuild = true;
 	drying_screen.slot_contents_popup.needs_rebuild = true;

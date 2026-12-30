@@ -20,8 +20,7 @@ struct InventoryOption{
 	std::string label;
 	Rect rect;
 	uint64_t background_color;
-	// which flower in player.harvest_vector this row stands for
-	size_t harvest_index;
+	// which flower in player.inventory.dried_product this row stands for
 	size_t flower_index;
 };
 
@@ -82,10 +81,10 @@ uint64_t pick_inventory_row_color( const InventoryDisplayLayout &layout, size_t 
 
 }
 
-std::string build_inventory_label( const Harvest &harvest, const Flower &flower ) {
+std::string build_inventory_label( const Flower &flower ) {
 
 	float total_grams = flower.size * static_cast<float>( flower.quantity );
-	return harvest.genetics.name + " | tier " + std::to_string( flower.tier ) + " | " + float_to_string( total_grams ) + "g";
+	return flower.name + " | tier " + std::to_string( flower.tier ) + " | " + float_to_string( total_grams ) + "g";
 
 }
 
@@ -96,40 +95,33 @@ void select_inventory_option( InventoryDisplay &inventory_display, size_t option
 
 }
 
-// One row per flower in each harvest, in harvest_vector order. The planes aren't made here.
+// One row per flower in dried_product, in the same order. The planes aren't made here.
 std::vector<InventoryOption> build_inventory_options( InventoryDisplay &inventory_display, const Player &player ) {
-	//TODO: change the vector to point at the dry one 
-
 	std::vector<InventoryOption> options;
 	const InventoryDisplayLayout &layout = inventory_display.layout;
 
-	for ( size_t harvest_index = 0; harvest_index < player.inventory.wet_product.size(); harvest_index++ ) {
+	const std::vector<Flower> &dried_product = player.inventory.dried_product;
 
-		const Harvest &harvest = player.inventory.wet_product[harvest_index];
+	for ( size_t flower_index = 0; flower_index < dried_product.size(); flower_index++ ) {
 
-		for ( size_t flower_index = 0; flower_index < harvest.flowers.size(); flower_index++ ) {
+		size_t row_index = options.size();
 
-			size_t row_index = options.size();
+		InventoryOption option;
+		option.panel = nullptr;
+		option.flower_index = flower_index;
+		option.label = build_inventory_label( dried_product[flower_index] );
+		option.background_color = pick_inventory_row_color( layout, row_index );
 
-			InventoryOption option;
-			option.panel = nullptr;
-			option.harvest_index = harvest_index;
-			option.flower_index = flower_index;
-			option.label = build_inventory_label( harvest, harvest.flowers[flower_index] );
-			option.background_color = pick_inventory_row_color( layout, row_index );
+		option.rect = layout.button_rect;
+		option.rect.position.y += static_cast<int>( row_index ) * layout.button_rect.size.rows;
 
-			option.rect = layout.button_rect;
-			option.rect.position.y += static_cast<int>( row_index ) * layout.button_rect.size.rows;
+		option.button.hitbox = {{0, 0}, option.rect.size}; // the row fills its whole plane
+		option.button.label = option.label;
+		option.button.enabled = true;
+		// row_index is copied into the lambda, so each row remembers which one it is
+		option.button.on_click = [&inventory_display, row_index](){select_inventory_option( inventory_display, row_index );};
 
-			option.button.hitbox = {{0, 0}, option.rect.size}; // the row fills its whole plane
-			option.button.label = option.label;
-			option.button.enabled = true;
-			// row_index is copied into the lambda, so each row remembers which one it is
-			option.button.on_click = [&inventory_display, row_index](){select_inventory_option( inventory_display, row_index );};
-
-			options.push_back( option );
-
-		}
+		options.push_back( option );
 
 	}
 
@@ -145,9 +137,9 @@ bool inventory_rows_match( const std::vector<InventoryOption> &current, const st
 
 	for ( size_t i = 0; i < current.size(); i++ ) {
 
-		bool same_flower = current[i].harvest_index == fresh[i].harvest_index && current[i].flower_index == fresh[i].flower_index;
+		bool same_row = current[i].flower_index == fresh[i].flower_index;
 
-		if ( !same_flower || current[i].label != fresh[i].label ) {
+		if ( !same_row || current[i].label != fresh[i].label ) {
 			return false;
 		}
 
@@ -168,7 +160,7 @@ void destroy_inventory_planes( InventoryDisplay &inventory_display ) {
 
 }
 
-// Call every tick while the shop is open. Only rebuilds when the player's harvests no longer
+// Call every tick while the shop is open. Only rebuilds when the player's dried product no longer
 // match the rows on screen, and then clears the selection: the old index could now point at
 // a different flower, or past the end.
 void refresh_inventory_display( InventoryDisplay &inventory_display, const Player &player, ncplane *screen ) {

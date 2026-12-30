@@ -63,6 +63,7 @@ void register_button_binding( UiManager &ui_manager, ButtonBinding &button_bindi
 void assign_harvest_prompt_function( DialogBox &dialog_box, GameManager &game_manager, ButtonBinding &binding ) {
 
 	GardenScreen &garden_screen = game_manager.ui_manager.garden_screen;
+	DryingScreen &drying_screen = game_manager.ui_manager.drying_screen;
 	Player &player = game_manager.player;
 
 	if ( std::holds_alternative<DialogComponents>( binding.button_variant ) ) {
@@ -72,7 +73,7 @@ void assign_harvest_prompt_function( DialogBox &dialog_box, GameManager &game_ma
 		dialog_components.dialog_key = dialog_box.question.key;
 
 		if ( dialog_components.index == 0 ) {
-			binding.function = [&garden_screen,&player,&dialog_box](){handle_harvest_dialog_choice_yes( garden_screen,player,dialog_box );};
+			binding.function = [&garden_screen,&drying_screen,&player,&dialog_box](){handle_harvest_dialog_choice_yes( garden_screen,drying_screen,player,dialog_box );};
 		} else if ( dialog_components.index == 1 ) {
 			binding.function = [&garden_screen, &dialog_box](){handle_harvest_dialog_choice_no( garden_screen,dialog_box );};
 		} else {

@@ -100,7 +100,7 @@ void sell_selected_weed( InventoryDisplay &inventory_display, SellCounter &count
 	}
 
 	const InventoryOption &selected_row = inventory_display.options[inventory_display.selected_option];
-	const Flower &flower = player.inventory.wet_product[selected_row.harvest_index].flowers[selected_row.flower_index];
+	const Flower &flower = player.inventory.dried_product[selected_row.flower_index];
 
 	float grams_in_row = flower.size * static_cast<float>( flower.quantity );
 
@@ -108,7 +108,7 @@ void sell_selected_weed( InventoryDisplay &inventory_display, SellCounter &count
 		return;
 	}
 
-	sell_weed( player, selected_row.harvest_index, selected_row.flower_index, counter.amount, economy.weed_price_data );
+	sell_weed( player, selected_row.flower_index, counter.amount, economy.weed_price_data );
 	counter.amount = 0.0f;
 
 }
