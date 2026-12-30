@@ -413,10 +413,12 @@ void submit_contents( DryingScreen &drying_screen, Player &player ) {
 
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack).slots.at(drying_screen.selected_slot.slot_index);
 	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
-	Flower &selected_flower = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers.at( amount_spinner.selected_item.tier_index );
-	std::vector<Flower> &player_inventory = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers;
+
 
 	if ( amount_spinner.amount != 0 ) {
+
+		Flower &selected_flower = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers.at( amount_spinner.selected_item.tier_index );
+		std::vector<Flower> &player_inventory = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers;
 
 		put_flowers_in_drying_slot( selected_slot, selected_flower, amount_spinner.amount );
 
@@ -429,6 +431,20 @@ void submit_contents( DryingScreen &drying_screen, Player &player ) {
 		} else {
 			player_inventory.erase( player_inventory.begin() + static_cast<int>( amount_spinner.selected_item.tier_index ) );
 		}
+
+		// check for empty harvest vectors 
+		std::vector<size_t> empty_harvest_indexes = {};
+
+		for ( size_t i = 0; i < player.inventory.wet_product.size(); i++ ) {
+			if ( player.inventory.wet_product.at( i ).flowers.empty() ){
+				empty_harvest_indexes.push_back( i );
+			}
+		}
+		// remove empty harvest vectors
+		for( size_t j = empty_harvest_indexes.size(); j > 0; j-- ) {
+			player.inventory.wet_product.erase( player.inventory.wet_product.begin() + static_cast<int>( empty_harvest_indexes[j - 1] ) );
+		}
+
 		// set flag for rebuild of spinner 
 		drying_screen.fill_slot_popup.drop_down_menu.needs_refresh = true;
 

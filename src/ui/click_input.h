@@ -170,16 +170,21 @@ void add_popup_click_targets( UiManager &ui_manager, std::vector<ClickTarget> &t
 	}
 
 	// TODO: Split thte spinner button loop into its own add click target function
-	for( SpinnerButton &spinner_button : ui_manager.drying_screen.fill_slot_popup.amount_spinner.spinner_buttons ) {
+	if( ui_manager.drying_screen.fill_slot_popup.show_amount_spinner ) {
 
-		target = {
-			.plane = spinner_button.plane,
-			.button = &spinner_button.button
-		};
+		for( SpinnerButton &spinner_button : ui_manager.drying_screen.fill_slot_popup.amount_spinner.spinner_buttons ) {
 
-		targets.push_back( target );
+			target = {
+				.plane = spinner_button.plane,
+				.button = &spinner_button.button
+			};
 
-	} 
+			targets.push_back( target );
+
+		} 
+
+	}
+
 
 }
 
