@@ -1,6 +1,7 @@
 #pragma once
 
 #include "drying/drying_rack.h"
+#include "garden/garden.h"
 #include "sim/plants.h"
 #include <sim/inventory.h>
 #include <drying/drying_withdraw.h>
@@ -107,11 +108,14 @@ void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot 
 
 			if ( is_plot_harvestable( ui_manager.garden_screen.garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
 				prompt_harvest_if_ready( ui_manager, selected_plot );
-			}
-
-			if ( is_plot_harvested( garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
+			} else if ( is_plot_harvested( garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
 				display_planting_prompt_if_dialog_not_open( dialog_manager );
 			}
+			else {
+				deselect_plot( garden, pending_plot );
+			}
+
+
 
 		} else {
 			display_planting_prompt_if_dialog_not_open( dialog_manager );
