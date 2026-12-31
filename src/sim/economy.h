@@ -126,6 +126,7 @@ void sell_weed( Player &player, size_t flower_index, float amount, WeedPriceData
 
 	//THIS WILL NEVER BE CALLED WITHOUT CHECKING IF SELLING MORE THAN THEY HAVE
 	const Flower &flower = player.inventory.dried_product[flower_index];
+	// Something won't sell? Check the plant's gender first: male plants give pollen, and this skips it silently.
 	if ( flower.flower_type != FlowerType::bud ) {
 		return; // same rule as calculate_single_flower_value: only buds are worth anything
 	}

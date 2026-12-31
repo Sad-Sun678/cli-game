@@ -97,7 +97,7 @@ void init_debug_shop_inventory( ShopInventory &inventory ) {
 	fast_seed.genetics.name = "Fast Bloom";
 	fast_seed.genetics.growth_mult = 1.5f;
 	fast_seed.genetics.grow_time = 70.0f;
-	fast_seed.genetics.max_flower_size = 300.0f;
+	fast_seed.genetics.max_flower_size = 8.0f;
 	fast_seed.genetics.hardiness_val = 0.8f;
 
 	Seed heavy_seed;
@@ -107,7 +107,7 @@ void init_debug_shop_inventory( ShopInventory &inventory ) {
 	heavy_seed.genetics.growth_mult = 0.8f;
 	heavy_seed.genetics.grow_time = 140.0f;
 	heavy_seed.genetics.branch_mult = 1.5f;
-	heavy_seed.genetics.max_flower_size = 800.0f;
+	heavy_seed.genetics.max_flower_size = 14.0f;
 	heavy_seed.genetics.hardiness_val = 1.2f;
 
 	Pot plastic_pot = init_debug_pot();

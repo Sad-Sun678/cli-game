@@ -70,7 +70,8 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				handle_player_purchase( ui_manager.shop_screen.shop_cluster.buy_options.for_sale_buttons.listings, player, ui_manager.garden_screen.seeds_menu.needs_refresh );
 
 				break;
-
+				
+				
 			}
 
 			case( GameScreens::drying ) : {
@@ -136,8 +137,8 @@ int main() {
 	GameManager game_manager;
 	game_manager.player = create_player();
 
-	init_debug_inventory( game_manager.player.seed_pouch, game_manager.player.pots );
-	init_debug_harvests( game_manager.player );
+	// init_debug_inventory( game_manager.player.seed_pouch, game_manager.player.pots );
+	// init_debug_harvests( game_manager.player );
 
 	UiManager &ui_manager = game_manager.ui_manager;
 	init_ui_manager( ui_manager, game_manager.player );

@@ -55,7 +55,7 @@ struct Genetics{
 	float flower_chance = 100.0f;
 	float branch_chance = 50.0f;
 	float branch_max_length = 6.0f;
-	float max_flower_size = 500.0f;
+	float max_flower_size = 10.0f;
 	float child_branch_chance = 5.0f;
 	float pref_P;
 	float pref_N;
@@ -75,6 +75,7 @@ struct Flower {
 	float quality; // 0/100
 	float growth_progress; // 0/100
 	float target_dry_weight = 0.0f;
+	float growth_factor = 1.0f;
 	int tier = 3; 
 	int quantity = 0;
 	FlowerType flower_type;
@@ -154,6 +155,12 @@ static std::mt19937* get_random_gen_ptr( std::random_device& rd = random_device 
 	return gen_ptr;
 
 }
+// Fraction of growth_cap at which each stage begins. Loosely based on a
+// ~16 week photoperiod grow: ~2 wk seedling, ~5 wk veg, ~1.5 wk preflower
+// transition, and flowering taking up roughly the back half of the plant's life.
+constexpr float VEG_START       = 0.12f;
+constexpr float PREFLOWER_START = 0.45f;
+constexpr float FLOWER_START    = 0.55f;
 
 float generate_rand_float( const FloatRange &range ) {
 
@@ -224,6 +231,8 @@ Plant init_plant( const Genetics &genetics ) {
 	plant.water_loss_rate = plant.water_loss_rate / genetics.hardiness_val;
 	plant.gender = determine_plant_gender_based_on_value( roll_gender_value( genetics ) );
 	plant.genetics = genetics; 
+	float flowering_ticks = ( 1 - FLOWER_START ) * plant.growth_cap / plant.branch_growth_rate;
+	plant.flower_growth_rate = genetics.max_flower_size /flowering_ticks;
 	return plant; 
 
 }
@@ -238,10 +247,12 @@ void add_branch_to_plant( Plant &plant, int depth, int parent_index ) {
 void add_flower_to_plant( Plant &plant ) {
 
 	FlowerType flower_type = set_flower_type_based_on_gender( plant );
+
 	Flower new_flower{
 		.size = 0.0f,
 		.quality = 0,
 		.growth_progress = 0.0f,
+		.growth_factor = generate_rand_float( {0.2f, 1.0f} ),
 		.tier = 0,
 		.quantity = 1,
 		.flower_type = flower_type,
@@ -266,12 +277,6 @@ void sow_seed( const Seed &seed, Pot &pot ) {
 	pot.plant = init_plant( seed.genetics );
 }
 
-// Fraction of growth_cap at which each stage begins. Loosely based on a
-// ~16 week photoperiod grow: ~2 wk seedling, ~5 wk veg, ~1.5 wk preflower
-// transition, and flowering taking up roughly the back half of the plant's life.
-constexpr float VEG_START       = 0.12f;
-constexpr float PREFLOWER_START = 0.45f;
-constexpr float FLOWER_START    = 0.55f;
 
 void set_lifecycle_enum( Plant &plant ) {
 
@@ -337,7 +342,7 @@ void grow_branch( Plant &plant, int index ) {
 }
 
 void grow_flower( Plant &plant ) {
-
+	//Male and female branches of code here are identical but i'm leaving them in case I decide to make male or female growth distinct from one another 
 	if ( plant.gender == Gender::male ) {
 
 		for ( size_t i = 0; i < plant.flowers.size(); i++ ) {
@@ -345,7 +350,7 @@ void grow_flower( Plant &plant ) {
 			if ( plant.flowers[i].size < plant.genetics.max_flower_size ) {
 
 				plant.flowers[i].growth_progress += 1;
-				plant.flowers[i].size += plant.flower_growth_rate;
+				plant.flowers[i].size += plant.flower_growth_rate * plant.flowers[i].growth_factor;
 
 			}
 
@@ -358,7 +363,7 @@ void grow_flower( Plant &plant ) {
 			if ( plant.flowers[i].size < plant.genetics.max_flower_size ) {
 
 				plant.flowers[i].growth_progress += 1;
-				plant.flowers[i].size += plant.flower_growth_rate;
+				plant.flowers[i].size += plant.flower_growth_rate * plant.flowers[i].growth_factor;
 
 			}
 
