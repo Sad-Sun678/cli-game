@@ -168,9 +168,31 @@ void grow_plant_if_occupied( Plot &plot ) {
 	if ( plot.occupied ) {
 
 		if ( plot.pot.value().plant.has_value() ) {
+			Plant &plant = plot.pot.value().plant.value();
+			Pot &pot = plot.pot.value();
 
-			if ( plot.pot.value().plant.value().lifecycle != Lifecycle::harvest ) {
-				grow_plant( plot.pot.value().plant.value() );
+			if ( plant.lifecycle != Lifecycle::harvest && !plant.dead ) {
+
+
+				if ( !is_time_for_death_check( plant ) ){
+					plant.ticks_since_last_death_check ++;
+				} else {
+
+					plant.ticks_since_last_death_check = 0;
+
+					int growth_chance = static_cast<int>(calculate_growth_chance(plant, pot ) );
+
+					bool did_plant_grow = false;
+
+					if ( plant_grows_this_tick( growth_chance ) ) {
+						did_plant_grow = true;
+						grow_plant( plant );
+					} 
+
+					update_death_ticks( plant, growth_chance, did_plant_grow );
+
+				}
+
 			}
 
 		}

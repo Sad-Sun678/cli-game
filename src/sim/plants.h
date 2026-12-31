@@ -43,6 +43,10 @@ enum class DryingStage{
 	dried,
 	cured
 };
+enum class GrowthFailureResason{
+	water,
+	nitrates
+};
 struct Genetics{
 	float growth_mult = 1.0f;
 	float grow_time = 100.0f;
@@ -57,9 +61,9 @@ struct Genetics{
 	float branch_max_length = 6.0f;
 	float max_flower_size = 10.0f;
 	float child_branch_chance = 5.0f;
-	float pref_P;
-	float pref_N;
-	float pref_K; 
+	int pref_P = 0;
+	int pref_N = 0;
+	int pref_K = 0; 
 	std::string name;
 };
 struct Seed {
@@ -93,9 +97,9 @@ struct SoilComposition{
 	Brand brand;
 	SoilAdditive* additives = NULL;
 	int additive_count = 0; // for looping and resolving enum
-	float N = 0; // Nitrogen 
-	float P = 0; // Phosphorus
-	float K = 0; // Potassium
+	int N = 0; // Nitrogen 
+	int P = 0; // Phosphorus
+	int K = 0; // Potassium
 	bool in_pot = true; // TODO WIRE THIS UP TO THE PLANTS OR POTS INIT LOGIC 
 
 };
@@ -128,14 +132,16 @@ struct Plant{
 	float growth_cap = 100.0f;
 	float growth_progress = 0; 
 	float water_loss_rate = 1.0f;
-	float cr_water_level = 0.0f;
 	float happiness = 100.0f;
+	int ticks_since_last_death_check = 0;
+	int death_ticks = 0;
+	bool dead = false;
 	bool harvested = false;
 };
 struct Pot{
 	std::string name;
 	float value = 3.25f;
-	float water_level;
+	float water_level = 100.0f;
 	std::optional<Plant> plant = std::nullopt; 
 	GrowthConditions conditions; 
 	bool occupied = false;
@@ -162,6 +168,11 @@ static std::mt19937* get_random_gen_ptr( std::random_device& rd = random_device 
 constexpr float VEG_START       = 0.12f;
 constexpr float PREFLOWER_START = 0.45f;
 constexpr float FLOWER_START    = 0.55f;
+constexpr int DEATH_CHECK_TIMING = 20;
+constexpr int DEATH_TICK_LIMIT = 20;
+constexpr int GROWTH_CHANCE_CUTOFF = 95;
+constexpr int WATER_LEVEL_CUTOFF = 30;
+constexpr int NUTRIENT_LEVEL_CUTOFF = 12;
 
 float generate_rand_float( const FloatRange &range ) {
 
@@ -187,7 +198,20 @@ float roll_gender_value( const Genetics &genetics ) {
 	return calculated_gender_value;
 
 }
-
+void update_death_ticks( Plant &plant, int &growth_chance, bool did_plant_grow ) {
+	if( !did_plant_grow ) {
+		if ( growth_chance < GROWTH_CHANCE_CUTOFF ) {
+			plant.death_ticks ++;
+		}
+	} else {
+		if ( plant.death_ticks > 0 ) {
+			plant.death_ticks --;
+		}
+	}
+	if ( plant.death_ticks >= DEATH_TICK_LIMIT ) {
+		plant.dead = true;
+	}
+}
 Gender determine_plant_gender_based_on_value( float gender_value ) {
 
 	Gender gender;
@@ -455,7 +479,80 @@ void enforce_plant_growth_cap( Plant &plant ) {
 	}
 
 }
+bool is_time_for_death_check( Plant &plant ) {
+	return DEATH_CHECK_TIMING < plant.ticks_since_last_death_check;
+}
+bool plant_grows_this_tick( int &calculated_plant_growth_chance ) {
+	int roll = generate_rand_int({1,100});
+	return roll <= calculated_plant_growth_chance;
+}
+int calculate_player_nitrate_miss_total( Genetics &genetics, SoilComposition &soil_comp ) {
+	int nitrate_miss_total = 0;
 
+	if ( genetics.pref_P != soil_comp.P ) {
+		nitrate_miss_total += std::abs( genetics.pref_P - soil_comp.P );
+	}
+	if ( genetics.pref_N != soil_comp.N ) {
+		nitrate_miss_total += std::abs( genetics.pref_N - soil_comp.N );
+	}
+	if ( genetics.pref_K != soil_comp.K ) {
+		nitrate_miss_total += std::abs( genetics.pref_K - soil_comp.K );
+	}
+	return nitrate_miss_total;
+}
+float calculate_growth_chance( Plant &plant, Pot &pot ) {
+
+	float growth_chance = 100; 
+	Genetics &genetics = plant.genetics;
+	SoilComposition &soil_comp = pot.conditions.soil_comp;
+
+	std::vector<GrowthFailureResason> failed_reasons;
+
+	int nitrate_miss_total = calculate_player_nitrate_miss_total(genetics, soil_comp);
+
+	if ( NUTRIENT_LEVEL_CUTOFF < nitrate_miss_total ) {
+		failed_reasons.push_back( GrowthFailureResason::nitrates );
+	}
+	if ( pot.water_level < WATER_LEVEL_CUTOFF ) {
+		failed_reasons.push_back( GrowthFailureResason::water );
+	}
+
+	std::vector<float> calculated_growth_chances = {};
+
+	for( auto& reason : failed_reasons ) {
+
+		switch( reason ){
+
+			case( GrowthFailureResason::nitrates ):{
+				calculated_growth_chances.push_back( static_cast<float>( std::max ( (GROWTH_CHANCE_CUTOFF - 7 * ( nitrate_miss_total - NUTRIENT_LEVEL_CUTOFF ) ), 0 ) ) );
+				break;
+			}
+			case( GrowthFailureResason::water ):{
+				calculated_growth_chances.push_back( GROWTH_CHANCE_CUTOFF * pot.water_level / WATER_LEVEL_CUTOFF );
+				break;
+			}
+
+		}
+
+	}
+
+	float least_chance = GROWTH_CHANCE_CUTOFF;
+
+	for ( size_t i = 0; i < calculated_growth_chances.size(); i++ ) {
+
+		float chance = calculated_growth_chances.at( i );
+
+		if ( chance >= 0 ) {
+			if ( chance < least_chance ) {
+				least_chance = chance; 
+			}
+		}
+	}
+
+	growth_chance = least_chance;
+
+	return growth_chance;
+}
 void grow_plant( Plant &plant ) {
 
 	enforce_plant_growth_cap( plant );
