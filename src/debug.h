@@ -3,6 +3,7 @@
 // Debug scaffolding: starting player, test inventory, on-screen debug text.
 // Kept in one file so it can be changed in one space. 
 
+#include "sim/plants.h"
 #include <string>
 #include <vector>
 #include <sim/player.h>
@@ -94,6 +95,7 @@ void init_debug_shop_inventory( ShopInventory &inventory ) {
 	Seed fast_seed;
 	fast_seed.name = "Fast Bloom";
 	fast_seed.value = 25.0f;
+	fast_seed.known_gender = Gender::female;
 	fast_seed.genetics.name = "Fast Bloom";
 	fast_seed.genetics.growth_mult = 1.5f;
 	fast_seed.genetics.grow_time = 70.0f;
@@ -103,6 +105,7 @@ void init_debug_shop_inventory( ShopInventory &inventory ) {
 	Seed heavy_seed;
 	heavy_seed.name = "Heavy Yield";
 	heavy_seed.value = 60.0f;
+	heavy_seed.known_gender = Gender::female;
 	heavy_seed.genetics.name = "Heavy Yield";
 	heavy_seed.genetics.growth_mult = 0.8f;
 	heavy_seed.genetics.grow_time = 140.0f;

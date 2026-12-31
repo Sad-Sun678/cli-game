@@ -67,6 +67,7 @@ struct Seed {
 	float value = 0.0f;
 	float seed_quality = 0.0f;
 	Genetics genetics;
+	std::optional<Gender> known_gender = std::nullopt;
 };
 
 
@@ -199,7 +200,13 @@ Gender determine_plant_gender_based_on_value( float gender_value ) {
 	return gender;
 
 }
-
+Gender determine_seed_gender( const std::optional<Gender> &known_gender, const Genetics &genetics ) {
+	if ( known_gender.has_value() ) {
+		return known_gender.value();
+	} else {
+		return determine_plant_gender_based_on_value( roll_gender_value( genetics ) );
+	}
+}
 bool flower_type_determination_success( Flower &flower ) {
 
 	if ( flower.flower_type == FlowerType::unknown ) {
@@ -222,14 +229,14 @@ FlowerType set_flower_type_based_on_gender( Plant &plant ) {
 
 }
 
-Plant init_plant( const Genetics &genetics ) {
+Plant init_plant( const Genetics &genetics, const std::optional<Gender> &known_gender ) {
 
 	Plant plant;
 	plant.max_branches = genetics.branch_mult * plant.max_branches;
 	plant.branch_growth_rate = genetics.growth_mult * plant.branch_growth_rate;
 	plant.growth_cap = genetics.grow_time;
 	plant.water_loss_rate = plant.water_loss_rate / genetics.hardiness_val;
-	plant.gender = determine_plant_gender_based_on_value( roll_gender_value( genetics ) );
+	plant.gender = determine_seed_gender(known_gender,genetics);
 	plant.genetics = genetics; 
 	float flowering_ticks = ( 1 - FLOWER_START ) * plant.growth_cap / plant.branch_growth_rate;
 	plant.flower_growth_rate = genetics.max_flower_size /flowering_ticks;
@@ -274,7 +281,7 @@ void add_flower_to_plant( Plant &plant ) {
 }
 
 void sow_seed( const Seed &seed, Pot &pot ) {
-	pot.plant = init_plant( seed.genetics );
+	pot.plant = init_plant( seed.genetics, seed.known_gender );
 }
 
 

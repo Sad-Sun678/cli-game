@@ -58,14 +58,40 @@ struct ShopListing{
 	bool purchase_clicked = false;
 	
 };
+std::string determine_gender_marker( const Seed &seed ) {
+	std::string gender_marker; 
 
+	const Gender &gender = seed.known_gender.value();
+
+	if( gender == Gender::male ) {
+		gender_marker = "(M)";
+	} else if ( gender == Gender::female ) {
+		gender_marker = "(F)";
+	}
+	assert( gender_marker.length() > 0 && "unable to set gender marker" );
+
+	return gender_marker;
+}
 std::string get_shop_item_name( const std::variant<Seed, Pot> &item ) {
 
+	std::string name;
+	std::string gender_marker; 
+
 	if ( std::holds_alternative<Pot>( item ) ) {
-		return std::get<Pot>( item ).name;
+		name = std::get<Pot>( item ).name;
+	} else {
+
+		const Seed &seed = std::get<Seed>( item );
+
+		if ( seed.known_gender.has_value() ) {
+			gender_marker = determine_gender_marker( seed );
+		}
+
+		name = seed.name + " " + gender_marker;
+		
 	}
 
-	return std::get<Seed>( item ).name;
+	return name;
 
 }
 
