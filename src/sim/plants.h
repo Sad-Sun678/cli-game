@@ -500,23 +500,7 @@ int calculate_player_nitrate_miss_total( Genetics &genetics, SoilComposition &so
 	}
 	return nitrate_miss_total;
 }
-float calculate_growth_chance( Plant &plant, Pot &pot ) {
-
-	float growth_chance = 100; 
-	Genetics &genetics = plant.genetics;
-	SoilComposition &soil_comp = pot.conditions.soil_comp;
-
-	std::vector<GrowthFailureResason> failed_reasons;
-
-	int nitrate_miss_total = calculate_player_nitrate_miss_total(genetics, soil_comp);
-
-	if ( NUTRIENT_LEVEL_CUTOFF < nitrate_miss_total ) {
-		failed_reasons.push_back( GrowthFailureResason::nitrates );
-	}
-	if ( pot.water_level < WATER_LEVEL_CUTOFF ) {
-		failed_reasons.push_back( GrowthFailureResason::water );
-	}
-
+std::vector<float> build_growth_chances_vec( std::vector<GrowthFailureResason> &failed_reasons, int &nitrate_miss_total, Pot &pot ) {
 	std::vector<float> calculated_growth_chances = {};
 
 	for( auto& reason : failed_reasons ) {
@@ -533,23 +517,65 @@ float calculate_growth_chance( Plant &plant, Pot &pot ) {
 			}
 
 		}
-
 	}
 
-	float least_chance = GROWTH_CHANCE_CUTOFF;
+	return calculated_growth_chances;
+}
+std::vector<GrowthFailureResason> build_failed_reasons_vec( int &nitrate_miss_total, Pot &pot ) {
+
+	std::vector<GrowthFailureResason> failed_reasons = {};
+
+
+	if ( NUTRIENT_LEVEL_CUTOFF < nitrate_miss_total ) {
+		failed_reasons.push_back( GrowthFailureResason::nitrates );
+	}
+	if ( pot.water_level < WATER_LEVEL_CUTOFF ) {
+		failed_reasons.push_back( GrowthFailureResason::water );
+	}
+
+	return failed_reasons;
+}
+float find_lowest_growth_chance( std::vector<float> &growth_chances ) {
+
+	float growth_chance = GROWTH_CHANCE_CUTOFF;
+
+	for ( size_t i = 0; i < growth_chances.size(); i++ ) {
+
+		float chance = growth_chances.at( i );
+
+		if ( chance >= 0 ) {
+			if ( chance < growth_chance ) {
+				growth_chance = chance; 
+			}
+		}
+	}
+
+	return growth_chance;
+}
+float calculate_growth_chance( Plant &plant, Pot &pot ) {
+
+	float growth_chance = GROWTH_CHANCE_CUTOFF; 
+
+	Genetics &genetics = plant.genetics;
+	SoilComposition &soil_comp = pot.conditions.soil_comp;
+
+
+	int nitrate_miss_total = calculate_player_nitrate_miss_total( genetics, soil_comp );
+	std::vector<GrowthFailureResason> failed_reasons = build_failed_reasons_vec( nitrate_miss_total, pot );
+
+	std::vector<float> calculated_growth_chances = build_growth_chances_vec( failed_reasons, nitrate_miss_total, pot );
+
 
 	for ( size_t i = 0; i < calculated_growth_chances.size(); i++ ) {
 
 		float chance = calculated_growth_chances.at( i );
 
 		if ( chance >= 0 ) {
-			if ( chance < least_chance ) {
-				least_chance = chance; 
+			if ( chance < growth_chance ) {
+				growth_chance = chance; 
 			}
 		}
 	}
-
-	growth_chance = least_chance;
 
 	return growth_chance;
 }
