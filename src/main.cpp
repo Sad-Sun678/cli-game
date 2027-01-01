@@ -1,3 +1,4 @@
+#include "garden/plot_info_display.h"
 #include <notcurses/notcurses.h>
 // #include <sim/plants.h>
 #include <chrono>
@@ -49,6 +50,12 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				draw_garden_panel( ui_manager.garden_screen.garden );
 				draw_seed_option_buttons( ui_manager.garden_screen );
 				draw_player_stat_panel( ui_manager.player_stat_panel.player_plane, player );
+				if ( ui_manager.garden_screen.plot_info_menu.open ) {
+					init_garden_plot_menu( ui_manager );
+					draw_plot_info_display( ui_manager.garden_screen.plot_info_menu );
+				} else {
+					tear_down_plot_info_menu( ui_manager.garden_screen.plot_info_menu );
+				}
 				std::string active_garden_seed_idx = std::to_string( ui_manager.garden_screen.garden.active_seed_index );
 				std::string debug_string = "Active Index: " + active_garden_seed_idx;
 				std::string amount = std::to_string( player.pots.size() );

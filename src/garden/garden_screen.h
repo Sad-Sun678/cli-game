@@ -1,5 +1,6 @@
 #pragma once
 
+#include "garden/plot_info_display.h"
 #include <garden/garden.h>
 #include <garden/seed_selector.h>
 
@@ -8,6 +9,7 @@ struct GardenScreen{
 	Garden garden;
 	GameScreens key = GameScreens::garden;
 	SeedPouchSelectorMenu seeds_menu;
+	GardenPlotInfoMenu plot_info_menu = {};
 	CellPosition pending_plot;
 };
 

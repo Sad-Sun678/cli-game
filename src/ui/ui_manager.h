@@ -2,6 +2,7 @@
 
 #include "drying/drying_rack.h"
 #include "garden/garden.h"
+#include "garden/plot_info_display.h"
 #include "sim/plants.h"
 #include <sim/inventory.h>
 #include <drying/drying_withdraw.h>
@@ -17,6 +18,7 @@
 #include <drying/drying_screen.h>
 #include <ui/stat_panel.h>
 #include <notcurses/notcurses.h>
+#include <vector>
 
 struct UiManager{
 	GardenScreen garden_screen;
@@ -106,6 +108,9 @@ void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot 
 
 		if ( selected_plot.occupied ) {
 
+			ui_manager.garden_screen.plot_info_menu.open = true;
+			ui_manager.garden_screen.plot_info_menu.needs_rebuild = true;
+
 			if ( is_plot_harvestable( ui_manager.garden_screen.garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
 				prompt_harvest_if_ready( ui_manager, selected_plot );
 			} else if ( is_plot_harvested( garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
@@ -115,10 +120,9 @@ void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot 
 				deselect_plot( garden, pending_plot );
 			}
 
-
-
 		} else {
 			display_planting_prompt_if_dialog_not_open( dialog_manager );
+			ui_manager.garden_screen.plot_info_menu.open = false;
 		}
 
 	}
@@ -283,12 +287,83 @@ void handle_planting_dialog_choice_yes( GardenScreen &garden_screen, DialogBox &
 void handle_planting_dialog_choice_no( Garden &garden, CellPosition &pending_plot, DialogBox &dialog ) {
 	cleanup_planting_dialog_panel( garden, pending_plot, dialog);
 }
+void init_garden_plot_menu( UiManager &ui_manager ){
+
+	GardenScreen &garden_screen = ui_manager.garden_screen;
+	GardenPlotInfoMenu &plot_info_menu = garden_screen.plot_info_menu; 
+	const Plot &selected_plot = get_plot_at(garden_screen.garden, garden_screen.pending_plot);
+	tear_down_plot_info_menu( plot_info_menu );
+
+	std::vector<std::string> display_text = {};
+
+	if( selected_plot.occupied ) {
+
+		// technically not safe to call .value() in the two spots but I set the occupied flag when there is a pot placed
+		// need to decide if I want the compiler to enforce that with a .has_value() or not. 
+		const Pot &pot = selected_plot.pot.value();
+
+		display_text = get_display_fields_from_pot( pot ); 
+		plot_info_menu.show_pot = true;
+
+		if ( pot.occupied ) {
+
+			const Plant &plant = pot.plant.value();
+			std::vector<std::string> plant_text = get_display_fields_from_plant( plant );
+			display_text.insert( display_text.end(), plant_text.begin(), plant_text.end() );
+
+			plot_info_menu.show_plant = true;
+
+		}
+
+	} 
+
+	if ( garden_screen.plot_info_menu.open && !display_text.empty() ) { 
+
+		std::vector<ncplane*> info_display_planes = {};
+
+		int y_offset = 0;
+		for ( std::string &text : display_text ) {
+
+			Rect display_rect = {
+				.position = plot_info_menu.layout.menu_anchor_pos,
+				.size = {
+					.rows = 1,
+					.cols = 40
+				}
+			};
+
+			display_rect.position.y += y_offset;
+
+			UiInteractable button = {
+				.hitbox = {
+					.position = {0,0},
+					.size = display_rect.size
+				},
+				.label = text,
+				.enabled = true,
+				.on_click = [](){}
+			};
+
+			plot_info_menu.buttons.push_back( button );
+			plot_info_menu.planes.push_back( build_ncplane( display_rect, "plot_display_item", garden_screen.root ) );
+
+			y_offset++;
+
+		}
+
+
+	}
+
+}
 
 void init_garden_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
-
-	ui_manager.garden_screen.garden = init_garden( ui_manager.garden_screen.root );
+	GardenScreen &garden_screen = ui_manager.garden_screen;
+	garden_screen.garden = init_garden( ui_manager.garden_screen.root );
 	init_garden_interactables( ui_manager );
-	ui_manager.garden_screen.seeds_menu = build_seed_selector_menu( player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root );
+	garden_screen.seeds_menu = build_seed_selector_menu( player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root );
+	if ( garden_screen.plot_info_menu.open ){
+		init_garden_plot_menu( ui_manager );
+	}
 
 }
 
