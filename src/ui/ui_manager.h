@@ -287,6 +287,30 @@ void handle_planting_dialog_choice_yes( GardenScreen &garden_screen, DialogBox &
 void handle_planting_dialog_choice_no( Garden &garden, CellPosition &pending_plot, DialogBox &dialog ) {
 	cleanup_planting_dialog_panel( garden, pending_plot, dialog);
 }
+std::vector<std::string> build_info_display_text( const Plot &selected_plot ) {
+	std::vector<std::string> display_text = {};
+
+	if ( selected_plot.pot.has_value() ) {
+
+		const Pot &pot = selected_plot.pot.value();
+
+		display_text = get_display_fields_from_pot( pot ); 
+		// plot_info_menu.show_pot = true;
+
+		if ( pot.plant.has_value() ) {
+
+			const Plant &plant = pot.plant.value();
+			std::vector<std::string> plant_text = get_display_fields_from_plant( plant );
+			display_text.insert( display_text.end(), plant_text.begin(), plant_text.end() );
+
+			// plot_info_menu.show_plant = true;
+
+		}
+
+	}
+
+	return display_text;
+}
 void init_garden_plot_menu( UiManager &ui_manager ){
 
 	GardenScreen &garden_screen = ui_manager.garden_screen;
@@ -294,28 +318,7 @@ void init_garden_plot_menu( UiManager &ui_manager ){
 	const Plot &selected_plot = get_plot_at(garden_screen.garden, garden_screen.pending_plot);
 	tear_down_plot_info_menu( plot_info_menu );
 
-	std::vector<std::string> display_text = {};
-
-	if( selected_plot.occupied ) {
-
-		// technically not safe to call .value() in the two spots but I set the occupied flag when there is a pot placed
-		// need to decide if I want the compiler to enforce that with a .has_value() or not. 
-		const Pot &pot = selected_plot.pot.value();
-
-		display_text = get_display_fields_from_pot( pot ); 
-		plot_info_menu.show_pot = true;
-
-		if ( pot.occupied ) {
-
-			const Plant &plant = pot.plant.value();
-			std::vector<std::string> plant_text = get_display_fields_from_plant( plant );
-			display_text.insert( display_text.end(), plant_text.begin(), plant_text.end() );
-
-			plot_info_menu.show_plant = true;
-
-		}
-
-	} 
+	std::vector<std::string> display_text = build_info_display_text( selected_plot );
 
 	if ( garden_screen.plot_info_menu.open && !display_text.empty() ) { 
 
@@ -489,7 +492,7 @@ void put_flowers_in_drying_slot( RackSlot &drying_slot, Flower flower, int quant
 }
 
 void submit_contents( DryingScreen &drying_screen, Player &player ) {
-
+	//TODO: Refactor this shit dawg!!! 
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack).slots.at(drying_screen.selected_slot.slot_index);
 	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
 

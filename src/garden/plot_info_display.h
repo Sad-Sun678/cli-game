@@ -72,7 +72,7 @@ void draw_plot_info_display( GardenPlotInfoMenu &menu ){
 	size_t count = 0;
 	for( ncplane* &plane : menu.planes ) {
 		ncplane_set_base( plane, " ", 0, static_cast<uint64_t>( BackgroundColor::orange ) );
-		ncplane_putstr_yx( plane , 0, 0, menu.buttons.at(count).label.c_str() );
+		ncplane_putstr_yx( plane , 0, 0, menu.buttons.at( count ).label.c_str() );
 		count ++;
 	}
 }
