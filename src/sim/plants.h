@@ -92,10 +92,9 @@ struct Harvest {
 	Genetics genetics;
 	std::vector<Flower> flowers;
 };
-         
 struct SoilComposition{
 	Brand brand;
-	SoilAdditive* additives = NULL;
+	std::vector<SoilAdditive> additives = {};
 	int additive_count = 0; // for looping and resolving enum
 	int N = 0; // Nitrogen 
 	int P = 0; // Phosphorus
