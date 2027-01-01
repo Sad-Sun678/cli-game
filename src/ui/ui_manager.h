@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drying/amount_spinner.h"
 #include "drying/drying_rack.h"
 #include "garden/garden.h"
 #include "garden/plot_info_display.h"
@@ -495,12 +496,44 @@ void put_flowers_in_drying_slot( RackSlot &drying_slot, Flower flower, int quant
 	drying_slot.contents.push_back( flower );
 
 }
+void cull_empty_wet_slots( Player &player ) {
 
+	std::vector<size_t> empty_harvest_indexes = {};
+
+	for ( size_t i = 0; i < player.inventory.wet_product.size(); i++ ) {
+		if ( player.inventory.wet_product.at( i ).flowers.empty() ){
+			empty_harvest_indexes.push_back( i );
+		}
+	}
+	// remove empty harvest vectors
+	for( size_t j = empty_harvest_indexes.size(); j > 0; j-- ) {
+		player.inventory.wet_product.erase( player.inventory.wet_product.begin() + static_cast<int>( empty_harvest_indexes[j - 1] ) );
+	}
+
+}
+void transact_spinner_amount_from_inventory( AmountSpinner &amount_spinner, Flower &selected_flower, std::vector<Flower> &player_inventory ) {
+	if ( selected_flower.quantity - amount_spinner.amount > 0 ) {
+		selected_flower.quantity -= amount_spinner.amount; 
+	} else {
+		player_inventory.erase( player_inventory.begin() + static_cast<int>( amount_spinner.selected_item.tier_index ) );
+	}
+}
+void ready_spinner_for_update( DryingScreen &drying_screen, AmountSpinner &amount_spinner ) {
+
+	// set flag for rebuild of spinner 
+	drying_screen.fill_slot_popup.drop_down_menu.needs_refresh = true;
+
+	// clean up spinner 
+	amount_spinner.total_weight = 0;
+	amount_spinner.amount = 0;
+	update_spinner_amount_text( drying_screen );
+	drying_screen.fill_slot_popup.show_amount_spinner = false;
+
+}
 void submit_contents( DryingScreen &drying_screen, Player &player ) {
-	//TODO: Refactor this shit dawg!!! 
+
 	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack).slots.at(drying_screen.selected_slot.slot_index);
 	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
-
 
 	if ( amount_spinner.amount != 0 ) {
 
@@ -513,34 +546,12 @@ void submit_contents( DryingScreen &drying_screen, Player &player ) {
 		drying_screen.slot_contents_popup_open = true;
 
 		// need to remove amount from player vec 
-		if ( selected_flower.quantity - amount_spinner.amount > 0 ) {
-			selected_flower.quantity -= amount_spinner.amount; 
-		} else {
-			player_inventory.erase( player_inventory.begin() + static_cast<int>( amount_spinner.selected_item.tier_index ) );
-		}
+		transact_spinner_amount_from_inventory( amount_spinner, selected_flower, player_inventory );
 
-		// check for empty harvest vectors 
-		std::vector<size_t> empty_harvest_indexes = {};
+		cull_empty_wet_slots( player );
 
-		for ( size_t i = 0; i < player.inventory.wet_product.size(); i++ ) {
-			if ( player.inventory.wet_product.at( i ).flowers.empty() ){
-				empty_harvest_indexes.push_back( i );
-			}
-		}
-		// remove empty harvest vectors
-		for( size_t j = empty_harvest_indexes.size(); j > 0; j-- ) {
-			player.inventory.wet_product.erase( player.inventory.wet_product.begin() + static_cast<int>( empty_harvest_indexes[j - 1] ) );
-		}
+		ready_spinner_for_update( drying_screen, amount_spinner );
 
-		// set flag for rebuild of spinner 
-		drying_screen.fill_slot_popup.drop_down_menu.needs_refresh = true;
-
-		// clean up spinner 
-		amount_spinner.total_weight = 0;
-		amount_spinner.amount = 0;
-		update_spinner_amount_text( drying_screen );
-		drying_screen.fill_slot_popup.show_amount_spinner = false;
-		
 	}
 
 }
