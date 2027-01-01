@@ -24,15 +24,17 @@ e.g. `#include <drying/amount_spinner.h>`. `game_manager.h` and `debug.h` stay i
   `src/`; `GameManager`: `UiManager` + `Player`) → `click_input.h`
   (hit-testing → `ClickIntent`) and `button_bindings.h` (`ButtonBinding` system). Also
   `nav_cluster.h`, `stat_panel.h`, `terminal.h`.
-- `garden/` — `garden.h`, `garden_screen.h`, `seed_selector.h`.
+- `garden/` — `garden.h`, `plot_info_display.h` (the plot info menu), `seed_selector.h`,
+  `garden_screen.h`.
 - `shop/` — split 2026-11-13: `increment_options.h` (step-size buttons, shared) →
   `sell_cluster.h` and `buy_cluster.h` → `shop_screen.h` (`ShopCluster`, `ShopScreen`,
   init, and the sell-side draws). Also `inventory_display.h`.
 - `drying/` — split 2026-12-14: `drying_layout.h` (every layout struct, shared) →
   `drying_rack.h` → `drop_down_menu.h`, `amount_spinner.h` (includes `drying_rack.h`) and
-  `slot_contents.h` → `drying_screen.h` (`DryingScreen`, the fill popup, and every function
-  that takes a `DryingScreen&`). Widget headers come before `DryingScreen` exists, so a
-  function that takes the whole screen has to stay in `drying_screen.h`.
+  `slot_contents.h` → `drying_screen.h` (`DryingScreen`, the fill popup, setup and drawing) →
+  `drying_on_clicks.h` (what happens when something on the screen is clicked). Widget headers
+  come before `DryingScreen` exists, so a function that takes the whole screen has to go in
+  `drying_screen.h` or `drying_on_clicks.h`.
 
 `~/Cpp/weed` is a **separate, unrelated project** — an SDL3 prototype that helped spawn
 this idea. Do not read it for reference, edit it, or try to reconcile the two.

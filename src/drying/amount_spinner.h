@@ -299,3 +299,49 @@ void draw_selected_item_label( ncplane *text_display_plane, Rect rect, std::stri
 	ncplane_set_base( text_display_plane, " ", 0, NCCHANNELS_INITIALIZER( 255, 255, 255, 0, 150, 0 ) );
 	ncplane_putstr_yx( text_display_plane, calculate_centered( rect.size.rows, 1 ), calculate_centered( rect.size.cols, static_cast<int>( text_display.length() ) ), text_display.c_str() );
 }
+
+// ---- Amount changes ----
+
+bool has_stock_left_to_add( float spinner_current_weight, float amount_in_inventory ) {
+	// does the player have more buds than the spinner has queued ?
+	return ( spinner_current_weight < amount_in_inventory );
+
+}
+
+bool spinner_weight_not_at_slot_max(float spinner_current_weight, float slot_remaining_weight ) {
+	// is the spinners weight under the number passed in ?
+	return spinner_current_weight < slot_remaining_weight;
+
+}
+
+bool spinner_can_fit_one_more_item( float spinner_current_weight, float slot_remaining_weight, float item_size ) {
+	// if one more bud were added would the spinners weight be at or under the number passed in
+	return spinner_current_weight + item_size <= slot_remaining_weight;
+
+}
+
+bool spinner_amount_above_zero( int amount_spinner_amount ) {
+	return amount_spinner_amount > 0;
+}
+
+float calculate_weight( int current_amount, float single_item_weight ) {
+	return static_cast<float>( current_amount ) * single_item_weight;
+}
+
+void increment_spinner( AmountSpinner &amount_spinner ) {
+	amount_spinner.amount += 1;
+	amount_spinner.total_weight = calculate_weight( amount_spinner.amount, amount_spinner.selected_item.single_item_weight );
+}
+
+void decrement_spinner( AmountSpinner &amount_spinner ) {
+	amount_spinner.amount -= 1;
+	amount_spinner.total_weight = calculate_weight( amount_spinner.amount, amount_spinner.selected_item.single_item_weight );
+}
+
+void transact_spinner_amount_from_inventory( AmountSpinner &amount_spinner, Flower &selected_flower, std::vector<Flower> &player_inventory ) {
+	if ( selected_flower.quantity - amount_spinner.amount > 0 ) {
+		selected_flower.quantity -= amount_spinner.amount; 
+	} else {
+		player_inventory.erase( player_inventory.begin() + static_cast<int>( amount_spinner.selected_item.tier_index ) );
+	}
+}

@@ -276,3 +276,18 @@ bool is_plot_harvestable( const Plot &plot ) {
 	return false;
 
 }
+
+bool plot_has_pot( Plot &plot ) {
+	return plot.pot.has_value();
+}
+
+Garden init_garden( ncplane *screen ) {
+
+	Garden garden;
+	Size &garden_size = garden.layout.garden_rect.size;
+	fill_garden_with_plots( garden_size.rows, garden_size.cols,garden );
+	init_garden_panel( screen,garden );
+
+	return garden;
+
+}

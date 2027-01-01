@@ -1,26 +1,21 @@
 #pragma once
 
-#include "drying/amount_spinner.h"
-#include "drying/drying_rack.h"
-#include "garden/garden.h"
-#include "garden/plot_info_display.h"
-#include "sim/plants.h"
-#include <sim/inventory.h>
-#include <drying/drying_withdraw.h>
-#include <cstddef>
-#include <garden/garden_screen.h>
+#include <functional>
+#include <iostream>
+#include <stdexcept>
 #include <string>
-#include <ui/nav_cluster.h>
-#include <ui/terminal.h>
-#include <ui/dialog.h>
+#include <vector>
+#include <notcurses/notcurses.h>
 #include <sim/player.h>
-#include <drying/drying_screen.h>
-#include <ui/ui_types.h>
+#include <garden/garden_screen.h>
 #include <shop/shop_screen.h>
 #include <drying/drying_screen.h>
+#include <drying/drying_on_clicks.h>
+#include <ui/dialog.h>
+#include <ui/nav_cluster.h>
 #include <ui/stat_panel.h>
-#include <notcurses/notcurses.h>
-#include <vector>
+#include <ui/terminal.h>
+#include <ui/ui_types.h>
 
 struct UiManager{
 	GardenScreen garden_screen;
@@ -111,7 +106,6 @@ void handle_plot_button_click( UiManager &ui_manager, CellPosition clicked_plot 
 		if ( selected_plot.occupied ) {
 
 			ui_manager.garden_screen.plot_info_menu.open = true;
-			ui_manager.garden_screen.plot_info_menu.needs_rebuild = true;
 
 			if ( is_plot_harvestable( ui_manager.garden_screen.garden.plots[static_cast<size_t>( pending_plot.y )][static_cast<size_t>( pending_plot.x )] ) ) {
 				prompt_harvest_if_ready( ui_manager, selected_plot );
@@ -179,16 +173,6 @@ void init_garden_interactables( UiManager &ui_manager ) {
 
 }
 
-Garden init_garden( ncplane *screen ) {
-
-	Garden garden;
-	Size &garden_size = garden.layout.garden_rect.size;
-	fill_garden_with_plots( garden_size.rows, garden_size.cols,garden );
-	init_garden_panel( screen,garden );
-
-	return garden;
-
-}
 
 void handle_harvest_dialog_choice_yes( GardenScreen &garden_screen, DryingScreen &drying_screen, Player &player, DialogBox &dialog ) {
 
@@ -208,40 +192,6 @@ void handle_harvest_dialog_choice_no( GardenScreen &garden_screen, DialogBox &di
 	Garden &garden = garden_screen.garden;
 	deselect_plot( garden, garden_screen.pending_plot );
 	hide_dialog_panel( dialog );
-
-}
-
-bool player_has_seeds( Player &player ) {
-	return player.seed_pouch.size() > 0;
-}
-
-bool plot_has_pot( Plot &plot ) {
-	return plot.pot.has_value();
-}
-
-bool player_has_pot( Player &player ) {
-	return player.pots.size() > 0;
-}
-
-void sow_selected_seed_into_pot( Pot& pot, Player &player, size_t active_seed_index ) {
-
-	std::vector<Seed> &pouch = player.seed_pouch;
-	Seed selected_seed = pouch.at( active_seed_index ); //copy seed to avoid potential dangling reference in player.seed_pouch if erase ever is called out of order
-
-	sow_seed( selected_seed, pot );
-	pot.occupied = true;
-	pouch.erase( pouch.begin() + static_cast<int>(active_seed_index) );
-
-}
-
-void place_selected_pot_on_plot( Plot &plot, Player &player, size_t selected_pot_index ) {
-
-	Pot &selected_pot = player.pots.at( selected_pot_index );
-
-	plot.pot = selected_pot;
-	plot.occupied = true;
-	//remove pot from inventory
-	player.pots.erase( player.pots.begin() + static_cast<int>( selected_pot_index  ));
 
 }
 
@@ -289,81 +239,6 @@ void handle_planting_dialog_choice_yes( GardenScreen &garden_screen, DialogBox &
 void handle_planting_dialog_choice_no( Garden &garden, CellPosition &pending_plot, DialogBox &dialog ) {
 	cleanup_planting_dialog_panel( garden, pending_plot, dialog);
 }
-std::vector<std::string> build_info_display_text( const Plot &selected_plot ) {
-	std::vector<std::string> display_text = {};
-
-	if ( selected_plot.pot.has_value() ) {
-
-		const Pot &pot = selected_plot.pot.value();
-
-		display_text = get_display_fields_from_pot( pot ); 
-
-		if ( pot.plant.has_value() ) {
-
-			const Plant &plant = pot.plant.value();
-			std::vector<std::string> plant_text = get_display_fields_from_plant( plant );
-			display_text.insert( display_text.end(), plant_text.begin(), plant_text.end() );
-
-
-		}
-
-	}
-
-	return display_text;
-}
-Rect build_info_row_rect( int y_offset, int rows, CellPosition menu_anchor_pos ) {
-
-	Rect display_rect = {
-		.position = menu_anchor_pos,
-		.size = {
-			.rows = 1,
-			.cols = 40
-		}
-	};
-
-	display_rect.position.y += ( y_offset * rows );
-
-	return display_rect;
-
-}
-void add_info_row( GardenPlotInfoMenu &plot_info_menu, ncplane *garden_screen_root, std::string label_text, int row, CellPosition &layout_anchor_pos ) {
-	Rect display_rect = build_info_row_rect( 1, row, layout_anchor_pos );
-	
-	UiInteractable button = {
-		.hitbox = {
-			.position = {0,0},
-			.size = display_rect.size
-		},
-		.label = label_text,
-		.enabled = true,
-		.on_click = [](){}
-	};
-
-	plot_info_menu.buttons.push_back( button );
-	plot_info_menu.planes.push_back( build_ncplane( display_rect, "plot_display_item", garden_screen_root ) );
-
-}
-void init_garden_plot_menu( UiManager &ui_manager ){
-
-	GardenScreen &garden_screen = ui_manager.garden_screen;
-	GardenPlotInfoMenu &plot_info_menu = garden_screen.plot_info_menu; 
-	const Plot &selected_plot = get_plot_at(garden_screen.garden, garden_screen.pending_plot);
-
-	tear_down_plot_info_menu( plot_info_menu );
-
-	std::vector<std::string> display_text = build_info_display_text( selected_plot );
-
-	if ( garden_screen.plot_info_menu.open && !display_text.empty() ) { 
-
-		for ( size_t i = 0; i < display_text.size(); i++ ) {
-
-			add_info_row( plot_info_menu, garden_screen.root, display_text.at( i ), static_cast<int>( i ), plot_info_menu.layout.menu_anchor_pos );
-
-		}
-
-	}
-
-}
 
 void init_garden_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
 	GardenScreen &garden_screen = ui_manager.garden_screen;
@@ -371,7 +246,7 @@ void init_garden_screen_for_ui_manager( UiManager &ui_manager, Player &player ) 
 	init_garden_interactables( ui_manager );
 	garden_screen.seeds_menu = build_seed_selector_menu( player, ui_manager.garden_screen.garden, ui_manager.garden_screen.root );
 	if ( garden_screen.plot_info_menu.open ){
-		init_garden_plot_menu( ui_manager );
+		init_garden_plot_menu( garden_screen );
 	}
 
 }
@@ -466,247 +341,7 @@ void init_shop_screen_for_ui_manager( UiManager &ui_manager ) {
 	init_shop_screen( ui_manager.shop_screen, ui_manager.shop_screen.root );
 }
 
-void update_spinner_amount_text( DryingScreen &drying_screen ) {
-	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
-	amount_spinner.spinner_buttons.at( amount_spinner.ticker_display_index ).text_display = float_to_string( drying_screen.fill_slot_popup.amount_spinner.total_weight );
-}
 
-void do_tier_button_on_click( DryingScreen &drying_screen, std::string text, size_t harvest_index, size_t tier_index, Player &player ) {
-	//TODO: refactor this into a list of seperate functions
-
-	//Heres one 
-	drying_screen.fill_slot_popup.amount_spinner.selected_text_display.text = text;
-	drying_screen.fill_slot_popup.show_amount_spinner = true;
-	drying_screen.fill_slot_popup.amount_spinner.amount = 0;
-	drying_screen.fill_slot_popup.amount_spinner.total_weight = 0;
-
-	update_spinner_amount_text( drying_screen ); 
-
-	//Heres another  
-	SelectedItem selected_item;
-	selected_item.inventory_index = harvest_index;
-	selected_item.tier_index = tier_index;
-	selected_item.total_weight = static_cast<float>( player.inventory.wet_product.at( harvest_index ).flowers.at( tier_index ).quantity ) * player.inventory.wet_product.at( harvest_index ).flowers.at( tier_index ).size;
-	selected_item.single_item_weight = static_cast<float>( player.inventory.wet_product.at( harvest_index ).flowers.at( tier_index ).size );
-	drying_screen.fill_slot_popup.amount_spinner.selected_item = selected_item;
-
-}
-void put_flowers_in_drying_slot( RackSlot &drying_slot, Flower flower, int quantity ) {
-	flower.quantity = quantity;
-	drying_slot.contents.push_back( flower );
-
-}
-void cull_empty_wet_slots( Player &player ) {
-
-	std::vector<size_t> empty_harvest_indexes = {};
-
-	for ( size_t i = 0; i < player.inventory.wet_product.size(); i++ ) {
-		if ( player.inventory.wet_product.at( i ).flowers.empty() ){
-			empty_harvest_indexes.push_back( i );
-		}
-	}
-	// remove empty harvest vectors
-	for( size_t j = empty_harvest_indexes.size(); j > 0; j-- ) {
-		player.inventory.wet_product.erase( player.inventory.wet_product.begin() + static_cast<int>( empty_harvest_indexes[j - 1] ) );
-	}
-
-}
-void transact_spinner_amount_from_inventory( AmountSpinner &amount_spinner, Flower &selected_flower, std::vector<Flower> &player_inventory ) {
-	if ( selected_flower.quantity - amount_spinner.amount > 0 ) {
-		selected_flower.quantity -= amount_spinner.amount; 
-	} else {
-		player_inventory.erase( player_inventory.begin() + static_cast<int>( amount_spinner.selected_item.tier_index ) );
-	}
-}
-void ready_spinner_for_update( DryingScreen &drying_screen, AmountSpinner &amount_spinner ) {
-
-	// set flag for rebuild of spinner 
-	drying_screen.fill_slot_popup.drop_down_menu.needs_refresh = true;
-
-	// clean up spinner 
-	amount_spinner.total_weight = 0;
-	amount_spinner.amount = 0;
-	update_spinner_amount_text( drying_screen );
-	drying_screen.fill_slot_popup.show_amount_spinner = false;
-
-}
-void submit_contents( DryingScreen &drying_screen, Player &player ) {
-
-	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack).slots.at(drying_screen.selected_slot.slot_index);
-	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
-
-	if ( amount_spinner.amount != 0 ) {
-
-		Flower &selected_flower = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers.at( amount_spinner.selected_item.tier_index );
-		std::vector<Flower> &player_inventory = player.inventory.wet_product.at( amount_spinner.selected_item.inventory_index ).flowers;
-
-		put_flowers_in_drying_slot( selected_slot, selected_flower, amount_spinner.amount );
-
-		drying_screen.slot_contents_popup.needs_rebuild = true;
-		drying_screen.slot_contents_popup_open = true;
-
-		// need to remove amount from player vec 
-		transact_spinner_amount_from_inventory( amount_spinner, selected_flower, player_inventory );
-
-		cull_empty_wet_slots( player );
-
-		ready_spinner_for_update( drying_screen, amount_spinner );
-
-	}
-
-}
-bool has_stock_left_to_add( float spinner_current_weight, float amount_in_inventory ) {
-	// does the player have more buds than the spinner has queued ?
-	return ( spinner_current_weight < amount_in_inventory );
-
-}
-bool spinner_weight_not_at_slot_max(float spinner_current_weight, float slot_remaining_weight ) {
-	// is the spinners weight under the number passed in ?
-	return spinner_current_weight < slot_remaining_weight;
-
-}
-bool spinner_can_fit_one_more_item( float spinner_current_weight, float slot_remaining_weight, float item_size ) {
-	// if one more bud were added would the spinners weight be at or under the number passed in
-	return spinner_current_weight + item_size <= slot_remaining_weight;
-
-}
-bool spinner_can_increment( DryingScreen &drying_screen ) {
-
-	AmountSpinner &amount_spinner = drying_screen.fill_slot_popup.amount_spinner;
-	SelectedItem &selected_item = amount_spinner.selected_item;
-	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
-	float allowed_weight = selected_slot.max_weight - calculate_slot_current_weight( selected_slot );
-
-	return has_stock_left_to_add( amount_spinner.total_weight, selected_item.total_weight ) && spinner_weight_not_at_slot_max( amount_spinner.total_weight, allowed_weight ) && spinner_can_fit_one_more_item( amount_spinner.total_weight, allowed_weight, selected_item.single_item_weight );
-
-}
-bool spinner_amount_above_zero( int amount_spinner_amount ) {
-	return amount_spinner_amount > 0;
-}
-bool spinner_can_decrement( DryingScreen &drying_screen ) {
-	return spinner_amount_above_zero( drying_screen.fill_slot_popup.amount_spinner.amount );
-}
-float calculate_weight( int current_amount, float single_item_weight ) {
-	return static_cast<float>( current_amount ) * single_item_weight;
-}
-void increment_spinner( AmountSpinner &amount_spinner ) {
-	amount_spinner.amount += 1;
-	amount_spinner.total_weight = calculate_weight( amount_spinner.amount, amount_spinner.selected_item.single_item_weight );
-}
-void decrement_spinner( AmountSpinner &amount_spinner ) {
-	amount_spinner.amount -= 1;
-	amount_spinner.total_weight = calculate_weight( amount_spinner.amount, amount_spinner.selected_item.single_item_weight );
-}
-void init_drop_down_menu_on_clicks( DryingScreen &drying_screen, Player &player ) {
-
-	for ( size_t i = 0; i < drying_screen.fill_slot_popup.drop_down_menu.items.size(); i++ ) {
-
-		DropDownItem &item = drying_screen.fill_slot_popup.drop_down_menu.items.at( i );
-		item.button.on_click = [ &drying_screen, i ](){ drying_screen.fill_slot_popup.drop_down_menu.items.at( i ).show_tier_buttons = !drying_screen.fill_slot_popup.drop_down_menu.items.at( i ).show_tier_buttons; };
-
-		for ( TierDisplayButton &tier_button : item.tier_buttons ) {
-			std::string text = player.inventory.wet_product.at( i ).genetics.name + " " + tier_button.text;
-			tier_button.button.on_click = [ &drying_screen, &tier_button, i ,text, &player ](){ do_tier_button_on_click( drying_screen, text, i, tier_button.index, player ); };
-		}
-
-	}
-
-}
-void do_withdraw_menu_on_click( DryingScreen &drying_screen , WithdrawListing &listing, RackSlot &selected_slot, Player &player ) {
-
-	DryingWithdrawMenu &menu = drying_screen.withdraw_menu;
-	menu.tier_selection = listing.item_tier;
-	std::vector<size_t> matching_indexes = gather_matching_indexes_from_slots( selected_slot.contents, listing.item_name, listing.item_tier );
-	std::vector<Flower> matching_slot_contents = resolve_matching_indexes_in_slots( selected_slot.contents, matching_indexes );
-
-	for ( size_t i = matching_indexes.size(); i > 0; i-- ){
-		selected_slot.contents.erase( selected_slot.contents.begin() + static_cast<int>( matching_indexes.at( i - 1 ) ) );
-	}
-	for ( Flower &flower : matching_slot_contents ){
-		put_weed_in_inventory( flower, player.inventory.dried_product );
-	}
-	update_player_weed_amount_counter( player );
-
-	menu.needs_rebuild = true;
-	drying_screen.slot_contents_popup.needs_rebuild = true;
-
-}
-void init_withdraw_menu_on_clicks(DryingScreen &drying_screen, Player &player) {
-	//TODO: change sig to just take a direct reference to the drying_screen.withdraw_menu instead of a whole screen
-	DryingWithdrawMenu &menu = drying_screen.withdraw_menu;
-	RackSlot &selected_slot = drying_screen.drying_racks.at( drying_screen.selected_rack ).slots.at( drying_screen.selected_slot.slot_index );
-
-	size_t index = 0;
-	for ( WithdrawListing &listing : menu.listings ) {
-
-		UiInteractable button = {};
-		button.enabled = true;
-		button.hitbox = drying_screen.withdraw_menu.display_rects.at( index );
-		button.hitbox.position = {0,0};
-		button.label = "";
-		button.on_click = [&listing, &drying_screen, &selected_slot, &player](){
-			do_withdraw_menu_on_click( drying_screen, listing, selected_slot, player );
-		};
-
-		menu.listings.at(index).button = button;
-
-		index ++;
-	}
-}
-void reset_slot_popup_flags( DryingScreen &drying_screen ) {
-
-	DryingPopup &drying_popup = drying_screen.fill_slot_popup;
-
-	drying_screen.slot_contents_popup.needs_rebuild = false;
-	drying_screen.slot_contents_popup_open = false;
-	drying_popup.show_drop_down = false;
-	drying_popup.show_amount_spinner = false;
-	drying_popup.show_slot_selection_marker = false;
-	// fill_slot_popup_open left out intentionally cause it'd become untogglable where this function is called
-
-}
-/* on click function to be performed when a drying slot is clicked */
-void drying_slot_clicked( DryingScreen &drying_screen, size_t rack_index, size_t slot_index ) {
-
-	DryingSlotSelection previous_selection = drying_screen.selected_slot;
-	DryingPopup &drying_popup = drying_screen.fill_slot_popup;
-
-	drying_screen.selected_slot = build_slot_selection( drying_screen, drying_screen.drying_racks.at( rack_index ).slots.at( slot_index ) );
-
-	reset_slot_popup_flags( drying_screen );
-
-	drying_screen.slot_contents_popup.needs_rebuild = true;
-	drying_screen.slot_contents_popup_open = true;
-
-	if ( previous_selection.slot_index == drying_screen.selected_slot.slot_index && previous_selection.parent_rack_index == drying_screen.selected_slot.parent_rack_index ) {
-		drying_screen.fill_slot_popup_open = !drying_screen.fill_slot_popup_open;
-	} else {
-		drying_screen.fill_slot_popup_open = true;
-	}
-	// TODO: Take a look at the fill_slot_popup_open flag and evaluate if I can remove it and just go based off
-	// show_slot_selection_marker flag entirely since both states should be in step with eachother as far as I can see 
-	drying_popup.show_slot_selection_marker = drying_screen.fill_slot_popup_open; 
-
-};
-void init_drying_slot_on_clicks( DryingScreen &drying_screen ) {
-
-	for ( size_t i = 0; i < drying_screen.drying_racks.size(); i++ ) {
-
-		for ( size_t j = 0; j < drying_screen.drying_racks.at( i ).slots.size(); j++ ) {
-
-			RackSlot &slot = drying_screen.drying_racks.at( i ).slots.at( j );
-
-			for (size_t k = 0; k < slot.clickable_components.size(); k++ ) {
-
-				slot.clickable_components.at( k ).button.on_click = [ &drying_screen, i, j ](){ drying_slot_clicked( drying_screen, i, j ); };
-
-			}
-
-		}
-
-	}
-
-}
 void init_drying_screen_for_ui_manager( UiManager &ui_manager, Player &player ) {
 
 	init_drying_screen( ui_manager.drying_screen, ui_manager.drying_screen.root, player );
@@ -833,7 +468,5 @@ void wipe_drying_screen( UiManager &ui_manager ) {
 	for ( ncplane* &listing_plane : drying_screen.withdraw_menu.display_planes ) {
 		wipe_plane(listing_plane);
 	}
-
-
 
 }

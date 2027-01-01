@@ -128,3 +128,9 @@ float calculate_slot_current_weight( RackSlot &slot ) {
 
 // void withdraw_selection_to_player_inventory( Player &player, DryingScreen &drying_screen ) {
 // }
+
+void put_flowers_in_drying_slot( RackSlot &drying_slot, Flower flower, int quantity ) {
+	flower.quantity = quantity;
+	drying_slot.contents.push_back( flower );
+
+}

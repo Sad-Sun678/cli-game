@@ -51,7 +51,7 @@ void run_game_tick( std::chrono::_V2::steady_clock::time_point &now, std::chrono
 				draw_seed_option_buttons( ui_manager.garden_screen );
 				draw_player_stat_panel( ui_manager.player_stat_panel.player_plane, player );
 				if ( ui_manager.garden_screen.plot_info_menu.open ) {
-					init_garden_plot_menu( ui_manager );
+					init_garden_plot_menu( ui_manager.garden_screen );
 					draw_plot_info_display( ui_manager.garden_screen.plot_info_menu );
 				} else {
 					tear_down_plot_info_menu( ui_manager.garden_screen.plot_info_menu );

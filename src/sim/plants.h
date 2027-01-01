@@ -197,20 +197,6 @@ float roll_gender_value( const Genetics &genetics ) {
 	return calculated_gender_value;
 
 }
-void update_death_ticks( Plant &plant, int &growth_chance, bool did_plant_grow ) {
-	if( !did_plant_grow ) {
-		if ( growth_chance < GROWTH_CHANCE_CUTOFF ) {
-			plant.death_ticks ++;
-		}
-	} else {
-		if ( plant.death_ticks > 0 ) {
-			plant.death_ticks --;
-		}
-	}
-	if ( plant.death_ticks >= DEATH_TICK_LIMIT ) {
-		plant.dead = true;
-	}
-}
 Gender determine_plant_gender_based_on_value( float gender_value ) {
 
 	Gender gender;
@@ -484,6 +470,20 @@ bool is_time_for_death_check( Plant &plant ) {
 bool plant_grows_this_tick( int &calculated_plant_growth_chance ) {
 	int roll = generate_rand_int({1,100});
 	return roll <= calculated_plant_growth_chance;
+}
+void update_death_ticks( Plant &plant, int &growth_chance, bool did_plant_grow ) {
+	if( !did_plant_grow ) {
+		if ( growth_chance < GROWTH_CHANCE_CUTOFF ) {
+			plant.death_ticks ++;
+		}
+	} else {
+		if ( plant.death_ticks > 0 ) {
+			plant.death_ticks --;
+		}
+	}
+	if ( plant.death_ticks >= DEATH_TICK_LIMIT ) {
+		plant.dead = true;
+	}
 }
 int calculate_player_nitrate_miss_total( Genetics &genetics, SoilComposition &soil_comp ) {
 	int nitrate_miss_total = 0;

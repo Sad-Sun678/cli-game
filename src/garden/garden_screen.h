@@ -34,3 +34,35 @@ void draw_seed_option_buttons( GardenScreen &garden_screen ) {
 	}
 
 }
+
+void init_garden_plot_menu( GardenScreen &garden_screen ){
+
+	GardenPlotInfoMenu &plot_info_menu = garden_screen.plot_info_menu; 
+	const Plot &selected_plot = get_plot_at(garden_screen.garden, garden_screen.pending_plot);
+
+	tear_down_plot_info_menu( plot_info_menu );
+
+	std::vector<std::string> display_text = build_info_display_text( selected_plot );
+
+	if ( garden_screen.plot_info_menu.open && !display_text.empty() ) { 
+
+		for ( size_t i = 0; i < display_text.size(); i++ ) {
+
+			add_info_row( plot_info_menu, garden_screen.root, display_text.at( i ), static_cast<int>( i ), plot_info_menu.layout.menu_anchor_pos );
+
+		}
+
+	}
+
+}
+
+void place_selected_pot_on_plot( Plot &plot, Player &player, size_t selected_pot_index ) {
+
+	Pot &selected_pot = player.pots.at( selected_pot_index );
+
+	plot.pot = selected_pot;
+	plot.occupied = true;
+	//remove pot from inventory
+	player.pots.erase( player.pots.begin() + static_cast<int>( selected_pot_index  ));
+
+}

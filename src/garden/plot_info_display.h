@@ -2,6 +2,7 @@
 #include "ui/ui_types.h"
 #include <notcurses/notcurses.h>
 #include <sim/plants.h>
+#include <garden/garden.h>
 #include <string>
 #include <vector>
 struct GardenPlotInfoMenuLayout{
@@ -12,9 +13,6 @@ struct GardenPlotInfoMenu{
 	std::vector<ncplane*> planes = {};
 	std::vector<UiInteractable> buttons = {};
 	bool open = false;
-	bool needs_rebuild = false;
-	bool show_plant = false;
-	bool show_pot = false;
 };
 
 std::string resolve_gender_to_string(const Gender &gender ) {
@@ -86,5 +84,62 @@ void tear_down_plot_info_menu( GardenPlotInfoMenu &plot_info_menu ) {
 		plot_info_menu.planes.clear();
 		plot_info_menu.buttons.clear();
 	}
+
+}
+
+std::vector<std::string> build_info_display_text( const Plot &selected_plot ) {
+	std::vector<std::string> display_text = {};
+
+	if ( selected_plot.pot.has_value() ) {
+
+		const Pot &pot = selected_plot.pot.value();
+
+		display_text = get_display_fields_from_pot( pot ); 
+
+		if ( pot.plant.has_value() ) {
+
+			const Plant &plant = pot.plant.value();
+			std::vector<std::string> plant_text = get_display_fields_from_plant( plant );
+			display_text.insert( display_text.end(), plant_text.begin(), plant_text.end() );
+
+
+		}
+
+	}
+
+	return display_text;
+}
+
+Rect build_info_row_rect( int y_offset, int rows, CellPosition menu_anchor_pos ) {
+
+	Rect display_rect = {
+		.position = menu_anchor_pos,
+		.size = {
+			.rows = 1,
+			.cols = 40
+		}
+	};
+
+	display_rect.position.y += ( y_offset * rows );
+
+	return display_rect;
+
+}
+
+void add_info_row( GardenPlotInfoMenu &plot_info_menu, ncplane *garden_screen_root, std::string label_text, int row, CellPosition &layout_anchor_pos ) {
+	Rect display_rect = build_info_row_rect( 1, row, layout_anchor_pos );
+	
+	UiInteractable button = {
+		.hitbox = {
+			.position = {0,0},
+			.size = display_rect.size
+		},
+		.label = label_text,
+		.enabled = true,
+		.on_click = [](){}
+	};
+
+	plot_info_menu.buttons.push_back( button );
+	plot_info_menu.planes.push_back( build_ncplane( display_rect, "plot_display_item", garden_screen_root ) );
 
 }
