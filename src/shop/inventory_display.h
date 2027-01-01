@@ -50,26 +50,6 @@ uint64_t darken_background_green( uint64_t channels, int color_difference ) {
 
 }
 
-uint64_t lighten_background_red( uint64_t channels, int color_difference ) {
-
-	unsigned red = 0;
-	unsigned green = 0;
-	unsigned blue = 0;
-	ncchannels_bg_rgb8( channels, &red, &green, &blue );
-
-	unsigned difference = static_cast<unsigned>( color_difference );
-
-	if ( red > difference ) {
-		red += difference;
-	} else {
-		red = 0;
-	}
-
-	ncchannels_set_bg_rgb8( &channels, red, green, blue );
-	return channels;
-
-}
-
 uint64_t pick_inventory_row_color( const InventoryDisplayLayout &layout, size_t row_index ) {
 
 	bool is_odd_row = row_index % 2 == 1;

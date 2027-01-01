@@ -445,10 +445,6 @@ DryingSlotSelection construct_drying_slot_selection( size_t parent_rack_index, s
 	return slot_selection;
 };
 
-void assign_drying_slot_selection( DryingScreen &drying_screen, DryingSlotSelection &selected_slot ) {
-	drying_screen.selected_slot = selected_slot;
-}
-
 DryingSlotSelection build_slot_selection( DryingScreen &drying_screen, RackSlot &rack_slot ) {
 
 	DryingSlotSelection selection = construct_drying_slot_selection( drying_screen.selected_rack, rack_slot.slot_index );

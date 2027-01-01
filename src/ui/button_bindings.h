@@ -116,33 +116,12 @@ DialogComponents build_dialog_components( const Manager &parent_manager, const P
 
 }
 
-GardenPlotComponents build_garden_components( const Manager &parent_manager, CellPosition &button_pos ) {
-
-	GardenPlotComponents garden_plot_components = {
-		.parent_manager = parent_manager,
-		.button_pos = button_pos
-	};
-
-	return garden_plot_components;
-
-}
-
 ButtonBinding fill_dialog_button_binding( DialogComponents &dialog_components ) {
 
 	ButtonBinding binding = {
 		.button_variant = dialog_components
 	};
 	
-	return binding;
-
-}
-
-ButtonBinding fill_garden_plot_binding( GardenPlotComponents &garden_plot_components ) {
-
-	ButtonBinding binding = {
-		.button_variant = garden_plot_components
-	};
-
 	return binding;
 
 }

@@ -127,10 +127,3 @@ void init_debug_shop_inventory( ShopInventory &inventory ) {
 	inventory.items.push_back( clay_pot );
 
 }
-
-void show_debug_message( ncplane* main_screen, const std::string &message ) {
-
-	CellPosition debug_location = {10,60};
-	ncplane_putstr_yx( main_screen, debug_location.y, debug_location.x, message.c_str() );
-
-}

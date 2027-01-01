@@ -42,24 +42,6 @@ void check_malformed_line( size_t &first_delim_pos, size_t &second_delim_pos, st
 
 }
 
-bool validate_dialog_key( std::string &key_string, TextStorage &text_storage ) {
-
-	for ( auto& nested_map : text_storage.nested_text_map ) {
-
-		for ( auto& dialog_map : nested_map.second ) {
-
-			if ( dialog_map.first == key_string ) {
-				return true;
-			}
-
-		}
-
-	}
-
-	return false; 
-
-}
-
 void init_dialog_panel( ncplane *screen, DialogBox &dialog ) {
 
 	ncplane *dialog_plane = build_ncplane( dialog.rect, "", screen );

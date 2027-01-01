@@ -29,18 +29,6 @@ struct SeedPouchSelectorMenu{
 	bool needs_refresh = false;
 };
 
-SeedOption build_seed_option( Seed &seed, size_t &player_pouch_index, Rect &rect, UiInteractable &button, size_t &menu_index ) {
-
-	SeedOption seed_option;
-	seed_option.seed = seed;
-	seed_option.player_pouch_index = player_pouch_index;
-	seed_option.rect = rect;
-	seed_option.button = button;
-	seed_option.menu_index = menu_index;
-	return seed_option;
-
-}
-
 void init_seed_option_base( Seed &seed, Rect &rect, size_t &index, SeedOption &option ) {
 
 	option.rect = rect;
@@ -52,10 +40,6 @@ void init_seed_option_base( Seed &seed, Rect &rect, size_t &index, SeedOption &o
 
 void set_active_seed_index( Garden &garden, size_t &index ) {
 	garden.active_seed_index = index;
-}
-
-void init_option_on_click( SeedOption &option, Garden &garden ) {
-	option.button.on_click = [&garden, &option](){set_active_seed_index( garden ,option.player_pouch_index );};
 }
 
 void handle_seed_pouch_click( Garden &garden, std::vector<Seed> &seed_pouch, size_t active_seed_index ) {

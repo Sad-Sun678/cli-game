@@ -166,15 +166,6 @@ int calculated_subdivided_button_width( int parent_button_width, int subdivision
 	return parent_button_width / subdivisions;
 }
 
-int calculate_centered_starting_pos_x( int parent_box_width, int child_box_width ) {
-
-	int parent_midpoint = parent_box_width / 2;
-	int child_midpoint = child_box_width / 2;
-	int starting_x = parent_midpoint - child_midpoint;
-	return starting_x;
-
-}
-
 void push_debug_text( std::string &text, const CellPosition &pos, ncplane *screen ) {
 	ncplane_putstr_yx( screen, pos.y,pos.x, text.c_str() );
 }
