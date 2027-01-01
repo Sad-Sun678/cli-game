@@ -8,6 +8,7 @@
 #include <drying/drying_withdraw.h>
 #include <cstddef>
 #include <garden/garden_screen.h>
+#include <string>
 #include <ui/nav_cluster.h>
 #include <ui/terminal.h>
 #include <ui/dialog.h>
@@ -295,7 +296,6 @@ std::vector<std::string> build_info_display_text( const Plot &selected_plot ) {
 		const Pot &pot = selected_plot.pot.value();
 
 		display_text = get_display_fields_from_pot( pot ); 
-		// plot_info_menu.show_pot = true;
 
 		if ( pot.plant.has_value() ) {
 
@@ -303,7 +303,6 @@ std::vector<std::string> build_info_display_text( const Plot &selected_plot ) {
 			std::vector<std::string> plant_text = get_display_fields_from_plant( plant );
 			display_text.insert( display_text.end(), plant_text.begin(), plant_text.end() );
 
-			// plot_info_menu.show_plant = true;
 
 		}
 
@@ -311,49 +310,55 @@ std::vector<std::string> build_info_display_text( const Plot &selected_plot ) {
 
 	return display_text;
 }
+Rect build_info_row_rect( int y_offset, int rows, CellPosition menu_anchor_pos ) {
+
+	Rect display_rect = {
+		.position = menu_anchor_pos,
+		.size = {
+			.rows = 1,
+			.cols = 40
+		}
+	};
+
+	display_rect.position.y += ( y_offset * rows );
+
+	return display_rect;
+
+}
+void add_info_row( GardenPlotInfoMenu &plot_info_menu, ncplane *garden_screen_root, std::string label_text, int row, CellPosition &layout_anchor_pos ) {
+	Rect display_rect = build_info_row_rect( 1, row, layout_anchor_pos );
+	
+	UiInteractable button = {
+		.hitbox = {
+			.position = {0,0},
+			.size = display_rect.size
+		},
+		.label = label_text,
+		.enabled = true,
+		.on_click = [](){}
+	};
+
+	plot_info_menu.buttons.push_back( button );
+	plot_info_menu.planes.push_back( build_ncplane( display_rect, "plot_display_item", garden_screen_root ) );
+
+}
 void init_garden_plot_menu( UiManager &ui_manager ){
 
 	GardenScreen &garden_screen = ui_manager.garden_screen;
 	GardenPlotInfoMenu &plot_info_menu = garden_screen.plot_info_menu; 
 	const Plot &selected_plot = get_plot_at(garden_screen.garden, garden_screen.pending_plot);
+
 	tear_down_plot_info_menu( plot_info_menu );
 
 	std::vector<std::string> display_text = build_info_display_text( selected_plot );
 
 	if ( garden_screen.plot_info_menu.open && !display_text.empty() ) { 
 
-		std::vector<ncplane*> info_display_planes = {};
+		for ( size_t i = 0; i < display_text.size(); i++ ) {
 
-		int y_offset = 0;
-		for ( std::string &text : display_text ) {
-
-			Rect display_rect = {
-				.position = plot_info_menu.layout.menu_anchor_pos,
-				.size = {
-					.rows = 1,
-					.cols = 40
-				}
-			};
-
-			display_rect.position.y += y_offset;
-
-			UiInteractable button = {
-				.hitbox = {
-					.position = {0,0},
-					.size = display_rect.size
-				},
-				.label = text,
-				.enabled = true,
-				.on_click = [](){}
-			};
-
-			plot_info_menu.buttons.push_back( button );
-			plot_info_menu.planes.push_back( build_ncplane( display_rect, "plot_display_item", garden_screen.root ) );
-
-			y_offset++;
+			add_info_row( plot_info_menu, garden_screen.root, display_text.at( i ), static_cast<int>( i ), plot_info_menu.layout.menu_anchor_pos );
 
 		}
-
 
 	}
 
